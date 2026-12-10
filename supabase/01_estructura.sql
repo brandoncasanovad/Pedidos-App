@@ -17,6 +17,10 @@
 
 create extension if not exists pgcrypto;
 
+-- Funciones que cambiaron de forma entre versiones (se recrean más abajo)
+drop function if exists public.admin_restaurantes();
+drop function if exists public.admin_usuarios();
+
 -- ---------- Restaurantes ---------------------------------------------
 create table if not exists public.restaurantes (
   id               uuid primary key default gen_random_uuid(),
@@ -657,6 +661,279 @@ begin
   end loop;
 end $$;
 
+
+-- ---------- Tipos de usuario y permisos ------------------------------
+--  Maestro (superadmins): todo.
+--  Restaurante: un restaurante; permisos pedidos / albaranes / catalogo / personalizar.
+--  Almacén: varios restaurantes; recibe y prepara sus pedidos y ve sus albaranes.
+create table if not exists public.accesos (
+  user_id        uuid not null references auth.users(id) on delete cascade,
+  restaurante_id uuid not null references public.restaurantes(id) on delete cascade,
+  tipo           text not null check (tipo in ('restaurante', 'almacen')),
+  permisos       jsonb not null default '{}'::jsonb,
+  creado         timestamptz not null default now(),
+  primary key (user_id, restaurante_id)
+);
+create index if not exists accesos_restaurante_idx on public.accesos (restaurante_id);
+alter table public.accesos enable row level security;   -- solo vía funciones
+revoke all on public.accesos from anon, authenticated;
+
+-- Los antiguos "maestros" con restaurantes asignados pasan a ser usuarios de almacén
+insert into public.accesos (user_id, restaurante_id, tipo)
+select user_id, restaurante_id, 'almacen' from public.maestro_restaurantes
+on conflict do nothing;
+delete from public.maestro_restaurantes;
+
+-- ¿Tiene la cuenta actual este permiso en este restaurante?
+--   ver · pedidos · albaranes · catalogo · personalizar · almacen
+create or replace function public.permiso(p_restaurante uuid, p_clave text)
+returns boolean
+language sql security definer set search_path = public stable as $$
+  select es_superadmin()
+      -- cuenta única del restaurante (registro antiguo desde la app): todo en su restaurante
+      or exists (select 1 from restaurantes r where r.id = p_restaurante and r.owner_id = auth.uid() and r.activo)
+      or exists (select 1 from accesos a join restaurantes r on r.id = a.restaurante_id
+                  where a.user_id = auth.uid() and a.restaurante_id = p_restaurante and r.activo
+                    and case p_clave
+                          when 'ver'       then true
+                          when 'almacen'   then a.tipo = 'almacen'
+                          when 'albaranes' then a.tipo = 'almacen' or coalesce((a.permisos->>'albaranes')::boolean, false)
+                          else a.tipo = 'restaurante' and coalesce((a.permisos->>p_clave)::boolean, false)
+                        end);
+$$;
+
+create or replace function public.puede_acceder(p_restaurante uuid)
+returns boolean
+language sql security definer set search_path = public stable as $$
+  select permiso(p_restaurante, 'ver');
+$$;
+
+-- El PIN solo aplica a la cuenta única de restaurante; con permiso explícito no hace falta
+create or replace function public.es_maestro_de(p_restaurante uuid)
+returns boolean
+language sql security definer set search_path = public stable as $$
+  select es_superadmin()
+      or exists (select 1 from accesos a where a.user_id = auth.uid() and a.restaurante_id = p_restaurante
+                   and coalesce((a.permisos->>'personalizar')::boolean, false));
+$$;
+
+create or replace function public.comprobar_pin(p_restaurante uuid, p_pin text)
+returns boolean
+language sql security definer set search_path = public stable as $$
+  select permiso(p_restaurante, 'personalizar')
+     and (es_maestro_de(p_restaurante)
+          or coalesce((select nullif(pin_admin, '') from restaurante_privado where restaurante_id = p_restaurante), '')
+             in ('', coalesce(p_pin, '')));
+$$;
+
+-- ---------- Políticas: leer con acceso, escribir con permiso ----------
+drop policy if exists "mi restaurante" on public.restaurantes;
+create policy "mi restaurante" on public.restaurantes for select to authenticated using (public.puede_acceder(id));
+
+do $$
+declare t text; pol text;
+begin
+  -- Catálogo y estructura: leen todos los del restaurante, modifica quien tenga "catalogo"
+  foreach t in array array['productos','zonas','areas','puntos_venta'] loop
+    foreach pol in array array['app acceso','solo mi restaurante','leer','insertar','modificar','borrar'] loop
+      execute format('drop policy if exists %I on public.%I', pol, t);
+    end loop;
+    execute format('create policy "leer" on public.%I for select to authenticated using (public.puede_acceder(restaurante_id))', t);
+    execute format('create policy "insertar" on public.%I for insert to authenticated with check (public.permiso(restaurante_id, ''catalogo''))', t);
+    execute format('create policy "modificar" on public.%I for update to authenticated using (public.permiso(restaurante_id, ''catalogo'')) with check (public.permiso(restaurante_id, ''catalogo''))', t);
+    execute format('create policy "borrar" on public.%I for delete to authenticated using (public.permiso(restaurante_id, ''catalogo''))', t);
+  end loop;
+
+  -- Pedidos: los hace quien tenga "pedidos"; los prepara el almacén
+  foreach pol in array array['app acceso','solo mi restaurante','leer','insertar','modificar','borrar'] loop
+    execute format('drop policy if exists %I on public.pedidos', pol);
+    execute format('drop policy if exists %I on public.albaranes', pol);
+  end loop;
+  create policy "leer"      on public.pedidos for select to authenticated using (public.puede_acceder(restaurante_id));
+  create policy "insertar"  on public.pedidos for insert to authenticated with check (public.permiso(restaurante_id, 'pedidos'));
+  create policy "modificar" on public.pedidos for update to authenticated using (public.permiso(restaurante_id, 'almacen')) with check (public.permiso(restaurante_id, 'almacen'));
+  create policy "borrar"    on public.pedidos for delete to authenticated using (public.permiso(restaurante_id, 'almacen'));
+
+  -- Albaranes: los ven el almacén y quien tenga "albaranes"; se crean con generar_albaran
+  create policy "leer"      on public.albaranes for select to authenticated using (public.permiso(restaurante_id, 'albaranes'));
+  create policy "modificar" on public.albaranes for update to authenticated using (public.permiso(restaurante_id, 'almacen')) with check (public.permiso(restaurante_id, 'almacen'));
+end $$;
+
+create or replace function public.generar_albaran(p_pedido uuid)
+returns json
+language plpgsql security definer set search_path = public as $$
+declare
+  p   pedidos;
+  n   integer;
+  est text;
+  res albaranes;
+begin
+  select * into p from pedidos
+   where id = p_pedido and estado = 'pendiente' and permiso(restaurante_id, 'almacen')
+   for update;
+  if not found then
+    raise exception 'Este pedido ya se ha procesado en otro dispositivo';
+  end if;
+  update restaurantes set contador_albaran = contador_albaran + 1
+   where id = p.restaurante_id returning contador_albaran into n;
+  est := case
+    when exists (select 1 from jsonb_array_elements(p.items::jsonb) e where e->>'color' = 'red')   then 'incidencias'
+    when exists (select 1 from jsonb_array_elements(p.items::jsonb) e where e->>'color' = 'amber') then 'parcial'
+    else 'completo' end;
+  insert into albaranes (restaurante_id, numero, pv_id, pv_nombre, items, estado, origen, persona)
+  values (p.restaurante_id, 'ALB-' || lpad(n::text, 4, '0'), p.pv_id, p.pv_nombre, p.items, est, p.origen, p.persona)
+  returning * into res;
+  update pedidos set estado = 'completado' where id = p_pedido;
+  return row_to_json(res);
+end $$;
+
+-- ---------- Rol de la cuenta (lo usa la app para su interfaz) ---------
+create or replace function public.mi_rol()
+returns json
+language sql security definer set search_path = public stable as $$
+  select json_build_object(
+    'superadmin', es_superadmin(),
+    'accesos', coalesce((select json_agg(json_build_object('restaurante_id', a.restaurante_id, 'tipo', a.tipo, 'permisos', a.permisos))
+                           from accesos a where a.user_id = auth.uid()), '[]'::json),
+    'maestro_de', '[]'::json,
+    'propio', (select json_build_object('id', id, 'activo', activo) from restaurantes where owner_id = auth.uid()));
+$$;
+
+-- ---------- Gestión de usuarios (solo maestro) ------------------------
+drop function if exists public.admin_crear_usuario(text, text, text, uuid[]);
+
+create or replace function public.admin_guardar_accesos(uid uuid, p_tipo text, p_restaurantes uuid[], p_permisos jsonb)
+returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_tipo not in ('restaurante', 'almacen') then raise exception 'Tipo de usuario no válido'; end if;
+  if coalesce(array_length(p_restaurantes, 1), 0) = 0 then raise exception 'Elige al menos un restaurante'; end if;
+  if p_tipo = 'restaurante' and array_length(p_restaurantes, 1) <> 1 then
+    raise exception 'Un usuario de restaurante pertenece a un solo restaurante';
+  end if;
+  delete from accesos where user_id = uid;
+  insert into accesos (user_id, restaurante_id, tipo, permisos)
+  select uid, r, p_tipo,
+         case when p_tipo = 'restaurante' then
+           jsonb_build_object(
+             'pedidos',      coalesce((p_permisos->>'pedidos')::boolean, true),
+             'albaranes',    coalesce((p_permisos->>'albaranes')::boolean, false),
+             'catalogo',     coalesce((p_permisos->>'catalogo')::boolean, false),
+             'personalizar', coalesce((p_permisos->>'personalizar')::boolean, false))
+         else '{}'::jsonb end
+    from unnest(p_restaurantes) r;
+  update auth.users set raw_user_meta_data = coalesce(raw_user_meta_data, '{}'::jsonb) || jsonb_build_object('tipo', p_tipo, 'maestro', false)
+   where id = uid;
+end $$;
+revoke execute on function public.admin_guardar_accesos(uuid, text, uuid[], jsonb) from public, anon, authenticated;
+
+create or replace function public.admin_crear_usuario(p_usuario text, p_clave text, p_tipo text, p_restaurantes uuid[], p_permisos jsonb default '{}'::jsonb)
+returns uuid
+language plpgsql security definer set search_path = public, auth, extensions as $$
+declare
+  uid uuid := gen_random_uuid();
+  em  text := email_de_usuario(p_usuario);
+begin
+  if not es_superadmin() then raise exception 'Solo para el maestro'; end if;
+  if trim(coalesce(p_usuario, '')) = '' then raise exception 'Falta el nombre de usuario'; end if;
+  if length(coalesce(p_clave, '')) < 6 then raise exception 'La contraseña debe tener al menos 6 caracteres'; end if;
+  if exists (select 1 from auth.users where lower(email) = em) then raise exception 'Ya existe el usuario %', trim(p_usuario); end if;
+  if p_tipo not in ('restaurante', 'almacen') then raise exception 'Tipo de usuario no válido'; end if;
+  if coalesce(array_length(p_restaurantes, 1), 0) = 0 then raise exception 'Elige al menos un restaurante'; end if;
+
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                          raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                          confirmation_token, recovery_token, email_change_token_new, email_change)
+  values ('00000000-0000-0000-0000-000000000000', uid, 'authenticated', 'authenticated', em,
+          crypt(p_clave, gen_salt('bf')), now(),
+          '{"provider":"email","providers":["email"]}'::jsonb,
+          jsonb_build_object('usuario', trim(p_usuario)),
+          now(), now(), '', '', '', '');
+  insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+  values (gen_random_uuid(), uid, uid::text,
+          jsonb_build_object('sub', uid::text, 'email', em, 'email_verified', true, 'phone_verified', false),
+          'email', now(), now(), now());
+  perform admin_guardar_accesos(uid, p_tipo, p_restaurantes, p_permisos);
+  return uid;
+end $$;
+
+create or replace function public.admin_editar_usuario(p_usuario text, p_tipo text, p_restaurantes uuid[], p_permisos jsonb)
+returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare uid uuid;
+begin
+  if not es_superadmin() then raise exception 'Solo para el maestro'; end if;
+  select id into uid from auth.users where lower(email) = email_de_usuario(p_usuario);
+  if uid is null then raise exception 'No existe el usuario %', p_usuario; end if;
+  if exists (select 1 from superadmins where user_id = uid) then raise exception 'El maestro ya tiene acceso a todo'; end if;
+  perform admin_guardar_accesos(uid, p_tipo, p_restaurantes, p_permisos);
+end $$;
+
+drop function if exists public.admin_usuarios();
+create or replace function public.admin_usuarios()
+returns table (usuario text, email text, tipo text, restaurantes text[], restaurante_ids uuid[], permisos jsonb,
+               creado timestamptz, ultimo_acceso timestamptz)
+language plpgsql security definer set search_path = public, auth stable as $$
+begin
+  if not es_superadmin() then raise exception 'Solo para el maestro'; end if;
+  return query
+  select coalesce(u.raw_user_meta_data->>'usuario', u.email::text),
+         u.email::text,
+         case when exists (select 1 from superadmins s where s.user_id = u.id) then 'maestro'
+              when exists (select 1 from accesos a where a.user_id = u.id and a.tipo = 'almacen') then 'almacen'
+              when exists (select 1 from accesos a where a.user_id = u.id)
+                or exists (select 1 from restaurantes r where r.owner_id = u.id) then 'restaurante'
+              else 'sin acceso' end,
+         coalesce(array(select r.nombre from restaurantes r
+                         where r.id in (select a.restaurante_id from accesos a where a.user_id = u.id)
+                            or r.owner_id = u.id
+                         order by 1), '{}'),
+         coalesce(array(select a.restaurante_id from accesos a where a.user_id = u.id), '{}'),
+         coalesce((select a.permisos from accesos a where a.user_id = u.id and a.tipo = 'restaurante' limit 1),
+                  case when exists (select 1 from restaurantes r where r.owner_id = u.id)
+                       then '{"pedidos":true,"albaranes":true,"catalogo":true,"personalizar":true}'::jsonb
+                       else '{}'::jsonb end),
+         u.created_at, u.last_sign_in_at
+    from auth.users u
+   order by 3, 1;
+end $$;
+
+drop function if exists public.admin_restaurantes();
+create or replace function public.admin_restaurantes()
+returns table (id uuid, nombre text, color text, logo_url text, activo boolean, creado timestamptz,
+               productos bigint, pendientes bigint, albaranes bigint, usuarios text[])
+language plpgsql security definer set search_path = public, auth stable as $$
+begin
+  if not es_superadmin() then raise exception 'Solo para el maestro'; end if;
+  return query
+  select r.id, r.nombre, r.color, r.logo_url, r.activo, r.creado,
+         (select count(*) from productos p where p.restaurante_id = r.id and p.activo),
+         (select count(*) from pedidos p where p.restaurante_id = r.id and p.estado = 'pendiente'),
+         (select count(*) from albaranes a where a.restaurante_id = r.id),
+         coalesce(array(
+           select coalesce(u.raw_user_meta_data->>'usuario', u.email::text) || case when a.tipo = 'almacen' then ' (almacén)' else '' end
+             from accesos a join auth.users u on u.id = a.user_id where a.restaurante_id = r.id
+           union
+           select coalesce(u.raw_user_meta_data->>'usuario', u.email::text) from auth.users u where u.id = r.owner_id
+           order by 1), '{}')
+    from restaurantes r
+   order by r.nombre;
+end $$;
+
+do $$
+declare f text;
+begin
+  foreach f in array array[
+    'public.permiso(uuid, text)',
+    'public.mi_rol()',
+    'public.admin_crear_usuario(text, text, text, uuid[], jsonb)',
+    'public.admin_editar_usuario(text, text, uuid[], jsonb)',
+    'public.admin_usuarios()',
+    'public.admin_restaurantes()'] loop
+    execute format('revoke execute on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated', f);
+  end loop;
+end $$;
 
 -- ---------- Funciones: solo para cuentas con sesión ------------------
 do $$

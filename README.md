@@ -33,15 +33,15 @@ Todas las versiones usan la misma base de datos de Supabase y se ven en tiempo r
 
 ## Usuarios
 
-Desde el panel 🛡️ → **Usuarios** el administrador crea usuarios con nombre y contraseña (sin email): la **cuenta de un restaurante** (la usa su personal) o un **maestro** (ve varios restaurantes, como el almacén). Se entra escribiendo el usuario, por ejemplo `almacen.aeropuerto`. Sin email no hay recuperación automática: el administrador cambia la contraseña desde el panel.
+Se crean desde el panel 🛡️ → **Usuarios**, con nombre de usuario y contraseña (sin email):
 
-## Usuarios maestros y administrador
+| Tipo | Qué ve | Restaurantes |
+|---|---|---|
+| **Maestro** | Todo, en todos los restaurantes, más el panel 🛡️ | Todos |
+| **Restaurante** | Según permisos: hacer pedidos, ver sus albaranes, gestionar catálogo y zonas, personalizar el restaurante | Uno |
+| **Almacén** | Solo Almacén y Albaranes, con los pedidos de todos sus restaurantes juntos y avisos | Varios |
 
-- **Administrador de la plataforma:** ve todos los restaurantes en la pestaña 🛡️, entra en cualquiera, los desactiva o reactiva y decide qué maestro ve cada restaurante.
-  Para hacerte administrador: crea tu cuenta en la app marcando *Soy usuario maestro*, pon tu email en la última línea de `supabase/01_estructura.sql` y ejecútalo.
-- **Maestro:** cuenta que gestiona los restaurantes que le asigna el administrador, con acceso completo y sin PIN. Se registra en la app marcando *Soy usuario maestro*; luego el administrador escribe su email en el restaurante correspondiente.
-- **Vista conjunta:** una cuenta con varios restaurantes (por ejemplo el almacén) ve en Almacén y Albaranes los pedidos de todos juntos, con el logo de cada restaurante, y recibe los avisos de todos.
-- **Desactivar** un restaurante bloquea su cuenta sin borrar datos.
+Los permisos los comprueba también la base de datos (seguridad por filas), no solo la interfaz. Sin email no hay recuperación automática de contraseña: el maestro la cambia desde el panel.
 
 ## Tareas de administración (SQL Editor)
 

@@ -368,6 +368,7 @@ body.sin-rest #s0 .quien{display:none}
   </div>
 
   <div id="ajustes-contenido">
+    <div id="ajustes-personalizar">
     <h2>🎨 Personalización del restaurante</h2>
     <div class="card card-pad">
       <div class="cfg-row"><label>Nombre del restaurante</label><input type="text" id="aj-nombre"></div>
@@ -393,8 +394,10 @@ body.sin-rest #s0 .quien{display:none}
       <p class="muted" style="margin-top:10px">Cuenta del restaurante: <b id="aj-codigo"></b> · con ella se inicia sesión en todos los dispositivos.</p>
     </div>
 
+    </div>
     <h2>📱 Este dispositivo</h2>
     <div class="card card-pad" id="dispositivo-card"></div>
+    <div id="ajustes-catalogo">
 
     <h2>Puntos de venta</h2>
     <div class="card">
@@ -431,6 +434,7 @@ body.sin-rest #s0 .quien{display:none}
         <button class="btn btn-azul btn-sm" onclick="agregarProducto()">+</button>
       </div>
     </div>
+    </div>
   </div>
 </div>
 <!-- ============ ADMINISTRACIÓN ============ -->
@@ -445,17 +449,18 @@ body.sin-rest #s0 .quien{display:none}
       <input type="text" id="nu-usuario" autocapitalize="none" spellcheck="false" placeholder="Usuario (p. ej. almacen.aeropuerto)">
       <div class="input-clave"><input type="text" id="nu-clave" autocomplete="new-password" placeholder="Contraseña (mín. 6)"><button class="btn-link" onclick="$('nu-clave').value=claveAleatoria()">Generar</button></div>
       <select id="nu-tipo" onchange="pintarFormUsuario()">
-        <option value="maestro">Maestro: ve varios restaurantes</option>
-        <option value="restaurante">Cuenta de un restaurante (su personal)</option>
+        <option value="restaurante">🍽️ Restaurante: hace pedidos</option>
+        <option value="almacen">🏭 Almacén: recibe pedidos de varios restaurantes</option>
       </select>
     </div>
     <div id="nu-rests" class="usr-rests"></div>
+    <div id="nu-permisos" class="usr-rests"></div>
     <button class="btn btn-azul" style="margin-top:10px" onclick="crearUsuario()">＋ Crear usuario</button>
   </div>
   <div class="card" id="usuarios-lista"></div>
 
   <h2>🏪 Restaurantes</h2>
-  <p class="muted" style="margin-bottom:12px"><b>Cuenta del restaurante:</b> el usuario con el que entra su personal. <b>Maestros:</b> usuarios que ven varios restaurantes (como el almacén). Créalos arriba, en Usuarios.</p>
+  <p class="muted" style="margin-bottom:12px">Los usuarios de cada restaurante se crean y editan arriba, en Usuarios.</p>
   <input type="search" class="buscar" placeholder="🔍 Buscar restaurante o email…" oninput="UI.buscaPlat=this.value;renderAdminPlataforma()">
   <div id="admin-lista"></div>
 </div>
@@ -699,10 +704,13 @@ async function pedirTexto(msg,def=''){
 }
 async function menuCuenta(){
   if(!UI.sesionLista){toast('Aún no has iniciado sesión');return}
-  const rol=UI.rol?.superadmin?'Administrador':UI.acceso==='maestro'?'Maestro':'Cuenta del restaurante';
-  const html=`<div class="dlg-cuenta"><b>👤 ${esc(UI.cuenta||'')}</b><span class="muted">${rol}${R?' · '+esc(R.nombre):''}</span></div>`;
+  const tc=tipoCuenta(),rol=tc==='maestro'?'Maestro':tc==='almacen'?'Almacén':'Restaurante';
+  const P=UI.P||{};
+  const html=`<div class="dlg-cuenta"><b>👤 ${esc(UI.cuenta||'')}</b><span class="muted">${rol}${R&&tc!=='almacen'?' · '+esc(R.nombre):''}</span></div>`;
   const ops=[];
-  if(puedeCambiar())ops.push({texto:'🔁 Cambiar de restaurante',valor:'cambiar'});
+  if(puedeCambiar()&&tc!=='almacen')ops.push({texto:'🔁 Cambiar de restaurante',valor:'cambiar'});
+  if(P.pedidos&&R)ops.push({texto:'📍 Zona de este dispositivo: '+(DEV.origen||'—'),valor:'zona'});
+  if(P.almacen&&R)ops.push({texto:(DEV.avisos?'🔔 Avisos de pedidos: activados':'🔕 Avisos de pedidos: desactivados'),valor:'avisos'});
   if(UI.rol?.superadmin)ops.push({texto:'🛡️ Panel de administración',valor:'admin'});
   ops.push({texto:'🚪 Cerrar sesión',valor:'salir',clase:'btn-rojo-b'});
   ops.push({texto:'Cancelar',valor:null});
@@ -711,6 +719,8 @@ async function menuCuenta(){
   $('dlg-botones').classList.remove('dlg-menu');
   if(v==='cambiar')mostrarSelector();
   else if(v==='admin')goTab(4);
+  else if(v==='zona')abrirOrigen();
+  else if(v==='avisos')activarAvisos(!DEV.avisos);
   else if(v==='salir')cerrarSesion();
 }
 
@@ -827,7 +837,7 @@ async function abrirMiRestaurante(user){
     if(rol.error)throw rol.error;if(lista.error)throw lista.error;
     UI.rol=rol.data||{};UI.restaurantes=lista.data||[];UI.sesionLista=true;
     $('tab-admin').classList.toggle('oculto',!UI.rol.superadmin);
-    document.body.classList.toggle('multi',puedeCambiar());
+    document.body.classList.toggle('multi',puedeCambiar()&&tipoCuenta()!=='almacen');
     const meta=UI.user?.user_metadata||{};
     if(!UI.restaurantes.length){
       if(UI.rol.superadmin){$('overlay-rest').classList.remove('show');goTab(4);return}
@@ -836,20 +846,41 @@ async function abrirMiRestaurante(user){
         const r=await sb.rpc('crear_mi_restaurante',{p_nombre:meta.restaurante});
         if(r.error)throw r.error;
         toast('✅ Restaurante creado');UI.restaurantes=[r.data];
-      }else{mostrarAuth(meta.maestro?'sinacceso':'nombre');return}
+      }else{mostrarAuth(meta.restaurante?'nombre':'sinacceso');return}
     }
     const ultimo=lsGet('ultimo_rest_'+UI.user.id,'');
-    const elegido=UI.restaurantes.find(r=>r.id===ultimo)||(UI.restaurantes.length===1&&!UI.rol.superadmin?UI.restaurantes[0]:null);
+    const elegido=UI.restaurantes.find(r=>r.id===ultimo)||((UI.restaurantes.length===1&&!UI.rol.superadmin)||tipoCuenta()==='almacen'?UI.restaurantes[0]:null);
     if(elegido)abrirRestaurante(elegido);else mostrarSelector();
   }catch(e){toast('Error: '+(e.message||e),true);mostrarAuth('entrar')}
 }
-function tipoAcceso(r){return r.owner_id===UI.user?.id?'propio':UI.rol?.superadmin?'admin':'maestro'}
+// Tipo de la cuenta: maestro (todo), almacen (recibe pedidos) o restaurante (hace pedidos)
+function tipoCuenta(){
+  if(UI.rol?.superadmin)return 'maestro';
+  if((UI.rol?.accesos||[]).some(a=>a.tipo==='almacen'))return 'almacen';
+  return 'restaurante';
+}
+function tipoAcceso(r){
+  if(UI.rol?.superadmin)return 'admin';
+  if(r.owner_id===UI.user?.id)return 'propio';
+  return (UI.rol?.accesos||[]).find(a=>a.restaurante_id===r.id)?.tipo||'restaurante';
+}
+// Permisos en un restaurante (el servidor los comprueba también)
+function permisosDe(r){
+  const todo={pedidos:true,albaranes:true,catalogo:true,personalizar:true,almacen:true};
+  if(!r)return {};
+  if(UI.rol?.superadmin||r.owner_id===UI.user?.id)return todo;
+  const a=(UI.rol?.accesos||[]).find(x=>x.restaurante_id===r.id);
+  if(!a)return {};
+  if(a.tipo==='almacen')return {almacen:true,albaranes:true};
+  const p=a.permisos||{};
+  return {pedidos:p.pedidos!==false,albaranes:!!p.albaranes,catalogo:!!p.catalogo,personalizar:!!p.personalizar};
+}
 function puedeCambiar(){return UI.rol?.superadmin||(UI.restaurantes||[]).length>1}
 function mostrarSelector(){
   const L=UI.restaurantes||[];
   $('selector-lista').innerHTML=L.map((r,i)=>{
     const t=tipoAcceso(r);
-    const et=t==='propio'?'<span class="badge b-v">Tuyo</span>':t==='maestro'?'<span class="badge b-az">Maestro</span>':'<span class="badge b-am">Admin</span>';
+    const et=t==='propio'?'<span class="badge b-v">Tuyo</span>':t==='almacen'?'<span class="badge b-az">Almacén</span>':t==='admin'?'<span class="badge b-am">Maestro</span>':'';
     const ini=esc((r.nombre||'?').trim().charAt(0).toUpperCase());
     return `<button class="sel-rest ${R&&R.id===r.id?'actual':''}" onclick="abrirRestaurante(UI.restaurantes[${i}])">
       <span class="sel-logo ${r.logo_url?'img':''}" style="background:${esc(r.color||'#185FA5')}">${r.logo_url?`<img src="${esc(r.logo_url)}" alt="">`:ini}</span>
@@ -866,19 +897,20 @@ async function abrirRestaurante(r){
   lsSet('ultimo_rest_'+UI.user.id,R.id);
   $('overlay-rest').classList.remove('show');
   DEV=Object.assign({origen:'',persona:'',avisos:true},lsGet('dev_'+R.id,{}));
-  UI.acceso=tipoAcceso(R);
-  UI.todos=lsGet('vista_todos_'+UI.user.id,UI.acceso==='maestro');
+  UI.acceso=tipoAcceso(R);UI.P=permisosDe(R);
+  UI.todos=tipoCuenta()==='almacen'?true:lsGet('vista_todos_'+UI.user.id,false);
   if(UI.acceso==='propio'){const tp=await sb.rpc('tiene_pin',{p_restaurante:R.id});UI.tienePin=!!tp.data}else UI.tienePin=false;
   UI.pinOk=!UI.tienePin;UI.pin=null;
-  document.body.classList.toggle('multi',puedeCambiar());document.body.classList.remove('sin-rest');
+  document.body.classList.toggle('multi',puedeCambiar()&&tipoCuenta()!=='almacen');document.body.classList.remove('sin-rest');
   pintarMarca();
-  if(UI.tab===4)goTab(0);
+  // Primera pestaña permitida: el almacén empieza en Almacén
+  if(UI.tab===4||!pestanaVisible(UI.tab))goTab(primeraPestana());
   await cargarTodo();
   suscribir();
   if(UI.tab===3)pintarAjustes();
-  if(!DEV.origen&&UI.acceso==='propio')abrirOrigen();
+  if(!DEV.origen&&UI.P.pedidos&&tipoCuenta()!=='maestro')abrirOrigen();
 }
-function clicMarca(){if(UI.sesionLista&&puedeCambiar())mostrarSelector()}
+function clicMarca(){if(UI.sesionLista&&puedeCambiar()&&tipoCuenta()!=='almacen')mostrarSelector()}
 async function crearConNombre(){
   const n=$('x-nombre').value.trim();if(!n)return toast('Escribe el nombre',true);
   const r=await sb.rpc('crear_mi_restaurante',{p_nombre:n});
@@ -907,11 +939,20 @@ function pintarMarca(){
   const img=$('brand-logo');
   if(R.logo_url){img.src=R.logo_url;img.style.display='block'}else img.style.display='none';
   document.querySelector('.brand').classList.toggle('con-logo',!!R.logo_url);
-  const m=R.modulos||{};
-  $('tab-almacen').classList.toggle('oculto',m.almacen===false);
-  $('tab-albaranes').classList.toggle('oculto',m.albaranes===false);
-  if((UI.tab===1&&m.almacen===false)||(UI.tab===2&&m.albaranes===false))goTab(0);
+  if(tipoCuenta()==='almacen'){$('brand-nombre').textContent='🏭 '+(UI.cuenta||'Almacén');img.style.display='none';document.querySelector('.brand').classList.remove('con-logo');aplicarTema('#334155');document.title='Almacén · Pedidos'}
+  document.querySelectorAll('.tabs .tab[data-t]').forEach(t=>t.classList.toggle('oculto',!pestanaVisible(+t.dataset.t)));
+  if(!pestanaVisible(UI.tab))goTab(primeraPestana());
 }
+function pestanaVisible(n){
+  const P=UI.P||{},m=(R&&R.modulos)||{};
+  if(n===0)return !!P.pedidos;
+  if(n===1)return !!P.almacen&&m.almacen!==false;
+  if(n===2)return (!!P.albaranes||!!P.almacen)&&m.albaranes!==false;
+  if(n===3)return !!P.catalogo||!!P.personalizar;
+  if(n===4)return !!UI.rol?.superadmin;
+  return false;
+}
+function primeraPestana(){return [1,0,2,3,4].find(pestanaVisible)??0}
 
 // =====================================================================
 //  Carga de datos
@@ -950,7 +991,7 @@ function chipRest(id){
   return r.logo_url?`<span class="rest-tag"><img src="${esc(r.logo_url)}" alt="${esc(r.nombre)}"></span>`:`<span class="badge b-az">${esc(r.nombre)}</span>`;
 }
 function pintarVista(){
-  const html=puedeCambiar()?`<div class="vista-sw">
+  const html=puedeCambiar()&&tipoCuenta()!=='almacen'?`<div class="vista-sw">
       <button class="${verTodos()?'':'on'}" onclick="cambiarVista(false)">🏪 ${esc(R?R.nombre:'')}</button>
       <button class="${verTodos()?'on':''}" onclick="cambiarVista(true)">🌐 Todos los restaurantes</button></div>`:'';
   $('vista-alm').innerHTML=html;$('vista-alb').innerHTML=html;
@@ -1325,6 +1366,9 @@ function pintarAjustes(){
   $('ajustes-bloqueo').style.display=bloq?'block':'none';
   $('ajustes-contenido').style.display=bloq?'none':'block';
   if(bloq){$('dispositivo-card-bloq').innerHTML=htmlDispositivo();return}
+  const P=UI.P||{};
+  $('ajustes-personalizar').style.display=P.personalizar?'block':'none';
+  $('ajustes-catalogo').style.display=P.catalogo?'block':'none';
   if(AJ._rid!==R.id)AJ={_rid:R.id,nombre:R.nombre,color:R.color,logo:R.logo_url,modulos:Object.assign({almacen:true,albaranes:true},R.modulos||{})};
   $('aj-nombre').value=AJ.nombre;$('aj-nombre').oninput=e=>AJ.nombre=e.target.value;
   $('aj-codigo').textContent=UI.cuenta||'';
@@ -1369,12 +1413,11 @@ async function cargarAdmin(){
 }
 function renderAdminPlataforma(){
   const q=norm(UI.buscaPlat||'');
-  const L=(UI.adminData||[]).filter(r=>!q||norm(r.nombre).includes(q)||norm(r.email_dueno).includes(q));
+  const L=(UI.adminData||[]).filter(r=>!q||norm(r.nombre).includes(q)||(r.usuarios||[]).some(u=>norm(u).includes(q)));
   const act=(UI.adminData||[]).filter(r=>r.activo).length;
   $('admin-resumen').textContent=`${(UI.adminData||[]).length} restaurantes · ${act} activos`;
   $('admin-lista').innerHTML=L.map(r=>{
     const ini=esc((r.nombre||'?').trim().charAt(0).toUpperCase());
-    const chips=(r.maestros||[]).map(m=>`<span class="fmt-tag">👤 ${esc(m)}<button title="Quitar acceso" onclick="quitarMaestro('${r.id}',this.dataset.e)" data-e="${esc(m)}">×</button></span>`).join('');
     return `<div class="card adm-card ${r.activo?'':'inactivo'}">
       <div class="adm-head">
         <span class="sel-logo ${r.logo_url?'img':''}" style="background:${esc(r.color||'#185FA5')}">${r.logo_url?`<img src="${esc(r.logo_url)}" alt="">`:ini}</span>
@@ -1382,12 +1425,7 @@ function renderAdminPlataforma(){
           <div class="pmeta">alta ${new Date(r.creado).toLocaleDateString('es-ES')}</div></div>
       </div>
       <div class="adm-stats"><span><b>${r.productos}</b> productos</span><span><b>${r.pendientes}</b> pedidos pendientes</span><span><b>${r.albaranes}</b> albaranes</span></div>
-      <div class="adm-maestros"><span class="muted">Cuenta del restaurante (la que usa su personal):</span> ${r.email_dueno?`<b>${esc(r.email_dueno)}</b>`:'<span class="badge b-am">Sin cuenta</span>'}
-        <div class="fmt-add-row"><input type="text" autocapitalize="none" id="ad_${r.id}" placeholder="${r.email_dueno?'cambiar por otro usuario':'usuario de la cuenta'}" onkeydown="if(event.key==='Enter')asignarDueno('${r.id}')"><button class="btn btn-borde btn-sm" onclick="asignarDueno('${r.id}')">Asignar cuenta</button></div>
-      </div>
-      <div class="adm-maestros"><span class="muted">Maestros:</span> ${chips||'<span class="muted">ninguno</span>'}
-        <div class="fmt-add-row"><input type="text" autocapitalize="none" id="am_${r.id}" placeholder="usuario del maestro" onkeydown="if(event.key==='Enter')asignarMaestro('${r.id}')"><button class="btn btn-azul btn-sm" onclick="asignarMaestro('${r.id}')">+ Dar acceso</button></div>
-      </div>
+      <div class="adm-maestros"><span class="muted">Usuarios:</span> ${(r.usuarios||[]).map(u=>`<span class="fmt-tag">👤 ${esc(u)}</span>`).join('')||'<span class="badge b-am">Sin usuarios</span>'}</div>
       <div class="acciones">
         <button class="btn btn-azul btn-sm" onclick="entrarComoAdmin('${r.id}')">Entrar</button>
         <button class="btn ${r.activo?'btn-rojo-b':'btn-borde'} btn-sm" onclick="activarRest('${r.id}',${!r.activo})">${r.activo?'Desactivar':'Reactivar'}</button>
@@ -1395,31 +1433,69 @@ function renderAdminPlataforma(){
   }).join('')||'<div class="empty"><span class="ico">🏪</span>No hay restaurantes</div>';
 }
 function claveAleatoria(){const c='abcdefghjkmnpqrstuvwxyz23456789';let s='';const a=crypto.getRandomValues(new Uint32Array(10));for(const n of a)s+=c[n%c.length];return s.slice(0,5)+'-'+s.slice(5)}
+const PERMISOS=[['pedidos','Hacer pedidos'],['albaranes','Ver sus albaranes'],['catalogo','Gestionar catálogo y zonas'],['personalizar','Personalizar el restaurante']];
+// Pinta la elección de restaurantes y permisos según el tipo (pref = prefijo de ids, sel = valores actuales)
+function htmlAccesos(pref,tipo,sel={}){
+  const L=UI.adminData||[],ids=sel.restaurante_ids||[],per=sel.permisos||{pedidos:true};
+  const rests=`<span class="muted">${tipo==='almacen'?'Restaurantes de los que recibe pedidos:':'Restaurante:'}</span>`+
+    L.map(r=>`<label class="usr-rest"><input type="${tipo==='almacen'?'checkbox':'radio'}" name="${pref}-r" value="${r.id}" ${ids.includes(r.id)?'checked':''}> ${esc(r.nombre)}</label>`).join('');
+  const perms=tipo==='restaurante'?`<span class="muted">Permisos:</span>`+PERMISOS.map(([k,t])=>`<label class="usr-rest"><input type="checkbox" name="${pref}-p" value="${k}" ${per[k]?'checked':''}> ${t}</label>`).join(''):'<span class="muted">El almacén ve las pestañas Almacén y Albaranes de sus restaurantes.</span>';
+  return {rests,perms};
+}
+function leerAccesos(pref){
+  return {
+    restaurantes:[...document.querySelectorAll(`input[name="${pref}-r"]:checked`)].map(i=>i.value),
+    permisos:Object.fromEntries(PERMISOS.map(([k])=>[k,!!document.querySelector(`input[name="${pref}-p"][value="${k}"]:checked`)]))
+  };
+}
 function pintarFormUsuario(){
-  const tipo=$('nu-tipo').value,L=UI.adminData||[];
-  $('nu-rests').innerHTML=`<span class="muted">${tipo==='maestro'?'Restaurantes que verá:':'Restaurante:'}</span>`+L.map(r=>`<label class="usr-rest"><input type="${tipo==='maestro'?'checkbox':'radio'}" name="nu-r" value="${r.id}" ${r.email_dueno&&tipo==='restaurante'?'disabled':''}> ${esc(r.nombre)}${r.email_dueno&&tipo==='restaurante'?' <small class="muted">(ya tiene cuenta)</small>':''}</label>`).join('');
+  const h=htmlAccesos('nu',$('nu-tipo').value);
+  $('nu-rests').innerHTML=h.rests;$('nu-permisos').innerHTML=h.perms;
+}
+const ICONO_TIPO={maestro:'👑',almacen:'🏭',restaurante:'🍽️','sin acceso':'⚠️'};
+function resumenPermisos(u){
+  if(u.tipo!=='restaurante')return '';
+  const p=u.permisos||{};return PERMISOS.filter(([k])=>p[k]).map(([,t])=>t.toLowerCase()).join(', ')||'sin permisos';
 }
 async function cargarUsuarios(){
   const{data,error}=await sb.rpc('admin_usuarios');
   if(error)return toast(error.message,true);
-  const et={administrador:'b-am',restaurante:'b-v',maestro:'b-az','sin acceso':'b-r'};
-  $('usuarios-lista').innerHTML=(data||[]).map(u=>`<div class="lrow usr-row">
-      <span class="nom"><b>${esc(u.usuario)}</b> <span class="badge ${et[u.tipo]||''}">${esc(u.tipo)}</span><br><small class="muted">${u.restaurantes.length?esc(u.restaurantes.join(', ')):'—'}${u.ultimo_acceso?' · último acceso '+new Date(u.ultimo_acceso).toLocaleDateString('es-ES'):''}</small></span>
-      ${u.tipo==='administrador'?'':`<button class="btn-link" data-u="${esc(u.usuario)}" onclick="cambiarClave(this.dataset.u)">Contraseña</button>
+  UI.usuarios=data||[];
+  const et={maestro:'b-am',restaurante:'b-v',almacen:'b-az','sin acceso':'b-r'};
+  $('usuarios-lista').innerHTML=UI.usuarios.map((u,i)=>`<div class="lrow usr-row">
+      <span class="nom"><b>${ICONO_TIPO[u.tipo]||''} ${esc(u.usuario)}</b> <span class="badge ${et[u.tipo]||''}">${esc(u.tipo==='almacen'?'almacén':u.tipo)}</span><br>
+        <small class="muted">${u.tipo==='maestro'?'Todos los restaurantes':u.restaurantes.length?esc(u.restaurantes.join(', ')):'—'}${resumenPermisos(u)?' · '+esc(resumenPermisos(u)):''}${u.ultimo_acceso?' · último acceso '+new Date(u.ultimo_acceso).toLocaleDateString('es-ES'):''}</small></span>
+      ${u.tipo==='maestro'?'':`<button class="btn-link" onclick="editarUsuario(${i})">Editar</button>
+      <button class="btn-link" data-u="${esc(u.usuario)}" onclick="cambiarClave(this.dataset.u)">Contraseña</button>
       <button class="del" title="Borrar usuario" data-u="${esc(u.usuario)}" onclick="borrarUsuario(this.dataset.u)">🗑️</button>`}
     </div>`).join('')||'<div class="lrow muted">Sin usuarios</div>';
 }
 async function crearUsuario(){
   const usuario=$('nu-usuario').value.trim(),clave=$('nu-clave').value,tipo=$('nu-tipo').value;
-  const rests=[...document.querySelectorAll('#nu-rests input:checked')].map(i=>i.value);
+  const{restaurantes,permisos}=leerAccesos('nu');
   if(!usuario||!clave)return toast('Escribe usuario y contraseña',true);
   if(usuario.includes('@'))return toast('El usuario no lleva @ (es un nombre, no un email)',true);
-  if(!rests.length)return toast(tipo==='maestro'?'Elige al menos un restaurante':'Elige el restaurante',true);
-  const{error}=await sb.rpc('admin_crear_usuario',{p_usuario:usuario,p_clave:clave,p_tipo:tipo,p_restaurantes:rests});
+  if(!restaurantes.length)return toast(tipo==='almacen'?'Elige al menos un restaurante':'Elige el restaurante',true);
+  const{error}=await sb.rpc('admin_crear_usuario',{p_usuario:usuario,p_clave:clave,p_tipo:tipo,p_restaurantes:restaurantes,p_permisos:permisos});
   if(error)return toast(error.message,true);
-  aviso('✅ Usuario creado',`Usuario: ${usuario}\nContraseña: ${clave}\n\nApúntala y dásela a quien vaya a usarlo: no se vuelve a mostrar.`);
-  $('overlay-rest').classList.add('show');$('aviso-btn').textContent='Volver al panel';$('aviso-btn').onclick=()=>{$('overlay-rest').classList.remove('show');$('aviso-btn').textContent='Ir a iniciar sesión';$('aviso-btn').onclick=()=>vistaAuth('entrar')};
   $('nu-usuario').value='';$('nu-clave').value='';cargarAdmin();
+  await dialogo({html:`<b>✅ Usuario creado</b><br><br>Usuario: <b>${esc(usuario)}</b><br>Contraseña: <b>${esc(clave)}</b><br><br><span class="muted">Apúntala y dásela a quien vaya a usarlo: no se vuelve a mostrar.</span>`,botones:[{texto:'Entendido',valor:true,clase:'btn-azul'}]});
+}
+async function editarUsuario(i){
+  const u=UI.usuarios[i];if(!u)return;
+  let tipo=u.tipo==='almacen'?'almacen':'restaurante';
+  const pinta=()=>{const h=htmlAccesos('ed',tipo,u);return `<b>Editar ${esc(u.usuario)}</b>
+    <div style="margin-top:12px"><select id="ed-tipo" style="width:100%"><option value="restaurante" ${tipo==='restaurante'?'selected':''}>🍽️ Restaurante: hace pedidos</option><option value="almacen" ${tipo==='almacen'?'selected':''}>🏭 Almacén: recibe pedidos</option></select></div>
+    <div class="usr-rests" id="ed-rests">${h.rests}</div><div class="usr-rests" id="ed-perms">${h.perms}</div>`};
+  const prom=dialogo({html:pinta(),botones:[{texto:'Cancelar',valor:false},{texto:'Guardar',valor:true,clase:'btn-azul'}]});
+  $('ed-tipo').onchange=e=>{tipo=e.target.value;const h=htmlAccesos('ed',tipo,{});$('ed-rests').innerHTML=h.rests;$('ed-perms').innerHTML=h.perms};
+  // Leer antes de que el diálogo se cierre
+  let datos=null;$('dlg-botones').addEventListener('click',()=>{datos=leerAccesos('ed')},{capture:true,once:true});
+  if(!await prom)return;
+  if(!datos||!datos.restaurantes.length)return toast('Elige al menos un restaurante',true);
+  const{error}=await sb.rpc('admin_editar_usuario',{p_usuario:u.usuario,p_tipo:tipo,p_restaurantes:datos.restaurantes,p_permisos:datos.permisos});
+  if(error)return toast(error.message,true);
+  toast('✅ '+u.usuario+' actualizado');cargarAdmin();
 }
 async function cambiarClave(usuario){
   const clave=await pedirTexto('Nueva contraseña para '+usuario+' (mínimo 6 caracteres):',claveAleatoria());
@@ -1445,26 +1521,6 @@ async function activarRest(id,activo){
   const{error}=await sb.rpc('admin_activar',{p_restaurante:id,p_activo:activo});
   if(error)return toast(error.message,true);
   toast(activo?'✅ Reactivado':'Desactivado');cargarAdmin();
-}
-async function asignarDueno(id){
-  const inp=$('ad_'+id),email=inp.value.trim();if(!email)return toast('Escribe el usuario',true);
-  const r=UI.adminData.find(x=>x.id===id);
-  if(r.email_dueno&&!await confirmar('¿Cambiar la cuenta de "'+r.nombre+'" de '+r.email_dueno+' a '+email+'? La cuenta anterior dejará de poder entrar.'))return;
-  const{error}=await sb.rpc('admin_asignar_dueno',{p_email:email,p_restaurante:id});
-  if(error)return toast(error.message,true);
-  inp.value='';toast('✅ '+email+' es ahora la cuenta de '+r.nombre);cargarAdmin();
-}
-async function asignarMaestro(id){
-  const inp=$('am_'+id),email=inp.value.trim();if(!email)return toast('Escribe el email',true);
-  const{error}=await sb.rpc('admin_asignar_maestro',{p_email:email,p_restaurante:id});
-  if(error)return toast(error.message,true);
-  inp.value='';toast('✅ Acceso concedido a '+email);cargarAdmin();
-}
-async function quitarMaestro(id,email){
-  if(!await confirmar('¿Quitar a '+email+' el acceso a este restaurante?'))return;
-  const{error}=await sb.rpc('admin_quitar_maestro',{p_email:email,p_restaurante:id});
-  if(error)return toast(error.message,true);
-  toast('Acceso retirado');cargarAdmin();
 }
 
 // =====================================================================
