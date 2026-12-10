@@ -24,7 +24,8 @@ Todas las versiones usan la misma base de datos de Supabase y se ven en tiempo r
 - **Una cuenta por restaurante:** email y contraseña, compartidos por todos los dispositivos del restaurante. Cualquiera puede registrar un restaurante desde la app; se crea con la estructura estándar (áreas Cocina, Sala, Barra y Limpieza y un punto de venta).
 - **Aislamiento:** la base de datos (seguridad por filas de Supabase) solo deja a cada cuenta ver y cambiar los datos de su restaurante. Sin iniciar sesión no se puede leer nada.
 - **Personalización:** nombre, logo, color, áreas y módulos en ⚙️, protegidos con un PIN opcional.
-- **Desde dónde se pide:** cada dispositivo indica si pide desde Sala, Cocina, etc. El almacén ve cada pedido con su origen y puede filtrarlos.
+- **Estructura:** Restaurante → Zona (Cocina, Sala…) → Sección → Productos. Cada dispositivo elige su zona y solo ve las secciones y productos de esa zona. Zonas y secciones se gestionan en ⚙️ (se pueden mover secciones de zona).
+- **Excel:** columnas `Producto`, `Zona`, `Sección` (o `Área`/`Subzona`), `Formatos`, y opcionales `Unidad` y `Color`. Si solo hay una columna, se toma como sección y se coloca en su zona.
 - **Almacén:** cada artículo se marca por separado en el servidor, así que varias personas pueden trabajar a la vez sin pisarse.
 - **Albaranes:** la base de datos asigna el número, de modo que nunca se repite, y un pedido no puede generar dos albaranes.
 - **Catálogo:** sin límite práctico de productos (se cargan por tandas de 1.000).

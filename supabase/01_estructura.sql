@@ -10,7 +10,8 @@
 --    Para hacerte administrador, al final del archivo hay una línea a
 --    la que solo tienes que poner tu email.
 --  - Sin iniciar sesión no se puede leer ni escribir nada.
---  - Los pedidos guardan desde dónde se piden (Sala, Cocina…).
+--  - Estructura: Restaurante → Zona (Cocina, Sala…) → Sección → Productos.
+--  - Los pedidos guardan desde qué zona se piden.
 --  - Marcar artículos y generar albaranes no se pisa entre dispositivos.
 -- =====================================================================
 
@@ -120,6 +121,72 @@ end $$;
 create index if not exists pedidos_estado_idx   on public.pedidos (restaurante_id, estado, creado);
 create index if not exists albaranes_creado_idx on public.albaranes (restaurante_id, creado desc);
 
+-- ---------- Zonas (Cocina, Sala…) y sus secciones -------------------
+-- Restaurante → Zona → Sección (tabla "areas") → Productos
+create table if not exists public.zonas (
+  id             uuid primary key default gen_random_uuid(),
+  restaurante_id uuid not null references public.restaurantes(id) on delete cascade,
+  nombre         text not null,
+  orden          integer not null default 0,
+  creado         timestamptz not null default now()
+);
+create index if not exists zonas_restaurante_idx on public.zonas (restaurante_id);
+alter table public.areas     add column if not exists zona_id uuid references public.zonas(id) on delete cascade;
+alter table public.productos add column if not exists zona text;
+create index if not exists areas_zona_idx on public.areas (zona_id);
+
+-- Estructura estándar de zonas y secciones
+create or replace function public.sembrar_estructura(p_restaurante uuid)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare zc uuid; zs uuid;
+begin
+  insert into zonas (restaurante_id, nombre, orden) values (p_restaurante, 'Cocina', 1) returning id into zc;
+  insert into zonas (restaurante_id, nombre, orden) values (p_restaurante, 'Sala', 2)   returning id into zs;
+  insert into areas (restaurante_id, zona_id, nombre)
+  select p_restaurante, zc, a from unnest(array['Cámara','Congelados','Secos','Limpieza']) a;
+  insert into areas (restaurante_id, zona_id, nombre)
+  select p_restaurante, zs, a from unnest(array['Barra','Cafetería','Menaje','Limpieza']) a;
+end $$;
+
+-- Solo la usan otras funciones internas; nadie puede llamarla desde la app
+revoke execute on function public.sembrar_estructura(uuid) from public, anon, authenticated;
+
+-- Migración: secciones antiguas sin zona
+do $$
+declare r record; zc uuid; zs uuid;
+begin
+  for r in select id from public.restaurantes loop
+    -- Restaurante sin ninguna zona ni sección: estructura estándar
+    if not exists (select 1 from public.zonas where restaurante_id = r.id)
+       and not exists (select 1 from public.areas where restaurante_id = r.id) then
+      perform public.sembrar_estructura(r.id);
+      continue;
+    end if;
+    if not exists (select 1 from public.areas where restaurante_id = r.id and zona_id is null) then continue; end if;
+    if not exists (select 1 from public.productos where restaurante_id = r.id) then
+      -- Sin catálogo: se sustituye por la estructura estándar
+      delete from public.areas where restaurante_id = r.id and zona_id is null;
+      if not exists (select 1 from public.zonas where restaurante_id = r.id) then
+        perform public.sembrar_estructura(r.id);
+      end if;
+    else
+      -- Con catálogo: se conservan las secciones y se cuelgan de Cocina o Sala por su nombre
+      select id into zc from public.zonas where restaurante_id = r.id and lower(nombre) = 'cocina';
+      if zc is null then insert into public.zonas (restaurante_id, nombre, orden) values (r.id, 'Cocina', 1) returning id into zc; end if;
+      select id into zs from public.zonas where restaurante_id = r.id and lower(nombre) = 'sala';
+      if zs is null then insert into public.zonas (restaurante_id, nombre, orden) values (r.id, 'Sala', 2) returning id into zs; end if;
+      update public.areas
+         set zona_id = case when lower(nombre) ~ '(barra|sala|cafeter|menaje)' then zs else zc end
+       where restaurante_id = r.id and zona_id is null;
+    end if;
+  end loop;
+  -- Cada producto toma la zona de su sección
+  update public.productos p set zona = z.nombre
+    from public.areas a join public.zonas z on z.id = a.zona_id
+   where p.zona is null and a.restaurante_id = p.restaurante_id and a.nombre = p.area;
+end $$;
+
 -- ---------- Restaurante de la cuenta que ha iniciado sesión ----------
 create or replace function public.mi_restaurante()
 returns uuid
@@ -168,6 +235,7 @@ language sql security definer set search_path = public stable as $$
 $$;
 
 -- ---------- Permisos: nada para anónimos, solo lo propio -------------
+revoke all on public.zonas from anon;
 revoke all on public.restaurantes, public.restaurante_privado,
               public.puntos_venta, public.areas, public.productos,
               public.pedidos, public.albaranes
@@ -177,7 +245,7 @@ revoke all on public.restaurante_privado from authenticated;
 grant usage on schema public to authenticated;
 grant select on public.restaurantes to authenticated;
 grant select, insert, update, delete
-  on public.puntos_venta, public.areas, public.productos, public.pedidos, public.albaranes
+  on public.puntos_venta, public.areas, public.productos, public.pedidos, public.albaranes, public.zonas
   to authenticated;
 
 alter table public.restaurantes        enable row level security;
@@ -191,7 +259,7 @@ create policy "mi restaurante" on public.restaurantes
 do $$
 declare t text;
 begin
-  foreach t in array array['puntos_venta','areas','productos','pedidos','albaranes'] loop
+  foreach t in array array['puntos_venta','areas','productos','pedidos','albaranes','zonas'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "app acceso" on public.%I', t);
     execute format('drop policy if exists "solo mi restaurante" on public.%I', t);
@@ -221,9 +289,8 @@ begin
   insert into restaurante_privado (restaurante_id) values (r.id);
 
   -- Estructura estándar de partida (luego cada restaurante la cambia)
-  insert into puntos_venta (restaurante_id, nombre) values (r.id, 'Principal');
-  insert into areas (restaurante_id, nombre)
-  select r.id, a from unnest(array['Cocina','Sala','Barra','Limpieza']) a;
+  insert into puntos_venta (restaurante_id, nombre) values (r.id, r.nombre);
+  perform sembrar_estructura(r.id);
   return r;
 end $$;
 

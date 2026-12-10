@@ -238,6 +238,15 @@ body.multi .brand{cursor:pointer}body.multi .brand-flecha{display:inline}
 .adm-maestros .fmt-add-row input{padding:9px 10px;font-size:13px}
 body.sin-rest #s0 .quien{display:none}
 
+.zona-card{padding:12px 14px}
+.zona-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.zona-head b{font-size:15px;flex:1}
+.secc-list{display:flex;flex-wrap:wrap;gap:6px}
+.secc{display:inline-flex;align-items:center;gap:6px;background:var(--fondo);border-radius:20px;padding:5px 6px 5px 12px;font-size:13px;font-weight:600}
+.secc small{color:var(--gris);font-weight:500}
+.secc select{padding:2px 4px;font-size:12px;border-radius:8px;border-width:1px;max-width:90px}
+.secc button{border:none;background:none;color:var(--rojo);cursor:pointer;font-size:14px;padding:0 4px}
+
 #print-area{display:none}
 @media print{
   body.printing > *:not(#print-area){display:none!important}
@@ -272,7 +281,7 @@ body.sin-rest #s0 .quien{display:none}
   </div>
   <div id="pv-bloque"><h2>Punto de venta</h2>
   <div class="chips" id="pv-chips"></div></div>
-  <h2>Área</h2>
+  <h2>Sección</h2>
   <div class="chips" id="area-chips"></div>
   <input type="search" class="buscar" id="buscar-prod" placeholder="🔍 Buscar producto…" oninput="UI.busca=this.value;UI.limite=150;renderPedidoUI()">
   <div class="card" id="prod-card">
@@ -367,18 +376,16 @@ body.sin-rest #s0 .quien{display:none}
         <button class="btn btn-azul btn-sm" onclick="agregarPV()">+ Añadir</button>
       </div>
     </div>
-    <h2>Áreas</h2>
-    <p class="muted" style="margin:-4px 0 10px">Las áreas agrupan los productos y también sirven para indicar desde dónde se pide (Sala, Cocina…).</p>
-    <div class="card">
-      <div class="lista-admin" id="admin-areas"></div>
-      <div class="add-row">
-        <input type="text" id="nueva-area" placeholder="Nombre de la nueva área">
-        <button class="btn btn-azul btn-sm" onclick="agregarArea()">+ Añadir</button>
-      </div>
-    </div>
+    <h2>Zonas y secciones</h2>
+    <p class="muted" style="margin:-4px 0 10px">Cada dispositivo pide desde una zona (Cocina, Sala…) y solo ve las secciones y productos de esa zona.</p>
+    <div id="admin-zonas"></div>
+    <div class="card"><div class="add-row">
+      <input type="text" id="nueva-zona" placeholder="Nueva zona (p. ej. Terraza)" onkeydown="if(event.key==='Enter')agregarZona()">
+      <button class="btn btn-azul btn-sm" onclick="agregarZona()">+ Añadir zona</button>
+    </div></div>
     <h2>Catálogo de productos</h2>
     <div class="card card-pad">
-      <p class="muted" style="margin-bottom:12px">Columnas Excel: <b>Producto, Area, Formatos</b> (opcional: <b>Unidad, Color</b>). Colores: amarillo, verde, azul, rojo, naranja, morado, rosa, negro, gris.</p>
+      <p class="muted" style="margin-bottom:12px">Columnas Excel: <b>Producto, Zona, Sección, Formatos</b> (opcional: <b>Unidad, Color</b>). Si solo hay una columna de zona o sección, se toma como sección y se coloca en su zona. Colores: amarillo, verde, azul, rojo, naranja, morado, rosa, negro, gris.</p>
       <input type="file" id="excel-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarExcel(event)">
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn btn-borde btn-sm" onclick="$('excel-input').click()">📥 Importar Excel (añadir)</button>
@@ -392,7 +399,7 @@ body.sin-rest #s0 .quien{display:none}
       <div class="add-row">
         <input type="text" id="np-nombre" placeholder="Producto" style="flex:2">
         <input type="text" id="np-unidad" placeholder="Ud. base" style="flex:0.8;min-width:70px">
-        <select id="np-area" style="flex:1;min-width:100px"></select>
+        <select id="np-area" style="flex:1.4;min-width:140px"></select>
         <button class="btn btn-azul btn-sm" onclick="agregarProducto()">+</button>
       </div>
     </div>
@@ -535,7 +542,7 @@ body.sin-rest #s0 .quien{display:none}
 <!-- Origen -->
 <div class="overlay" id="overlay-origen">
   <div class="modal">
-    <h3>📍 ¿Desde dónde pides con este dispositivo?</h3>
+    <h3>📍 ¿Desde qué zona pides con este dispositivo?</h3>
     <p class="muted" style="margin-bottom:14px">Así el almacén sabe de quién es cada pedido aunque se hagan a la vez.</p>
     <div class="chips" id="origen-chips"></div>
     <div class="cfg-row"><label>Tu nombre (opcional)</label><input type="text" id="o-persona" placeholder="Ej. Laura"></div>
@@ -551,7 +558,7 @@ body.sin-rest #s0 .quien{display:none}
 //  Estado
 // =====================================================================
 let sb=null, canal=null, R=null;            // R = restaurante actual
-let DB={pvs:[],areas:[],productos:[],pedidos:[],albaranes:[]};
+let DB={pvs:[],zonas:[],areas:[],productos:[],pedidos:[],albaranes:[]};
 let UI={tab:0,pv:null,area:null,cant:{},fmt:{},fmtLibre:{},abiertos:new Set(),albAbiertos:new Set(),
         modoReemplazo:false,busca:'',buscaAdmin:'',limite:150,origenAlm:'',pin:null,pinOk:false,tienePin:false,nuevos:new Set(),propios:new Set()};
 let AJ={};                                  // borrador de personalización
@@ -781,7 +788,7 @@ async function crearConNombre(){
 function limpiarSesion(){
   if(canal&&sb)sb.removeChannel(canal);canal=null;
   UI.sesionLista=false;UI.rol={};UI.restaurantes=[];UI.user=null;$('tab-admin').classList.add('oculto');
-  R=null;AJ={};UI.cant={};UI.pinOk=false;UI.pin=null;DB={pvs:[],areas:[],productos:[],pedidos:[],albaranes:[]};
+  R=null;AJ={};UI.cant={};UI.pinOk=false;UI.pin=null;DB={pvs:[],zonas:[],areas:[],productos:[],pedidos:[],albaranes:[]};
   aplicarTema('#185FA5');document.title='Pedidos';
   $('brand-nombre').textContent='Pedidos';$('brand-logo').style.display='none';$('live').classList.remove('on');
   document.querySelector('.brand').classList.remove('con-logo');
@@ -812,14 +819,19 @@ async function cargarTodo(){await Promise.all([cargarCatalogo(),cargarPedidos(),
 async function cargarCatalogo(){
   if(!R)return;
   try{
-    const[pvs,areas,prods]=await Promise.all([
+    const[zonas,pvs,areas,prods]=await Promise.all([
+      cargarTodasLasFilas(()=>sb.from('zonas').select('*').eq('restaurante_id',R.id).order('orden').order('nombre')),
       cargarTodasLasFilas(()=>sb.from('puntos_venta').select('*').eq('restaurante_id',R.id).eq('activo',true).order('nombre')),
       cargarTodasLasFilas(()=>sb.from('areas').select('*').eq('restaurante_id',R.id).order('nombre')),
       cargarTodasLasFilas(()=>sb.from('productos').select('*').eq('restaurante_id',R.id).eq('activo',true).order('nombre').order('id')),
     ]);
-    DB.pvs=pvs;DB.areas=areas;DB.productos=prods;
+    DB.pvs=pvs;DB.zonas=zonas;DB.productos=prods;
+    // Secciones con el nombre de su zona; ordenadas por zona y nombre
+    const zn=Object.fromEntries(zonas.map(z=>[z.id,z.nombre]));
+    DB.areas=areas.map(a=>({...a,zona:zn[a.zona_id]||''})).sort((x,y)=>(zonas.findIndex(z=>z.id===x.zona_id)-zonas.findIndex(z=>z.id===y.zona_id))||x.nombre.localeCompare(y.nombre,'es'));
+    if(DEV.origen&&!zonas.some(z=>z.nombre===DEV.origen)&&zonas.length){DEV.origen='';guardarDev()}
     if(!DB.pvs.some(p=>p.id===UI.pv))UI.pv=DB.pvs[0]?.id||null;
-    if(!DB.areas.some(a=>a.nombre===UI.area))UI.area=DB.areas[0]?.nombre||null;
+    if(!seccionesZona().some(a=>a.nombre===UI.area))UI.area=seccionesZona()[0]?.nombre||null;
     renderPedidoUI();renderAdmin();pintarQuien();
   }catch(e){toast('Error cargando: '+(e.message||e),true)}
 }
@@ -914,7 +926,7 @@ function guardarDev(){if(R)lsSet('dev_'+R.id,DEV)}
 function pintarQuien(){$('quien-txt').textContent=DEV.origen?(DEV.origen+(DEV.persona?' · '+DEV.persona:'')):'Elige…'}
 function abrirOrigen(){
   if(!R)return;
-  const ops=[...new Set([...DB.areas.map(a=>a.nombre),'General'])];
+  const ops=DB.zonas.length?DB.zonas.map(z=>z.nombre):['General'];
   UI._origenSel=DEV.origen||'';
   $('origen-chips').innerHTML=ops.map((o,i)=>`<button class="chip ${o===UI._origenSel?'active':''}" data-o="${esc(o)}" onclick="selOrigen(this)">${esc(o)}</button>`).join('');
   $('o-persona').value=DEV.persona||'';
@@ -926,7 +938,7 @@ function guardarOrigen(){
   DEV.origen=UI._origenSel;DEV.persona=$('o-persona').value.trim();guardarDev();
   $('overlay-origen').classList.remove('show');pintarQuien();
   // Abre directamente el área que coincide con el origen
-  if(DB.areas.some(a=>a.nombre===DEV.origen)){UI.area=DEV.origen;renderPedidoUI()}
+  UI.area=seccionesZona()[0]?.nombre||null;UI.cant={};renderPedidoUI();
   if(UI.tab===3)pintarAjustes();
 }
 
@@ -935,22 +947,26 @@ function guardarOrigen(){
 // =====================================================================
 function getFormatos(prod){return(prod.formatos&&prod.formatos.length)?prod.formatos:FORMATOS_DEFAULT}
 function selPV(i){UI.pv=DB.pvs[i].id;renderPedidoUI()}
-function selArea(i){UI.area=DB.areas[i].nombre;UI.limite=150;renderPedidoUI()}
+// Secciones y productos de la zona del dispositivo
+function seccionesZona(){return DB.zonas.length?DB.areas.filter(a=>a.zona===DEV.origen):DB.areas}
+function productosZona(){return DB.zonas.length?DB.productos.filter(p=>p.zona===DEV.origen):DB.productos}
+function selArea(i){UI.area=seccionesZona()[i].nombre;UI.limite=150;renderPedidoUI()}
 
 function renderPedidoUI(){
   $('pv-bloque').style.display=DB.pvs.length===1?'none':'block';
   $('pv-chips').innerHTML=DB.pvs.map((pv,i)=>
     `<button class="chip ${pv.id===UI.pv?'active':''}" onclick="selPV(${i})">${esc(pv.nombre)}</button>`
   ).join('')||'<p class="muted">Añade un punto de venta en ⚙️ Ajustes</p>';
-  $('area-chips').innerHTML=DB.areas.map((a,i)=>
+  $('area-chips').innerHTML=seccionesZona().map((a,i)=>
     `<button class="chip area ${a.nombre===UI.area?'active':''}" onclick="selArea(${i})">${esc(a.nombre)}</button>`
-  ).join('')||'<p class="muted">Añade áreas en ⚙️ Ajustes</p>';
+  ).join('')||`<p class="muted">${DEV.origen?'Esta zona no tiene secciones: añádelas en ⚙️ Ajustes':'Elige desde qué zona pides'}</p>`;
   const q=norm(UI.busca);
   // Con búsqueda, se busca en todo el catálogo; sin ella, solo en el área elegida
-  let prods=q?DB.productos.filter(p=>norm(p.nombre).includes(q)):DB.productos.filter(p=>p.area===UI.area);
+  const pz=productosZona();
+  let prods=q?pz.filter(p=>norm(p.nombre).includes(q)):pz.filter(p=>p.area===UI.area);
   const total=prods.length;prods=prods.slice(0,UI.limite);
   $('prod-empty').style.display=total?'none':'block';
-  $('prod-empty').textContent=!DB.productos.length?'Importa tu catálogo en ⚙️ Ajustes':q?'Ningún producto coincide con la búsqueda':'No hay productos en esta área';
+  $('prod-empty').textContent=!DB.productos.length?'Importa tu catálogo en ⚙️ Ajustes':q?'Ningún producto de tu zona coincide con la búsqueda':'No hay productos en esta sección';
   $('prod-list').innerHTML=prods.map(p=>{
     const k=UI.pv+'|'+p.id;
     const cant=UI.cant[k]||0;
@@ -991,7 +1007,7 @@ function itemsCarrito(){
     const fmts=getFormatos(p);
     const fv=UI.fmt[k]||fmts[0];
     const fmt=fv==='__libre__'?(UI.fmtLibre[k]||'').trim()||fmts[0]:fv;
-    out.push({producto_id:p.id,nombre:p.nombre,unidad:p.unidad,area:p.area,cantidad:q,formato:fmt,color:null});
+    out.push({producto_id:p.id,nombre:p.nombre,unidad:p.unidad,zona:p.zona||null,area:p.area,cantidad:q,formato:fmt,color:null});
   }
   return out;
 }
@@ -1007,7 +1023,7 @@ function renderResumen(){
 async function enviarPedido(){
   const items=itemsCarrito();
   if(!items.length||!R)return;
-  if(!DEV.origen){abrirOrigen();return toast('Indica desde dónde pides',true)}
+  if(!DEV.origen){abrirOrigen();return toast('Indica desde qué zona pides',true)}
   const pv=DB.pvs.find(p=>p.id===UI.pv);if(!pv)return toast('Elige un punto de venta',true);
   const b=$('btn-enviar');b.disabled=true;b.innerHTML='<span class="loader"></span> Enviando…';
   try{
@@ -1043,7 +1059,7 @@ function renderAlmacen(){
     if(n.green)badges+=` <span class="badge b-v">${n.green} ok</span>`;
     const rows=p.items.map((it,ix)=>`
       <div class="irow ${it.color?'st-'+it.color:''}">
-        <span class="iname">${esc(it.nombre)} <span class="muted">· ${esc(it.area)}</span></span>
+        <span class="iname">${esc(it.nombre)} <span class="muted">· ${esc(it.zona?it.zona+' › '+it.area:it.area)}</span></span>
         <span class="ifmt">📦 ${esc(it.formato||it.unidad||'ud')}</span>
         <span class="iqty">${it.cantidad}</span>
         <div class="cbtns">
@@ -1098,7 +1114,7 @@ async function generarAlbaran(pid){
 //  Albaranes e impresión
 // =====================================================================
 function htmlAlbaran(a){
-  const porArea={};a.items.forEach(i=>{(porArea[i.area]=porArea[i.area]||[]).push(i)});
+  const porArea={};a.items.forEach(i=>{const k=i.zona?i.zona+' › '+i.area:i.area;(porArea[k]=porArea[k]||[]).push(i)});
   const filas=Object.entries(porArea).map(([area,its])=>
     `<tr class="alb-area-row"><td colspan="4">${esc(area)}</td></tr>`+
     its.map(i=>{
@@ -1172,7 +1188,7 @@ async function desbloquear(){
   UI.pin=pin;UI.pinOk=true;$('pin-entrada').value='';pintarAjustes();
 }
 function htmlDispositivo(){
-  return `<div class="switch"><span>📍 Pides desde: <b>${esc(DEV.origen||'—')}</b>${DEV.persona?' · '+esc(DEV.persona):''}</span><button class="btn-link" onclick="abrirOrigen()">Cambiar</button></div>
+  return `<div class="switch"><span>📍 Zona de este dispositivo: <b>${esc(DEV.origen||'—')}</b>${DEV.persona?' · '+esc(DEV.persona):''}</span><button class="btn-link" onclick="abrirOrigen()">Cambiar</button></div>
     <label class="switch">🔔 Avisarme de pedidos nuevos en este dispositivo <input type="checkbox" ${DEV.avisos?'checked':''} onchange="activarAvisos(this.checked)"></label>
     ${puedeCambiar()?`<div class="switch"><span>🔁 Acceso de ${UI.acceso==='propio'?'propietario':UI.acceso==='admin'?'administrador':'maestro'}</span><button class="btn-link" onclick="mostrarSelector()">Cambiar de restaurante</button></div>`:''}
     <div class="switch"><span>👤 ${esc(UI.cuenta||'')}</span><button class="btn-link" onclick="cerrarSesion()">Cerrar sesión</button></div>`;
@@ -1294,14 +1310,21 @@ function renderAdmin(){
   $('admin-pvs').innerHTML=DB.pvs.map(pv=>
     `<div class="lrow"><span class="nom">🏪 ${esc(pv.nombre)}</span><button class="del" onclick="borrarPV('${pv.id}')">🗑️</button></div>`
   ).join('')||'<div class="lrow"><span class="nom muted">Sin puntos de venta</span></div>';
-  $('admin-areas').innerHTML=DB.areas.map(a=>{
-    const n=DB.productos.filter(p=>p.area===a.nombre).length;
-    return `<div class="lrow"><span class="nom">📍 ${esc(a.nombre)} <span class="muted">· ${n} productos</span></span><button class="del" onclick="borrarArea('${a.id}')">🗑️</button></div>`;
-  }).join('')||'<div class="lrow"><span class="nom muted">Sin áreas</span></div>';
-  $('np-area').innerHTML=DB.areas.map(a=>`<option value="${esc(a.nombre)}">${esc(a.nombre)}</option>`).join('');
+  const opZonas=z=>DB.zonas.map(o=>`<option value="${o.id}" ${o.id===z?'selected':''}>${esc(o.nombre)}</option>`).join('');
+  $('admin-zonas').innerHTML=DB.zonas.map(z=>{
+    const secs=DB.areas.filter(a=>a.zona_id===z.id);
+    return `<div class="card zona-card">
+      <div class="zona-head"><b>📍 ${esc(z.nombre)}</b><span class="muted">${DB.productos.filter(p=>p.zona===z.nombre).length} productos</span><button class="del" title="Borrar zona" onclick="borrarZona('${z.id}')">🗑️</button></div>
+      <div class="secc-list">${secs.map(a=>`<span class="secc">${esc(a.nombre)} <small>${DB.productos.filter(p=>p.zona===z.nombre&&p.area===a.nombre).length}</small>
+        <select title="Mover a otra zona" onchange="moverSeccion('${a.id}',this.value)">${opZonas(z.id)}</select>
+        <button title="Borrar sección" onclick="borrarArea('${a.id}')">×</button></span>`).join('')||'<span class="muted">Sin secciones</span>'}</div>
+      <div class="fmt-add-row"><input type="text" id="ns_${z.id}" placeholder="Nueva sección en ${esc(z.nombre)}" onkeydown="if(event.key==='Enter')agregarArea('${z.id}')"><button class="btn btn-azul btn-sm" onclick="agregarArea('${z.id}')">+</button></div>
+    </div>`;
+  }).join('')||'<div class="card card-pad muted">Sin zonas</div>';
+  $('np-area').innerHTML=DB.areas.map(a=>`<option value="${a.id}">${esc(a.zona?a.zona+' › ':'')}${esc(a.nombre)}</option>`).join('');
   $('prod-count').textContent=DB.productos.length+' productos en el catálogo';
   const q=norm(UI.buscaAdmin);
-  const lista=(q?DB.productos.filter(p=>norm(p.nombre).includes(q)||norm(p.area).includes(q)):DB.productos);
+  const lista=(q?DB.productos.filter(p=>norm(p.nombre).includes(q)||norm(p.area).includes(q)||norm(p.zona).includes(q)):DB.productos);
   const vis=lista.slice(0,200);
   $('admin-prods').innerHTML=vis.map(p=>{
     const fmts=getFormatos(p);
@@ -1310,7 +1333,7 @@ function renderAdmin(){
     const cpBtns=COLORES_ADMIN.map(c=>`<button class="cp-btn ${colActual===c.k?'sel':''}" style="background:${c.bg}" title="${c.k}" onclick="setColorProd('${p.id}','${c.k}')"></button>`).join('');
     return `<div class="lrow" style="flex-direction:column;align-items:flex-start;gap:6px;${colorStyle(colActual)}">
       <div style="display:flex;width:100%;align-items:center">
-        <span class="nom"><b>${esc(p.nombre)}</b> <span class="muted">· ${esc(p.unidad)} · ${esc(p.area)}</span></span>
+        <span class="nom"><b>${esc(p.nombre)}</b> <span class="muted">· ${esc(p.unidad)} · ${esc(p.zona?p.zona+' › ':'')}${esc(p.area)}</span></span>
         <button class="del" onclick="borrarProducto('${p.id}')">🗑️</button>
       </div>
       <div style="padding-left:2px">${tags}
@@ -1344,25 +1367,50 @@ async function borrarPV(id){
   if(error)return toast('Error: '+error.message,true);
   toast('Desactivado');cargarCatalogo();
 }
-async function agregarArea(){
-  const n=$('nueva-area').value.trim();if(!n)return;
-  if(DB.areas.some(a=>norm(a.nombre)===norm(n)))return toast('Esa área ya existe',true);
-  const{error}=await sb.from('areas').insert({restaurante_id:R.id,nombre:n});
+async function agregarZona(){
+  const n=$('nueva-zona').value.trim();if(!n)return;
+  if(DB.zonas.some(z=>norm(z.nombre)===norm(n)))return toast('Esa zona ya existe',true);
+  const{error}=await sb.from('zonas').insert({restaurante_id:R.id,nombre:n,orden:DB.zonas.length+1});
   if(error)return toast('Error: '+error.message,true);
-  $('nueva-area').value='';toast('Área añadida');cargarCatalogo();
+  $('nueva-zona').value='';toast('Zona añadida');cargarCatalogo();
+}
+async function borrarZona(id){
+  const z=DB.zonas.find(x=>x.id===id);if(!z)return;
+  const n=DB.productos.filter(p=>p.zona===z.nombre).length;
+  if(!confirm(`¿Borrar la zona "${z.nombre}" y sus secciones?`+(n?`\nTiene ${n} productos, que dejarán de verse al hacer pedidos.`:'')))return;
+  const{error}=await sb.from('zonas').delete().eq('id',id);
+  if(error)return toast('Error: '+error.message,true);
+  toast('Zona borrada');cargarCatalogo();
+}
+async function agregarArea(zonaId){
+  const inp=$('ns_'+zonaId),n=inp.value.trim();if(!n)return;
+  if(DB.areas.some(a=>a.zona_id===zonaId&&norm(a.nombre)===norm(n)))return toast('Esa sección ya existe en esta zona',true);
+  const{error}=await sb.from('areas').insert({restaurante_id:R.id,zona_id:zonaId,nombre:n});
+  if(error)return toast('Error: '+error.message,true);
+  inp.value='';toast('Sección añadida');cargarCatalogo();
+}
+async function moverSeccion(areaId,zonaId){
+  const a=DB.areas.find(x=>x.id===areaId),z=DB.zonas.find(x=>x.id===zonaId);if(!a||!z||a.zona_id===zonaId)return;
+  if(DB.areas.some(x=>x.zona_id===zonaId&&x.nombre===a.nombre))return toast('Ya hay una sección "'+a.nombre+'" en '+z.nombre,true),renderAdmin();
+  const e1=(await sb.from('areas').update({zona_id:zonaId}).eq('id',areaId)).error;
+  if(e1)return toast('Error: '+e1.message,true);
+  // Los productos de la sección pasan con ella
+  const e2=(await sb.from('productos').update({zona:z.nombre}).eq('restaurante_id',R.id).eq('area',a.nombre).eq('zona',a.zona)).error;
+  if(e2)return toast('Error: '+e2.message,true);
+  toast(`"${a.nombre}" movida a ${z.nombre}`);cargarCatalogo();
 }
 async function borrarArea(id){
   const a=DB.areas.find(x=>x.id===id);if(!a)return;
-  const n=DB.productos.filter(p=>p.area===a.nombre).length;
-  if(!confirm(`¿Borrar el área "${a.nombre}"?`+(n?`\nTiene ${n} productos, que dejarán de verse en la pantalla de pedidos.`:'')))return;
+  const n=DB.productos.filter(p=>p.zona===a.zona&&p.area===a.nombre).length;
+  if(!confirm(`¿Borrar la sección "${a.nombre}" de ${a.zona}?`+(n?`\nTiene ${n} productos, que dejarán de verse al hacer pedidos.`:'')))return;
   const{error}=await sb.from('areas').delete().eq('id',id);
   if(error)return toast('Error: '+error.message,true);
-  toast('Área borrada');cargarCatalogo();
+  toast('Sección borrada');cargarCatalogo();
 }
 async function agregarProducto(){
-  const n=$('np-nombre').value.trim(),u=$('np-unidad').value.trim()||'ud',a=$('np-area').value;
-  if(!n||!a)return toast('Completa nombre y área',true);
-  const{error}=await sb.from('productos').insert({restaurante_id:R.id,nombre:n,unidad:u,area:a,formatos:[u]});
+  const n=$('np-nombre').value.trim(),u=$('np-unidad').value.trim()||'ud',a=DB.areas.find(x=>x.id===$('np-area').value);
+  if(!n||!a)return toast('Completa nombre y sección',true);
+  const{error}=await sb.from('productos').insert({restaurante_id:R.id,nombre:n,unidad:u,zona:a.zona||null,area:a.nombre,formatos:[u]});
   if(error)return toast('Error: '+error.message,true);
   $('np-nombre').value='';$('np-unidad').value='';toast('Producto añadido');cargarCatalogo();
 }
@@ -1401,24 +1449,45 @@ async function importarExcel(ev){
     const col=ops=>claves.find(k=>ops.includes(norm(k)));
     const cProd=col(['producto','nombre','articulo','descripcion','referencia']);
     const cUni=col(['unidad','ud','medida']);
-    const cArea=col(['area','zona','seccion','departamento','categoria']);
+    let cZona=col(['zona']);
+    let cArea=col(['seccion','subzona','sub zona','area','departamento','categoria']);
+    if(!cArea&&cZona){cArea=cZona;cZona=null}  // una sola columna: es la sección
     const cFmts=col(['formatos','formatos_disponibles','opciones','formato']);
     const cColor=col(['color','colour','color_fondo','fondo']);
     if(!cProd)return toast('No encuentro la columna Producto/Nombre',true);
-    if(!cArea)return toast('No encuentro la columna Area/Zona',true);
+    if(!cArea)return toast('No encuentro la columna Sección/Área',true);
+    // Zona de una sección: la que diga el Excel, la de una sección existente con ese nombre o, por nombre, Sala o Cocina
+    const zonaDe=(sec,zonaExcel)=>{
+      if(zonaExcel)return zonaExcel;
+      const ex=DB.areas.find(a=>norm(a.nombre)===norm(sec));if(ex&&ex.zona)return ex.zona;
+      const sala=DB.zonas.find(z=>norm(z.nombre)==='sala'),cocina=DB.zonas.find(z=>norm(z.nombre)==='cocina');
+      if(/barra|sala|cafeter|menaje/i.test(sec)&&sala)return sala.nombre;
+      return (cocina||DB.zonas[0]||{nombre:'Cocina'}).nombre;
+    };
     const val=v=>{const s=String(v??'').trim();return s&&s!=='nan'?s:''};
     const nuevos=filas.filter(f=>val(f[cProd])).map(f=>{
       const unidad=(cUni&&val(f[cUni]))||'ud';
       let formatos=cFmts&&val(f[cFmts])?val(f[cFmts]).split(',').map(x=>x.trim()).filter(Boolean):null;
       if(!formatos||!formatos.length)formatos=[unidad];
-      return{restaurante_id:R.id,nombre:val(f[cProd]),unidad:formatos[0],area:val(f[cArea]),formatos,color:normColor(cColor?f[cColor]:'')||null};
+      const area=val(f[cArea]),zona=zonaDe(area,cZona?val(f[cZona]):'');
+      return{restaurante_id:R.id,nombre:val(f[cProd]),unidad:formatos[0],zona,area,formatos,color:normColor(cColor?f[cColor]:'')||null};
     });
     toast('Importando '+nuevos.length+' productos…');
     if(reemplazar){const{error}=await sb.from('productos').update({activo:false}).eq('restaurante_id',R.id).eq('activo',true);if(error)throw error}
+    // Crea las zonas y secciones que falten
+    const zonasExcel=[...new Set(nuevos.map(n=>n.zona))].filter(z=>z&&!DB.zonas.some(x=>norm(x.nombre)===norm(z)));
+    let zonasDB=[...DB.zonas];
+    if(zonasExcel.length){
+      const{data,error}=await sb.from('zonas').insert(zonasExcel.map((nombre,i)=>({restaurante_id:R.id,nombre,orden:zonasDB.length+i+1}))).select();
+      if(error)throw error;zonasDB=zonasDB.concat(data);
+    }
+    const idZona=n=>zonasDB.find(z=>norm(z.nombre)===norm(n))?.id;
+    nuevos.forEach(n=>{const z=zonasDB.find(x=>norm(x.nombre)===norm(n.zona));if(z)n.zona=z.nombre});
+    const pares=[...new Map(nuevos.filter(n=>n.area).map(n=>[n.zona+'|'+n.area,n])).values()];
+    const faltan=pares.filter(n=>!DB.areas.some(a=>a.zona===n.zona&&a.nombre===n.area));
+    if(faltan.length){const{error}=await sb.from('areas').insert(faltan.map(n=>({restaurante_id:R.id,zona_id:idZona(n.zona),nombre:n.area})));if(error)throw error}
     for(let i=0;i<nuevos.length;i+=500){const{error}=await sb.from('productos').insert(nuevos.slice(i,i+500));if(error)throw error}
-    const faltan=[...new Set(nuevos.map(n=>n.area))].filter(a=>a&&!DB.areas.some(x=>x.nombre===a));
-    if(faltan.length)await sb.from('areas').insert(faltan.map(nombre=>({restaurante_id:R.id,nombre})));
-    toast(`✅ ${nuevos.length} productos importados`+(faltan.length?` (+${faltan.length} áreas)`:''));
+    toast(`✅ ${nuevos.length} productos importados`+(zonasExcel.length?` (+${zonasExcel.length} zonas)`:'')+(faltan.length?` (+${faltan.length} secciones)`:''));
     cargarCatalogo();
   }catch(e){toast('Error al importar: '+(e.message||e),true)}
 }
