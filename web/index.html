@@ -247,6 +247,12 @@ body.sin-rest #s0 .quien{display:none}
 .secc select{padding:2px 4px;font-size:12px;border-radius:8px;border-width:1px;max-width:90px}
 .secc button{border:none;background:none;color:var(--rojo);cursor:pointer;font-size:14px;padding:0 4px}
 
+.vista-sw{display:inline-flex;background:var(--blanco);border:1.5px solid var(--borde);border-radius:12px;padding:3px;margin-bottom:12px;gap:2px;flex-wrap:wrap}
+.vista-sw button{border:none;background:none;padding:8px 12px;border-radius:9px;font-size:13px;font-weight:700;color:var(--gris);cursor:pointer}
+.vista-sw button.on{background:var(--azul);color:#fff}
+.rest-tag{display:inline-flex;align-items:center;background:#fff;border:1px solid var(--borde);border-radius:8px;padding:2px 6px;height:24px}
+.rest-tag img{height:18px;width:auto;max-width:90px;object-fit:contain}
+
 #print-area{display:none}
 @media print{
   body.printing > *:not(#print-area){display:none!important}
@@ -298,6 +304,7 @@ body.sin-rest #s0 .quien{display:none}
     <h2 style="margin:0">Pedidos pendientes</h2>
     <button class="btn-refresh" onclick="cargarPedidos(true)">🔄 Actualizar</button>
   </div>
+  <div id="vista-alm"></div>
   <div class="chips" id="f-origen-alm"></div>
   <div class="leyenda">
     <div class="ley"><div class="d" style="background:var(--rojo)"></div> Sin stock</div>
@@ -313,6 +320,7 @@ body.sin-rest #s0 .quien{display:none}
     <h2 style="margin:0">Histórico de albaranes</h2>
     <button class="btn-refresh" onclick="cargarAlbaranes(true)">🔄 Actualizar</button>
   </div>
+  <div id="vista-alb"></div>
   <div class="filtros">
     <select id="f-pv" onchange="renderAlbaranes()"><option value="">Todos los puntos de venta</option></select>
     <select id="f-org" onchange="renderAlbaranes()"><option value="">Todos los orígenes</option></select>
@@ -767,6 +775,7 @@ async function abrirRestaurante(r){
   $('overlay-rest').classList.remove('show');
   DEV=Object.assign({origen:'',persona:'',avisos:true},lsGet('dev_'+R.id,{}));
   UI.acceso=tipoAcceso(R);
+  UI.todos=lsGet('vista_todos_'+UI.user.id,UI.acceso==='maestro');
   if(UI.acceso==='propio'){const tp=await sb.rpc('tiene_pin',{p_restaurante:R.id});UI.tienePin=!!tp.data}else UI.tienePin=false;
   UI.pinOk=!UI.tienePin;UI.pin=null;
   document.body.classList.toggle('multi',puedeCambiar());document.body.classList.remove('sin-rest');
@@ -775,7 +784,7 @@ async function abrirRestaurante(r){
   await cargarTodo();
   suscribir();
   if(UI.tab===3)pintarAjustes();
-  if(!DEV.origen)abrirOrigen();
+  if(!DEV.origen&&UI.acceso==='propio')abrirOrigen();
 }
 function clicMarca(){if(UI.sesionLista&&puedeCambiar())mostrarSelector()}
 async function crearConNombre(){
@@ -835,10 +844,30 @@ async function cargarCatalogo(){
     renderPedidoUI();renderAdmin();pintarQuien();
   }catch(e){toast('Error cargando: '+(e.message||e),true)}
 }
+// Vista conjunta para cuentas con varios restaurantes (p. ej. el almacén)
+function verTodos(){return !!UI.todos&&puedeCambiar()}
+function idsVista(){return verTodos()?(UI.restaurantes||[]).map(r=>r.id):[R.id]}
+function restDe(id){return (UI.restaurantes||[]).find(r=>r.id===id)||R}
+function cambiarVista(todos){
+  UI.todos=todos;lsSet('vista_todos_'+UI.user.id,todos);
+  suscribir();cargarPedidos();cargarAlbaranes();
+}
+function chipRest(id){
+  if(!verTodos())return '';
+  const r=restDe(id);
+  return r.logo_url?`<span class="rest-tag"><img src="${esc(r.logo_url)}" alt="${esc(r.nombre)}"></span>`:`<span class="badge b-az">${esc(r.nombre)}</span>`;
+}
+function pintarVista(){
+  const html=puedeCambiar()?`<div class="vista-sw">
+      <button class="${verTodos()?'':'on'}" onclick="cambiarVista(false)">🏪 ${esc(R?R.nombre:'')}</button>
+      <button class="${verTodos()?'on':''}" onclick="cambiarVista(true)">🌐 Todos los restaurantes</button></div>`:'';
+  $('vista-alm').innerHTML=html;$('vista-alb').innerHTML=html;
+}
 async function cargarPedidos(manual){
   if(!R)return;
   try{
-    DB.pedidos=await cargarTodasLasFilas(()=>sb.from('pedidos').select('*').eq('restaurante_id',R.id).eq('estado','pendiente').order('creado',{ascending:true}));
+    const ids=idsVista();
+    DB.pedidos=await cargarTodasLasFilas(()=>sb.from('pedidos').select('*').in('restaurante_id',ids).eq('estado','pendiente').order('creado',{ascending:true}));
     renderAlmacen();
     if(manual)toast('Pedidos actualizados');
   }catch(e){if(manual)toast('Error: '+(e.message||e),true)}
@@ -846,7 +875,7 @@ async function cargarPedidos(manual){
 async function cargarAlbaranes(manual){
   if(!R)return;
   try{
-    const{data,error}=await sb.from('albaranes').select('*').eq('restaurante_id',R.id).order('creado',{ascending:false}).limit(300);
+    const{data,error}=await sb.from('albaranes').select('*').in('restaurante_id',idsVista()).order('creado',{ascending:false}).limit(verTodos()?600:300);
     if(error)throw error;
     DB.albaranes=data;renderAlbaranes();
     if(manual)toast('Albaranes actualizados');
@@ -862,19 +891,21 @@ function recargarEnBreve(que){
 }
 function suscribir(){
   if(canal)sb.removeChannel(canal);
-  const f='restaurante_id=eq.'+R.id;
-  canal=sb.channel('rest-'+R.id)
-    .on('postgres_changes',{event:'*',schema:'public',table:'pedidos',filter:f},p=>{
+  pintarVista();
+  // En la vista conjunta no se filtra: la seguridad por filas ya limita a los restaurantes de la cuenta
+  const ff=t=>verTodos()?{event:'*',schema:'public',table:t}:{event:'*',schema:'public',table:t,filter:'restaurante_id=eq.'+R.id};
+  canal=sb.channel('rest-'+R.id+(verTodos()?'-todos':''))
+    .on('postgres_changes',ff('pedidos'),p=>{
       if(p.eventType==='INSERT'&&p.new&&!UI.propios.has(p.new.id)){UI.nuevos.add(p.new.id);avisarPedido(p.new)}
       recargarEnBreve('pedidos');
     })
-    .on('postgres_changes',{event:'*',schema:'public',table:'albaranes',filter:f},()=>recargarEnBreve('albaranes'))
+    .on('postgres_changes',ff('albaranes'),()=>recargarEnBreve('albaranes'))
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'restaurantes',filter:'id=eq.'+R.id},p=>{if(p.new){R=p.new;pintarMarca()}})
     .subscribe(st=>{$('live').classList.toggle('on',st==='SUBSCRIBED')});
 }
 async function avisarPedido(p){
   if(!DEV.avisos||(R.modulos||{}).almacen===false)return;
-  const titulo='🛒 Nuevo pedido · '+(p.pv_nombre||'');
+  const titulo='🛒 Nuevo pedido · '+(verTodos()?restDe(p.restaurante_id).nombre:(p.pv_nombre||''));
   const cuerpo=[p.origen,p.persona].filter(Boolean).join(' · ')+' — '+(p.items||[]).length+' artículos';
   toast(titulo);pitido();
   try{
@@ -926,7 +957,8 @@ function guardarDev(){if(R)lsSet('dev_'+R.id,DEV)}
 function pintarQuien(){$('quien-txt').textContent=DEV.origen?(DEV.origen+(DEV.persona?' · '+DEV.persona:'')):'Elige…'}
 function abrirOrigen(){
   if(!R)return;
-  const ops=DB.zonas.length?DB.zonas.map(z=>z.nombre):['General'];
+  const ops=DB.zonas.map(z=>z.nombre);
+  if(!ops.length){toast('Este restaurante no tiene zonas: créalas en ⚙️ Ajustes',true);return}
   UI._origenSel=DEV.origen||'';
   $('origen-chips').innerHTML=ops.map((o,i)=>`<button class="chip ${o===UI._origenSel?'active':''}" data-o="${esc(o)}" onclick="selOrigen(this)">${esc(o)}</button>`).join('');
   $('o-persona').value=DEV.persona||'';
@@ -948,8 +980,9 @@ function guardarOrigen(){
 function getFormatos(prod){return(prod.formatos&&prod.formatos.length)?prod.formatos:FORMATOS_DEFAULT}
 function selPV(i){UI.pv=DB.pvs[i].id;renderPedidoUI()}
 // Secciones y productos de la zona del dispositivo
-function seccionesZona(){return DB.zonas.length?DB.areas.filter(a=>a.zona===DEV.origen):DB.areas}
-function productosZona(){return DB.zonas.length?DB.productos.filter(p=>p.zona===DEV.origen):DB.productos}
+function mismaZona(a,b){return norm(a)===norm(b)}
+function seccionesZona(){return DB.areas.filter(a=>mismaZona(a.zona,DEV.origen))}
+function productosZona(){return DB.productos.filter(p=>mismaZona(p.zona,DEV.origen))}
 function selArea(i){UI.area=seccionesZona()[i].nombre;UI.limite=150;renderPedidoUI()}
 
 function renderPedidoUI(){
@@ -959,7 +992,7 @@ function renderPedidoUI(){
   ).join('')||'<p class="muted">Añade un punto de venta en ⚙️ Ajustes</p>';
   $('area-chips').innerHTML=seccionesZona().map((a,i)=>
     `<button class="chip area ${a.nombre===UI.area?'active':''}" onclick="selArea(${i})">${esc(a.nombre)}</button>`
-  ).join('')||`<p class="muted">${DEV.origen?'Esta zona no tiene secciones: añádelas en ⚙️ Ajustes':'Elige desde qué zona pides'}</p>`;
+  ).join('')||`<p class="muted">${!DB.zonas.length?'⚠️ Este restaurante no tiene zonas: créalas en ⚙️ Ajustes → Zonas y secciones':DEV.origen?'Esta zona no tiene secciones: añádelas en ⚙️ Ajustes':'Elige desde qué zona pides'}</p>`;
   const q=norm(UI.busca);
   // Con búsqueda, se busca en todo el catálogo; sin ella, solo en el área elegida
   const pz=productosZona();
@@ -1071,7 +1104,7 @@ function renderAlmacen(){
     return `<div class="card ${UI.nuevos.has(p.id)?'nuevo':''}">
       <div class="phead" onclick="togglePed('${p.id}')">
         <div class="pavatar">🏪</div>
-        <div class="pinfo"><div class="ptitle">${esc(p.pv_nombre)} ${origen}</div>
+        <div class="pinfo"><div class="ptitle">${chipRest(p.restaurante_id)}${verTodos()&&restDe(p.restaurante_id).nombre===p.pv_nombre?'':esc(p.pv_nombre)} ${origen}</div>
           <div class="pmeta">${horaES(p.creado)}${p.persona?' · '+esc(p.persona):''} ${badges}</div></div>
         <span class="chev">${open?'▲':'▼'}</span>
       </div>
@@ -1114,6 +1147,7 @@ async function generarAlbaran(pid){
 //  Albaranes e impresión
 // =====================================================================
 function htmlAlbaran(a){
+  const R=restDe(a.restaurante_id);
   const porArea={};a.items.forEach(i=>{const k=i.zona?i.zona+' › '+i.area:i.area;(porArea[k]=porArea[k]||[]).push(i)});
   const filas=Object.entries(porArea).map(([area,its])=>
     `<tr class="alb-area-row"><td colspan="4">${esc(area)}</td></tr>`+
@@ -1156,7 +1190,7 @@ function renderAlbaranes(){
       <div class="phead" onclick="toggleAlb('${a.id}')">
         <div class="pavatar">📄</div>
         <div class="pinfo">
-          <div class="ptitle">${esc(a.pv_nombre)} <span class="alb-num">${esc(a.numero)}</span>${a.origen?` <span class="badge b-origen">${esc(a.origen)}</span>`:''}</div>
+          <div class="ptitle">${chipRest(a.restaurante_id)}${esc(a.pv_nombre)} <span class="alb-num">${esc(a.numero)}</span>${a.origen?` <span class="badge b-origen">${esc(a.origen)}</span>`:''}</div>
           <div class="pmeta">${fechaES(a.creado)} ${bm[a.estado]||''}</div>
         </div><span class="chev">${open?'▲':'▼'}</span>
       </div>
@@ -1314,8 +1348,8 @@ function renderAdmin(){
   $('admin-zonas').innerHTML=DB.zonas.map(z=>{
     const secs=DB.areas.filter(a=>a.zona_id===z.id);
     return `<div class="card zona-card">
-      <div class="zona-head"><b>📍 ${esc(z.nombre)}</b><span class="muted">${DB.productos.filter(p=>p.zona===z.nombre).length} productos</span><button class="del" title="Borrar zona" onclick="borrarZona('${z.id}')">🗑️</button></div>
-      <div class="secc-list">${secs.map(a=>`<span class="secc">${esc(a.nombre)} <small>${DB.productos.filter(p=>p.zona===z.nombre&&p.area===a.nombre).length}</small>
+      <div class="zona-head"><b>📍 ${esc(z.nombre)}</b><span class="muted">${DB.productos.filter(p=>mismaZona(p.zona,z.nombre)).length} productos</span><button class="del" title="Borrar zona" onclick="borrarZona('${z.id}')">🗑️</button></div>
+      <div class="secc-list">${secs.map(a=>`<span class="secc">${esc(a.nombre)} <small>${DB.productos.filter(p=>mismaZona(p.zona,z.nombre)&&p.area===a.nombre).length}</small>
         <select title="Mover a otra zona" onchange="moverSeccion('${a.id}',this.value)">${opZonas(z.id)}</select>
         <button title="Borrar sección" onclick="borrarArea('${a.id}')">×</button></span>`).join('')||'<span class="muted">Sin secciones</span>'}</div>
       <div class="fmt-add-row"><input type="text" id="ns_${z.id}" placeholder="Nueva sección en ${esc(z.nombre)}" onkeydown="if(event.key==='Enter')agregarArea('${z.id}')"><button class="btn btn-azul btn-sm" onclick="agregarArea('${z.id}')">+</button></div>
@@ -1376,8 +1410,12 @@ async function agregarZona(){
 }
 async function borrarZona(id){
   const z=DB.zonas.find(x=>x.id===id);if(!z)return;
-  const n=DB.productos.filter(p=>p.zona===z.nombre).length;
-  if(!confirm(`¿Borrar la zona "${z.nombre}" y sus secciones?`+(n?`\nTiene ${n} productos, que dejarán de verse al hacer pedidos.`:'')))return;
+  const prods=DB.productos.filter(p=>mismaZona(p.zona,z.nombre));
+  if(!confirm(`¿Borrar la zona "${z.nombre}" y sus secciones?`+(prods.length?`\nSus ${prods.length} productos se desactivarán.`:'')))return;
+  for(let i=0;i<prods.length;i+=200){
+    const{error}=await sb.from('productos').update({activo:false}).in('id',prods.slice(i,i+200).map(p=>p.id));
+    if(error)return toast('Error: '+error.message,true);
+  }
   const{error}=await sb.from('zonas').delete().eq('id',id);
   if(error)return toast('Error: '+error.message,true);
   toast('Zona borrada');cargarCatalogo();
@@ -1401,8 +1439,12 @@ async function moverSeccion(areaId,zonaId){
 }
 async function borrarArea(id){
   const a=DB.areas.find(x=>x.id===id);if(!a)return;
-  const n=DB.productos.filter(p=>p.zona===a.zona&&p.area===a.nombre).length;
-  if(!confirm(`¿Borrar la sección "${a.nombre}" de ${a.zona}?`+(n?`\nTiene ${n} productos, que dejarán de verse al hacer pedidos.`:'')))return;
+  const prods=DB.productos.filter(p=>mismaZona(p.zona,a.zona)&&p.area===a.nombre);
+  if(!confirm(`¿Borrar la sección "${a.nombre}" de ${a.zona}?`+(prods.length?`\nSus ${prods.length} productos se desactivarán.`:'')))return;
+  for(let i=0;i<prods.length;i+=200){
+    const{error}=await sb.from('productos').update({activo:false}).in('id',prods.slice(i,i+200).map(p=>p.id));
+    if(error)return toast('Error: '+error.message,true);
+  }
   const{error}=await sb.from('areas').delete().eq('id',id);
   if(error)return toast('Error: '+error.message,true);
   toast('Sección borrada');cargarCatalogo();
@@ -1457,8 +1499,10 @@ async function importarExcel(ev){
     if(!cProd)return toast('No encuentro la columna Producto/Nombre',true);
     if(!cArea)return toast('No encuentro la columna Sección/Área',true);
     // Zona de una sección: la que diga el Excel, la de una sección existente con ese nombre o, por nombre, Sala o Cocina
+    // "Beercode Cocina" → "Cocina" (quita el nombre del restaurante delante)
+    const limpiaZona=z=>{const r=norm(R.nombre);if(z&&norm(z).startsWith(r+' ')){const resto=z.trim().slice(R.nombre.trim().length).trim();return resto||z}return z};
     const zonaDe=(sec,zonaExcel)=>{
-      if(zonaExcel)return zonaExcel;
+      if(zonaExcel)return limpiaZona(zonaExcel);
       const ex=DB.areas.find(a=>norm(a.nombre)===norm(sec));if(ex&&ex.zona)return ex.zona;
       const sala=DB.zonas.find(z=>norm(z.nombre)==='sala'),cocina=DB.zonas.find(z=>norm(z.nombre)==='cocina');
       if(/barra|sala|cafeter|menaje/i.test(sec)&&sala)return sala.nombre;
@@ -1483,11 +1527,27 @@ async function importarExcel(ev){
     }
     const idZona=n=>zonasDB.find(z=>norm(z.nombre)===norm(n))?.id;
     nuevos.forEach(n=>{const z=zonasDB.find(x=>norm(x.nombre)===norm(n.zona));if(z)n.zona=z.nombre});
-    const pares=[...new Map(nuevos.filter(n=>n.area).map(n=>[n.zona+'|'+n.area,n])).values()];
-    const faltan=pares.filter(n=>!DB.areas.some(a=>a.zona===n.zona&&a.nombre===n.area));
+    const pares=[...new Map(nuevos.filter(n=>n.area).map(n=>[norm(n.zona)+'|'+norm(n.area),n])).values()];
+    const faltan=pares.filter(n=>!DB.areas.some(a=>mismaZona(a.zona,n.zona)&&norm(a.nombre)===norm(n.area)));
+    // Usa el nombre exacto de la sección si ya existía (mayúsculas, tildes)
+    nuevos.forEach(n=>{const ex=DB.areas.find(a=>mismaZona(a.zona,n.zona)&&norm(a.nombre)===norm(n.area));if(ex)n.area=ex.nombre});
+    // Modo añadir: lo que ya existe (misma zona, sección y nombre) se actualiza en vez de duplicarse
+    let actualizados=0;
+    if(!reemplazar){
+      const clave=x=>norm(x.zona)+'|'+norm(x.area)+'|'+norm(x.nombre);
+      const existentes=new Map(DB.productos.map(p=>[clave(p),p]));
+      const nuevosDeVerdad=[];
+      for(const n of nuevos){
+        const ex=existentes.get(clave(n));
+        if(!ex){nuevosDeVerdad.push(n);continue}
+        const{error}=await sb.from('productos').update({unidad:n.unidad,formatos:n.formatos,color:n.color??ex.color}).eq('id',ex.id);
+        if(error)throw error;actualizados++;
+      }
+      nuevos.length=0;nuevos.push(...nuevosDeVerdad);
+    }
     if(faltan.length){const{error}=await sb.from('areas').insert(faltan.map(n=>({restaurante_id:R.id,zona_id:idZona(n.zona),nombre:n.area})));if(error)throw error}
     for(let i=0;i<nuevos.length;i+=500){const{error}=await sb.from('productos').insert(nuevos.slice(i,i+500));if(error)throw error}
-    toast(`✅ ${nuevos.length} productos importados`+(zonasExcel.length?` (+${zonasExcel.length} zonas)`:'')+(faltan.length?` (+${faltan.length} secciones)`:''));
+    toast(`✅ ${nuevos.length} productos nuevos`+(actualizados?`, ${actualizados} ya existían (actualizados)`:'')+(zonasExcel.length?` (+${zonasExcel.length} zonas)`:'')+(faltan.length?` (+${faltan.length} secciones)`:''));
     cargarCatalogo();
   }catch(e){toast('Error al importar: '+(e.message||e),true)}
 }

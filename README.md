@@ -36,6 +36,7 @@ Todas las versiones usan la misma base de datos de Supabase y se ven en tiempo r
 - **Administrador de la plataforma:** ve todos los restaurantes en la pestaña 🛡️, entra en cualquiera, los desactiva o reactiva y decide qué maestro ve cada restaurante.
   Para hacerte administrador: crea tu cuenta en la app marcando *Soy usuario maestro*, pon tu email en la última línea de `supabase/01_estructura.sql` y ejecútalo.
 - **Maestro:** cuenta que gestiona los restaurantes que le asigna el administrador, con acceso completo y sin PIN. Se registra en la app marcando *Soy usuario maestro*; luego el administrador escribe su email en el restaurante correspondiente.
+- **Vista conjunta:** una cuenta con varios restaurantes (por ejemplo el almacén) ve en Almacén y Albaranes los pedidos de todos juntos, con el logo de cada restaurante, y recibe los avisos de todos.
 - **Desactivar** un restaurante bloquea su cuenta sin borrar datos.
 
 ## Tareas de administración (SQL Editor)
