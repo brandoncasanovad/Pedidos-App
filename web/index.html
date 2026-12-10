@@ -163,6 +163,59 @@ table.alb td{padding:8px;border-bottom:1px solid var(--fondo)}
 .loader{display:inline-block;width:18px;height:18px;border:2.5px solid rgba(255,255,255,.4);border-top-color:white;border-radius:50%;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
+
+/* ---------- Pantalla de inicio de sesión ---------- */
+.auth{position:fixed;inset:0;z-index:90;display:none;background:var(--fondo);overflow-y:auto}
+.auth.show{display:flex}
+.auth-marca{flex:1.05;background:linear-gradient(150deg,var(--azul) 0%,var(--azul-o) 100%);color:#fff;display:flex;align-items:center;justify-content:center;padding:48px;position:relative;overflow:hidden}
+.auth-marca::before,.auth-marca::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.07)}
+.auth-marca::before{width:520px;height:520px;right:-180px;top:-160px}
+.auth-marca::after{width:340px;height:340px;left:-120px;bottom:-140px}
+.auth-marca-in{max-width:440px;position:relative;z-index:1}
+.auth-logo{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:800;letter-spacing:-.3px}
+.auth-logo img{width:44px;height:44px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.auth-marca h1{font-size:34px;line-height:1.15;font-weight:800;letter-spacing:-.6px;margin:40px 0 14px}
+.auth-sub{font-size:16px;line-height:1.55;opacity:.88}
+.auth-ventajas{list-style:none;margin-top:36px;display:flex;flex-direction:column;gap:18px}
+.auth-ventajas li{display:flex;gap:14px;align-items:flex-start}
+.auth-ventajas li>span{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.auth-ventajas b{display:block;font-size:15px}.auth-ventajas small{font-size:13.5px;opacity:.8}
+.auth-panel{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px}
+.auth-caja{width:100%;max-width:400px;background:var(--blanco);border-radius:20px;padding:32px 30px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 12px 32px rgba(16,24,40,.08)}
+.auth-logo-movil{display:none;color:var(--azul);margin-bottom:22px}
+.auth-tabs{display:flex;background:var(--fondo);border-radius:12px;padding:4px;margin-bottom:24px}
+.auth-tabs button{flex:1;border:none;background:none;padding:10px;border-radius:9px;font-size:14px;font-weight:700;color:var(--gris);cursor:pointer;transition:background .15s,color .15s}
+.auth-tabs button.on{background:var(--blanco);color:var(--txt);box-shadow:0 1px 3px rgba(16,24,40,.12)}
+.auth-caja h2{font-size:22px;font-weight:800;letter-spacing:-.3px;margin:0 0 6px}
+.auth-txt{color:var(--gris);font-size:14px;line-height:1.5;margin-bottom:22px}
+.campo{display:block;margin-bottom:16px}
+.campo>span{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;color:var(--txt);margin-bottom:7px}
+.input{display:flex;align-items:center;border:1.5px solid var(--borde);border-radius:12px;background:var(--blanco);transition:border-color .15s,box-shadow .15s}
+.input:focus-within{border-color:var(--azul);box-shadow:0 0 0 4px var(--azul-c)}
+.input i{font-style:normal;padding:0 4px 0 13px;font-size:15px;opacity:.6}
+.input input{flex:1;min-width:0;border:none!important;background:none!important;padding:13px 12px 13px 8px!important;font-size:15px!important;outline:none;box-shadow:none}
+.ojo{border:none;background:none;cursor:pointer;padding:0 14px;font-size:16px;opacity:.55}.ojo:hover{opacity:.9}
+.link-mini{border:none;background:none;color:var(--azul);font-weight:700;font-size:12.5px;cursor:pointer;padding:0}
+.auth-btn{margin-top:8px;padding:15px;font-size:15.5px;border-radius:12px;box-shadow:0 4px 14px color-mix(in srgb,var(--azul) 30%,transparent)}
+.auth-btn:hover{filter:brightness(1.06)}
+.auth-pie{text-align:center;font-size:14px;color:var(--gris);margin-top:18px}
+.auth-pie .btn-link{padding:0;font-size:14px}
+.volver{border:none;background:none;color:var(--gris);font-weight:700;font-size:13px;cursor:pointer;padding:0;margin-bottom:14px}
+.fuerza{height:5px;border-radius:3px;background:var(--fondo);margin-top:8px;overflow:hidden}
+.fuerza div{height:100%;width:0;border-radius:3px;transition:width .2s,background .2s}
+.fuerza-txt{font-size:12px;color:var(--gris);display:block;margin-top:4px;min-height:15px}
+.auth-aviso-ico{width:56px;height:56px;border-radius:16px;background:var(--azul-c);display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:16px}
+.auth-cargando{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--gris);padding:30px 0;font-weight:600}
+.loader.oscuro{border-color:var(--borde);border-top-color:var(--azul)}
+.auth-legal{font-size:12px;color:#98a2b3;margin-top:22px;text-align:center}
+@media(max-width:860px){
+  .auth{flex-direction:column}
+  .auth-marca{display:none}
+  .auth-panel{justify-content:flex-start;padding:max(28px,env(safe-area-inset-top)) 16px 28px}
+  .auth-logo-movil{display:flex}
+  .auth-caja{padding:26px 22px}
+}
+
 #print-area{display:none}
 @media print{
   body.printing > *:not(#print-area){display:none!important}
@@ -335,55 +388,96 @@ table.alb td{padding:8px;border-bottom:1px solid var(--fondo)}
   </div>
 </div>
 
-<!-- Inicio de sesión -->
-<div class="overlay" id="overlay-rest">
-  <div class="modal">
-    <div class="vista-auth" id="v-entrar">
-      <h3>👋 Inicia sesión</h3>
-      <p class="muted" style="margin-bottom:14px">Entra con la cuenta de tu restaurante. Solo hay que hacerlo una vez en cada dispositivo.</p>
-      <div class="cfg-row"><label>Email</label><input type="email" id="l-email" autocomplete="username" placeholder="restaurante@ejemplo.com"></div>
-      <div class="cfg-row"><label>Contraseña</label><input type="password" id="l-pass" autocomplete="current-password" onkeydown="if(event.key==='Enter')entrar()"></div>
-      <button class="btn btn-azul" id="b-entrar" onclick="entrar()">Entrar</button>
-      <p style="display:flex;justify-content:space-between;margin-top:12px;gap:8px;flex-wrap:wrap">
-        <button class="btn-link" onclick="vistaAuth('olvide')">¿Olvidaste la contraseña?</button>
-        <button class="btn-link" onclick="vistaAuth('registro')">＋ Registrar restaurante</button>
-      </p>
+<!-- Inicio de sesión (pantalla completa) -->
+<div class="auth show" id="overlay-rest">
+  <aside class="auth-marca">
+    <div class="auth-marca-in">
+      <div class="auth-logo"><img src="icon-192.png" alt=""><span>Pedidos</span></div>
+      <h1>Los pedidos de sala y cocina, directos al almacén.</h1>
+      <p class="auth-sub">Cada área pide desde su dispositivo, el almacén lo prepara al momento y el albarán sale solo.</p>
+      <ul class="auth-ventajas">
+        <li><span>⚡</span><div><b>En tiempo real</b><small>Avisos al almacén en cuanto entra un pedido</small></div></li>
+        <li><span>🔒</span><div><b>Solo tus datos</b><small>Cada restaurante ve únicamente lo suyo</small></div></li>
+        <li><span>📱</span><div><b>En cualquier dispositivo</b><small>Windows, Mac, Android, iPhone y web</small></div></li>
+      </ul>
     </div>
-    <div class="vista-auth" id="v-registro" style="display:none">
-      <h3>🏪 Registrar restaurante</h3>
-      <p class="muted" style="margin-bottom:14px">Se crea con la estructura estándar (áreas Cocina, Sala, Barra y Limpieza y un punto de venta). Luego lo personalizas en ⚙️. Nadie más podrá ver sus datos.</p>
-      <div class="cfg-row"><label>Nombre del restaurante</label><input type="text" id="g-nombre" placeholder="Ej. Natoo Aeropuerto"></div>
-      <div class="cfg-row"><label>Email de la cuenta</label><input type="email" id="g-email" autocomplete="username"></div>
-      <div class="cfg-row"><label>Contraseña (mínimo 8 caracteres)</label><input type="password" id="g-pass" autocomplete="new-password"></div>
-      <div class="cfg-row"><label>Repite la contraseña</label><input type="password" id="g-pass2" autocomplete="new-password"></div>
-      <button class="btn btn-azul" id="b-registro" onclick="registrar()">Crear cuenta</button>
-      <p style="text-align:center;margin-top:12px"><button class="btn-link" onclick="vistaAuth('entrar')">← Ya tengo cuenta</button></p>
+  </aside>
+
+  <main class="auth-panel">
+    <div class="auth-caja">
+      <div class="auth-logo auth-logo-movil"><img src="icon-192.png" alt=""><span>Pedidos</span></div>
+
+      <div class="vista-auth" id="v-cargando">
+        <div class="auth-cargando"><span class="loader oscuro"></span> Cargando…</div>
+      </div>
+
+      <div class="auth-tabs" id="auth-tabs" style="display:none">
+        <button data-v="entrar" onclick="vistaAuth('entrar')">Iniciar sesión</button>
+        <button data-v="registro" onclick="vistaAuth('registro')">Crear cuenta</button>
+      </div>
+
+      <form class="vista-auth" id="v-entrar" style="display:none" onsubmit="event.preventDefault();entrar()">
+        <h2>Bienvenido de nuevo</h2>
+        <p class="auth-txt">Entra con la cuenta de tu restaurante.</p>
+        <label class="campo"><span>Email</span>
+          <div class="input"><i>✉️</i><input type="email" id="l-email" autocomplete="username" placeholder="restaurante@ejemplo.com" required></div></label>
+        <label class="campo"><span>Contraseña <button type="button" class="link-mini" onclick="vistaAuth('olvide')">¿La has olvidado?</button></span>
+          <div class="input"><i>🔑</i><input type="password" id="l-pass" autocomplete="current-password" placeholder="Tu contraseña" required><button type="button" class="ojo" onclick="verPass('l-pass',this)" aria-label="Mostrar contraseña">👁</button></div></label>
+        <button class="btn btn-azul auth-btn" id="b-entrar" type="submit">Entrar</button>
+        <p class="auth-pie">¿Restaurante nuevo? <button type="button" class="btn-link" onclick="vistaAuth('registro')">Crea una cuenta</button></p>
+      </form>
+
+      <form class="vista-auth" id="v-registro" style="display:none" onsubmit="event.preventDefault();registrar()">
+        <h2>Registra tu restaurante</h2>
+        <p class="auth-txt">Empiezas con una estructura estándar (áreas Cocina, Sala, Barra y Limpieza) que luego adaptas a tu gusto.</p>
+        <label class="campo"><span>Nombre del restaurante</span>
+          <div class="input"><i>🏪</i><input type="text" id="g-nombre" placeholder="Ej. Natoo Aeropuerto" required></div></label>
+        <label class="campo"><span>Email de la cuenta</span>
+          <div class="input"><i>✉️</i><input type="email" id="g-email" autocomplete="username" placeholder="restaurante@ejemplo.com" required></div></label>
+        <label class="campo"><span>Contraseña</span>
+          <div class="input"><i>🔑</i><input type="password" id="g-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres" oninput="fuerza(this.value)" required><button type="button" class="ojo" onclick="verPass('g-pass',this)" aria-label="Mostrar contraseña">👁</button></div>
+          <div class="fuerza"><div id="fuerza-barra"></div></div><small class="fuerza-txt" id="fuerza-txt"></small></label>
+        <label class="campo"><span>Repite la contraseña</span>
+          <div class="input"><i>🔑</i><input type="password" id="g-pass2" autocomplete="new-password" placeholder="Repite la contraseña" required></div></label>
+        <button class="btn btn-azul auth-btn" id="b-registro" type="submit">Crear cuenta</button>
+        <p class="auth-pie">¿Ya tienes cuenta? <button type="button" class="btn-link" onclick="vistaAuth('entrar')">Inicia sesión</button></p>
+      </form>
+
+      <form class="vista-auth" id="v-olvide" style="display:none" onsubmit="event.preventDefault();olvide()">
+        <button type="button" class="volver" onclick="vistaAuth('entrar')">← Volver</button>
+        <h2>Recuperar contraseña</h2>
+        <p class="auth-txt">Escribe el email de la cuenta y te enviaremos un enlace para crear una contraseña nueva.</p>
+        <label class="campo"><span>Email</span>
+          <div class="input"><i>✉️</i><input type="email" id="o-email" placeholder="restaurante@ejemplo.com" required></div></label>
+        <button class="btn btn-azul auth-btn" type="submit">Enviar enlace</button>
+      </form>
+
+      <form class="vista-auth" id="v-nueva" style="display:none" onsubmit="event.preventDefault();nuevaPass()">
+        <h2>Contraseña nueva</h2>
+        <p class="auth-txt">Elige la nueva contraseña de la cuenta.</p>
+        <label class="campo"><span>Contraseña nueva</span>
+          <div class="input"><i>🔑</i><input type="password" id="n-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres" required><button type="button" class="ojo" onclick="verPass('n-pass',this)" aria-label="Mostrar contraseña">👁</button></div></label>
+        <button class="btn btn-azul auth-btn" type="submit">Guardar contraseña</button>
+      </form>
+
+      <form class="vista-auth" id="v-nombre" style="display:none" onsubmit="event.preventDefault();crearConNombre()">
+        <h2>¿Cómo se llama tu restaurante?</h2>
+        <p class="auth-txt">Tu cuenta aún no tiene restaurante. Lo creamos ahora con la estructura estándar.</p>
+        <label class="campo"><span>Nombre del restaurante</span>
+          <div class="input"><i>🏪</i><input type="text" id="x-nombre" placeholder="Ej. Natoo Aeropuerto" required></div></label>
+        <button class="btn btn-azul auth-btn" type="submit">Crear restaurante</button>
+        <p class="auth-pie"><button type="button" class="btn-link" onclick="sb.auth.signOut()">Cerrar sesión</button></p>
+      </form>
+
+      <div class="vista-auth" id="v-aviso" style="display:none">
+        <div class="auth-aviso-ico">📧</div>
+        <h2 id="aviso-titulo">Revisa tu correo</h2>
+        <p class="auth-txt" id="aviso-texto"></p>
+        <button class="btn btn-azul auth-btn" onclick="vistaAuth('entrar')">Ir a iniciar sesión</button>
+      </div>
     </div>
-    <div class="vista-auth" id="v-olvide" style="display:none">
-      <h3>🔑 Recuperar contraseña</h3>
-      <p class="muted" style="margin-bottom:14px">Te enviaremos un enlace para crear una contraseña nueva.</p>
-      <div class="cfg-row"><label>Email de la cuenta</label><input type="email" id="o-email"></div>
-      <button class="btn btn-azul" onclick="olvide()">Enviar enlace</button>
-      <p style="text-align:center;margin-top:12px"><button class="btn-link" onclick="vistaAuth('entrar')">← Volver</button></p>
-    </div>
-    <div class="vista-auth" id="v-nueva" style="display:none">
-      <h3>🔑 Contraseña nueva</h3>
-      <div class="cfg-row"><label>Contraseña nueva (mínimo 8 caracteres)</label><input type="password" id="n-pass" autocomplete="new-password"></div>
-      <button class="btn btn-azul" onclick="nuevaPass()">Guardar contraseña</button>
-    </div>
-    <div class="vista-auth" id="v-nombre" style="display:none">
-      <h3>🏪 Nombre del restaurante</h3>
-      <p class="muted" style="margin-bottom:14px">Tu cuenta aún no tiene restaurante. ¿Cómo se llama?</p>
-      <div class="cfg-row"><input type="text" id="x-nombre" placeholder="Ej. Natoo Aeropuerto" onkeydown="if(event.key==='Enter')crearConNombre()"></div>
-      <button class="btn btn-azul" onclick="crearConNombre()">Crear restaurante</button>
-      <p style="text-align:center;margin-top:12px"><button class="btn-link" onclick="sb.auth.signOut()">Cerrar sesión</button></p>
-    </div>
-    <div class="vista-auth" id="v-aviso" style="display:none">
-      <h3 id="aviso-titulo">📧 Revisa tu correo</h3>
-      <p id="aviso-texto" style="margin-bottom:16px;line-height:1.5"></p>
-      <button class="btn btn-azul" onclick="vistaAuth('entrar')">Ir a iniciar sesión</button>
-    </div>
-  </div>
+    <p class="auth-legal">Pedidos · los datos de cada restaurante solo los ve su propia cuenta</p>
+  </main>
 </div>
 
 <!-- Origen -->
@@ -493,9 +587,22 @@ function urlRetorno(){
   const C=window.APP_CONFIG||{};
   return location.protocol==='https:'?location.origin+location.pathname:(C.WEB_URL||undefined);
 }
-function vistaAuth(v){document.querySelectorAll('.vista-auth').forEach(d=>d.style.display=d.id==='v-'+v?'block':'none')}
+function vistaAuth(v){
+  document.querySelectorAll('.vista-auth').forEach(d=>d.style.display=d.id==='v-'+v?'block':'none');
+  const tabs=$('auth-tabs');tabs.style.display=(v==='entrar'||v==='registro')?'flex':'none';
+  tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  const foco={entrar:'l-email',registro:'g-nombre',olvide:'o-email',nueva:'n-pass',nombre:'x-nombre'}[v];
+  if(foco&&matchMedia('(pointer:fine)').matches)setTimeout(()=>{const el=$(foco);if(el&&!el.value)el.focus()},30);
+  if(v==='olvide'&&!$('o-email').value)$('o-email').value=$('l-email').value;
+}
+function verPass(id,btn){const i=$(id);const ver=i.type==='password';i.type=ver?'text':'password';btn.textContent=ver?'🙈':'👁'}
+function fuerza(p){
+  let n=0;if(p.length>=8)n++;if(p.length>=12)n++;if(/[A-Z]/.test(p)&&/[a-z]/.test(p))n++;if(/\d/.test(p))n++;if(/[^A-Za-z0-9]/.test(p))n++;
+  const niv=!p?null:p.length<8?['#E24B4A','Demasiado corta (mínimo 8)',15]:n<=2?['#EF9F27','Aceptable',45]:n<=3?['#8BB33A','Buena',72]:['#3B6D11','Muy segura',100];
+  $('fuerza-barra').style.width=niv?niv[2]+'%':'0';$('fuerza-barra').style.background=niv?niv[0]:'';$('fuerza-txt').textContent=niv?niv[1]:'';
+}
 function mostrarAuth(v){vistaAuth(v);$('overlay-rest').classList.add('show')}
-function aviso(titulo,texto){$('aviso-titulo').textContent=titulo;$('aviso-texto').textContent=texto;mostrarAuth('aviso')}
+function aviso(titulo,texto){$('aviso-titulo').textContent=titulo.replace(/^\S+\s/,'');$('aviso-texto').textContent=texto;mostrarAuth('aviso')}
 function errorAuth(e){
   const m=String(e?.message||e);
   if(/invalid login credentials/i.test(m))return 'Email o contraseña incorrectos';
