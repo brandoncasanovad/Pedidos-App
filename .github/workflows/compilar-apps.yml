@@ -102,7 +102,7 @@ jobs:
           $BT/apksigner sign --ks firma.jks --ks-pass pass:$KEYSTORE_PASS --ks-key-alias $KEY_ALIAS --out "Pedidos_${VERSION}_android.apk" alineada.apk
           rm -f firma.jks
           echo "VERSION=$VERSION" >> $GITHUB_ENV
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ env.VERSION }}
-          files: Pedidos_*_android.apk
+      - name: Subir APK a Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "v$VERSION" Pedidos_*_android.apk --clobber -R "$GITHUB_REPOSITORY"
