@@ -77,9 +77,8 @@ jobs:
           workspaces: './src-tauri -> target'
       - run: npm ci
       - name: Compilar APK
-        env:
-          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.0.12077973
         run: |
+          export NDK_HOME="$ANDROID_HOME/ndk/27.0.12077973"
           npx tauri android init --ci
           npx tauri icon app-icon.png
           npx tauri android build --apk
