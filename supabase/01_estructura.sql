@@ -5,6 +5,10 @@
 --
 --  - Cada restaurante es una cuenta (email + contraseña) de Supabase Auth.
 --  - La base de datos solo deja a cada cuenta ver y cambiar lo suyo.
+--  - Usuarios maestros: acceso completo a los restaurantes que les asigne
+--    el administrador. Administrador: ve y gestiona todos.
+--    Para hacerte administrador, al final del archivo hay una línea a
+--    la que solo tienes que poner tu email.
 --  - Sin iniciar sesión no se puede leer ni escribir nada.
 --  - Los pedidos guardan desde dónde se piden (Sala, Cocina…).
 --  - Marcar artículos y generar albaranes no se pisa entre dispositivos.
@@ -25,6 +29,7 @@ create table if not exists public.restaurantes (
   creado           timestamptz not null default now()
 );
 alter table public.restaurantes add column if not exists owner_id uuid references auth.users(id) on delete cascade;
+alter table public.restaurantes add column if not exists activo boolean not null default true;
 alter table public.restaurantes alter column codigo set default upper(substr(md5(random()::text), 1, 8));
 create unique index if not exists restaurantes_owner_idx on public.restaurantes (owner_id);
 
@@ -128,6 +133,46 @@ language sql security definer set search_path = public stable as $$
   select id from restaurantes where owner_id = auth.uid();
 $$;
 
+-- ---------- Roles: administrador de la plataforma y maestros ---------
+-- Administrador: ve y gestiona todos los restaurantes.
+create table if not exists public.superadmins (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  creado  timestamptz not null default now()
+);
+-- Maestro: cuenta con acceso completo a los restaurantes que le asigne el administrador.
+create table if not exists public.maestro_restaurantes (
+  user_id        uuid not null references auth.users(id) on delete cascade,
+  restaurante_id uuid not null references public.restaurantes(id) on delete cascade,
+  creado         timestamptz not null default now(),
+  primary key (user_id, restaurante_id)
+);
+alter table public.superadmins          enable row level security;  -- sin políticas: solo vía funciones
+alter table public.maestro_restaurantes enable row level security;
+revoke all on public.superadmins, public.maestro_restaurantes from anon, authenticated;
+
+create or replace function public.es_superadmin()
+returns boolean
+language sql security definer set search_path = public stable as $$
+  select exists (select 1 from superadmins where user_id = auth.uid());
+$$;
+
+-- Acceso de maestro (o administrador) a un restaurante: todo y sin PIN
+create or replace function public.es_maestro_de(p_restaurante uuid)
+returns boolean
+language sql security definer set search_path = public stable as $$
+  select es_superadmin()
+      or exists (select 1 from maestro_restaurantes where user_id = auth.uid() and restaurante_id = p_restaurante);
+$$;
+
+-- ¿Puede la cuenta actual ver y cambiar este restaurante?
+create or replace function public.puede_acceder(p_restaurante uuid)
+returns boolean
+language sql security definer set search_path = public stable as $$
+  select exists (select 1 from restaurantes r
+                  where r.id = p_restaurante
+                    and ((r.owner_id = auth.uid() and r.activo) or es_maestro_de(r.id)));
+$$;
+
 -- ---------- Permisos: nada para anónimos, solo lo propio -------------
 revoke all on public.restaurantes, public.restaurante_privado,
               public.puntos_venta, public.areas, public.productos,
@@ -147,7 +192,7 @@ alter table public.restaurante_privado enable row level security;  -- sin polít
 drop policy if exists "leer restaurantes" on public.restaurantes;
 drop policy if exists "mi restaurante"    on public.restaurantes;
 create policy "mi restaurante" on public.restaurantes
-  for select to authenticated using (owner_id = auth.uid());
+  for select to authenticated using (public.puede_acceder(id));
 
 do $$
 declare t text;
@@ -157,8 +202,8 @@ begin
     execute format('drop policy if exists "app acceso" on public.%I', t);
     execute format('drop policy if exists "solo mi restaurante" on public.%I', t);
     execute format('create policy "solo mi restaurante" on public.%I for all to authenticated
-                      using (restaurante_id = public.mi_restaurante())
-                      with check (restaurante_id = public.mi_restaurante())', t);
+                      using (public.puede_acceder(restaurante_id))
+                      with check (public.puede_acceder(restaurante_id))', t);
   end loop;
 end $$;
 
@@ -172,7 +217,10 @@ declare r public.restaurantes;
 begin
   if auth.uid() is null then raise exception 'Inicia sesión primero'; end if;
   select * into r from restaurantes where owner_id = auth.uid();
-  if found then return r; end if;
+  if found then
+    if not r.activo then raise exception 'Tu restaurante está desactivado. Contacta con el administrador.'; end if;
+    return r;
+  end if;
   if trim(coalesce(p_nombre, '')) = '' then raise exception 'Falta el nombre del restaurante'; end if;
 
   insert into restaurantes (nombre, owner_id) values (trim(p_nombre), auth.uid()) returning * into r;
@@ -189,15 +237,17 @@ end $$;
 create or replace function public.comprobar_pin(p_restaurante uuid, p_pin text)
 returns boolean
 language sql security definer set search_path = public stable as $$
-  select p_restaurante = mi_restaurante()
-     and coalesce((select nullif(pin_admin, '') from restaurante_privado where restaurante_id = p_restaurante), '')
-         in ('', coalesce(p_pin, ''));
+  select puede_acceder(p_restaurante)
+     and (es_maestro_de(p_restaurante)
+          or coalesce((select nullif(pin_admin, '') from restaurante_privado where restaurante_id = p_restaurante), '')
+             in ('', coalesce(p_pin, '')));
 $$;
 
 create or replace function public.tiene_pin(p_restaurante uuid)
 returns boolean
 language sql security definer set search_path = public stable as $$
-  select p_restaurante = mi_restaurante()
+  select puede_acceder(p_restaurante)
+     and not es_maestro_de(p_restaurante)
      and exists (select 1 from restaurante_privado where restaurante_id = p_restaurante and coalesce(pin_admin, '') <> '');
 $$;
 
@@ -261,7 +311,7 @@ declare
   res albaranes;
 begin
   select * into p from pedidos
-   where id = p_pedido and estado = 'pendiente' and restaurante_id = mi_restaurante()
+   where id = p_pedido and estado = 'pendiente' and puede_acceder(restaurante_id)
    for update;
   if not found then
     raise exception 'Este pedido ya se ha procesado en otro dispositivo';
@@ -283,12 +333,81 @@ begin
   return row_to_json(res);
 end $$;
 
+-- ---------- Administración de la plataforma -------------------------
+create or replace function public.mi_rol()
+returns json
+language sql security definer set search_path = public stable as $$
+  select json_build_object(
+    'superadmin', es_superadmin(),
+    'maestro_de', coalesce((select json_agg(restaurante_id) from maestro_restaurantes where user_id = auth.uid()), '[]'::json),
+    'propio',     (select json_build_object('id', id, 'activo', activo) from restaurantes where owner_id = auth.uid()));
+$$;
+
+create or replace function public.admin_restaurantes()
+returns table (id uuid, nombre text, color text, logo_url text, activo boolean, creado timestamptz,
+               email_dueno text, productos bigint, pendientes bigint, albaranes bigint, maestros text[])
+language plpgsql security definer set search_path = public, auth stable as $$
+begin
+  if not es_superadmin() then raise exception 'Solo para el administrador'; end if;
+  return query
+  select r.id, r.nombre, r.color, r.logo_url, r.activo, r.creado,
+         u.email::text,
+         (select count(*) from productos p where p.restaurante_id = r.id and p.activo),
+         (select count(*) from pedidos p where p.restaurante_id = r.id and p.estado = 'pendiente'),
+         (select count(*) from albaranes a where a.restaurante_id = r.id),
+         coalesce((select array_agg(mu.email::text order by mu.email)
+                     from maestro_restaurantes m join auth.users mu on mu.id = m.user_id
+                    where m.restaurante_id = r.id), '{}')
+    from restaurantes r left join auth.users u on u.id = r.owner_id
+   order by r.nombre;
+end $$;
+
+create or replace function public.admin_activar(p_restaurante uuid, p_activo boolean)
+returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not es_superadmin() then raise exception 'Solo para el administrador'; end if;
+  update restaurantes set activo = p_activo where id = p_restaurante;
+end $$;
+
+create or replace function public.admin_asignar_maestro(p_email text, p_restaurante uuid)
+returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare uid uuid;
+begin
+  if not es_superadmin() then raise exception 'Solo para el administrador'; end if;
+  select id into uid from auth.users where lower(email) = lower(trim(p_email));
+  if uid is null then
+    raise exception 'No hay ninguna cuenta con el email %. Pídele que se registre primero como usuario maestro.', trim(p_email);
+  end if;
+  insert into maestro_restaurantes (user_id, restaurante_id) values (uid, p_restaurante)
+  on conflict do nothing;
+end $$;
+
+create or replace function public.admin_quitar_maestro(p_email text, p_restaurante uuid)
+returns void
+language plpgsql security definer set search_path = public, auth as $$
+begin
+  if not es_superadmin() then raise exception 'Solo para el administrador'; end if;
+  delete from maestro_restaurantes m
+   using auth.users u
+   where u.id = m.user_id and lower(u.email) = lower(trim(p_email)) and m.restaurante_id = p_restaurante;
+end $$;
+
 -- ---------- Funciones: solo para cuentas con sesión ------------------
 do $$
 declare f text;
 begin
   foreach f in array array[
     'public.mi_restaurante()',
+    'public.es_superadmin()',
+    'public.es_maestro_de(uuid)',
+    'public.puede_acceder(uuid)',
+    'public.mi_rol()',
+    'public.admin_restaurantes()',
+    'public.admin_activar(uuid, boolean)',
+    'public.admin_asignar_maestro(text, uuid)',
+    'public.admin_quitar_maestro(text, uuid)',
     'public.crear_mi_restaurante(text)',
     'public.comprobar_pin(uuid, text)',
     'public.tiene_pin(uuid)',
@@ -310,3 +429,11 @@ begin
 end $$;
 
 notify pgrst, 'reload schema';
+
+-- ---------- Administrador de la plataforma ---------------------------
+-- Cambia el email por el de TU cuenta (regístrate antes en la app como
+-- usuario maestro) y ejecuta el script. Se puede repetir sin problema.
+insert into public.superadmins (user_id)
+select id from auth.users where lower(email) = lower('TU-EMAIL@ejemplo.com')
+on conflict do nothing;
+
