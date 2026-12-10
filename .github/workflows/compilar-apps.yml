@@ -1,0 +1,106 @@
+# Genera las apps de Windows, Mac y Android y las publica en "Releases".
+# Se lanza a mano desde la pestaña Actions → "Compilar apps" → Run workflow,
+# o al subir una etiqueta de versión (por ejemplo v1.0.1).
+name: Compilar apps
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  escritorio:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - plataforma: windows-latest
+            args: ''
+          - plataforma: macos-latest
+            args: '--target universal-apple-darwin'
+    runs-on: ${{ matrix.plataforma }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.plataforma == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+      - run: npm ci
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: 'Pedidos v__VERSION__'
+          releaseBody: |
+            **Windows:** descarga el archivo `.msi` (o `-setup.exe`).
+            **Mac:** descarga el `.dmg`. La primera vez, abre la app con clic derecho → Abrir.
+            **Android:** descarga el `.apk` y ábrelo en el móvil o la tablet.
+            **iPhone/iPad:** usa la versión web y "Añadir a pantalla de inicio".
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}
+
+  android:
+    needs: escritorio
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Instalar NDK
+        run: sdkmanager --install "ndk;27.0.12077973"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+      - run: npm ci
+      - name: Compilar APK
+        env:
+          NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.0.12077973
+        run: |
+          npx tauri android init --ci
+          npx tauri icon app-icon.png
+          npx tauri android build --apk
+      - name: Firmar APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          VERSION=$(jq -r .version src-tauri/tauri.conf.json)
+          APK=$(find src-tauri/gen/android -name '*universal-release-unsigned.apk' | head -1)
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > firma.jks
+          else
+            echo "::warning::Sin clave de firma propia: se usa una temporal. Para poder actualizar la app sin desinstalarla, añade los secretos ANDROID_KEYSTORE_* (ver README)."
+            KEYSTORE_PASS=temporal123; KEY_ALIAS=pedidos
+            keytool -genkeypair -keystore firma.jks -storepass $KEYSTORE_PASS -keypass $KEYSTORE_PASS -alias $KEY_ALIAS -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Pedidos"
+          fi
+          $BT/zipalign -f 4 "$APK" alineada.apk
+          $BT/apksigner sign --ks firma.jks --ks-pass pass:$KEYSTORE_PASS --ks-key-alias $KEY_ALIAS --out "Pedidos_${VERSION}_android.apk" alineada.apk
+          rm -f firma.jks
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION }}
+          files: Pedidos_*_android.apk
