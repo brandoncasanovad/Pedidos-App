@@ -268,8 +268,8 @@ body.sin-rest #s0 .quien{display:none}
   <div class="quien" onclick="abrirOrigen()">
     <span>📍 Pides desde</span><b id="quien-txt">—</b><span class="cambiar">Cambiar</span>
   </div>
-  <h2>Punto de venta</h2>
-  <div class="chips" id="pv-chips"></div>
+  <div id="pv-bloque"><h2>Punto de venta</h2>
+  <div class="chips" id="pv-chips"></div></div>
   <h2>Área</h2>
   <div class="chips" id="area-chips"></div>
   <input type="search" class="buscar" id="buscar-prod" placeholder="🔍 Buscar producto…" oninput="UI.busca=this.value;UI.limite=150;renderPedidoUI()">
@@ -402,7 +402,7 @@ body.sin-rest #s0 .quien{display:none}
     <div><h2 style="margin:0">🛡️ Administración</h2><p class="muted" id="admin-resumen"></p></div>
     <button class="btn-refresh" onclick="cargarAdmin()">🔄 Actualizar</button>
   </div>
-  <p class="muted" style="margin-bottom:12px">Para dar acceso a un maestro, primero debe crear su cuenta en la app marcando "Soy usuario maestro". Después escribe aquí su email en el restaurante que quieras.</p>
+  <p class="muted" style="margin-bottom:12px"><b>Cuenta del restaurante:</b> crea el usuario en Supabase (Authentication → Users → Add user, marcando Auto Confirm) y escribe aquí su email. <b>Maestros:</b> deben registrarse en la app marcando "Soy usuario maestro" y luego les das acceso aquí.</p>
   <input type="search" class="buscar" placeholder="🔍 Buscar restaurante o email…" oninput="UI.buscaPlat=this.value;renderAdminPlataforma()">
   <div id="admin-lista"></div>
 </div>
@@ -934,6 +934,7 @@ function selPV(i){UI.pv=DB.pvs[i].id;renderPedidoUI()}
 function selArea(i){UI.area=DB.areas[i].nombre;UI.limite=150;renderPedidoUI()}
 
 function renderPedidoUI(){
+  $('pv-bloque').style.display=DB.pvs.length===1?'none':'block';
   $('pv-chips').innerHTML=DB.pvs.map((pv,i)=>
     `<button class="chip ${pv.id===UI.pv?'active':''}" onclick="selPV(${i})">${esc(pv.nombre)}</button>`
   ).join('')||'<p class="muted">Añade un punto de venta en ⚙️ Ajustes</p>';
@@ -1232,9 +1233,12 @@ function renderAdminPlataforma(){
       <div class="adm-head">
         <span class="sel-logo" style="background:${esc(r.color||'#185FA5')}">${r.logo_url?`<img src="${esc(r.logo_url)}" alt="">`:ini}</span>
         <div class="pinfo"><div class="ptitle">${esc(r.nombre)} ${r.activo?'<span class="badge b-v">Activo</span>':'<span class="badge b-r">Desactivado</span>'}</div>
-          <div class="pmeta">${esc(r.email_dueno||'sin cuenta')} · alta ${new Date(r.creado).toLocaleDateString('es-ES')}</div></div>
+          <div class="pmeta">alta ${new Date(r.creado).toLocaleDateString('es-ES')}</div></div>
       </div>
       <div class="adm-stats"><span><b>${r.productos}</b> productos</span><span><b>${r.pendientes}</b> pedidos pendientes</span><span><b>${r.albaranes}</b> albaranes</span></div>
+      <div class="adm-maestros"><span class="muted">Cuenta del restaurante (la que usa su personal):</span> ${r.email_dueno?`<b>${esc(r.email_dueno)}</b>`:'<span class="badge b-am">Sin cuenta</span>'}
+        <div class="fmt-add-row"><input type="email" id="ad_${r.id}" placeholder="${r.email_dueno?'cambiar por otro email':'email de la cuenta'}" onkeydown="if(event.key==='Enter')asignarDueno('${r.id}')"><button class="btn btn-borde btn-sm" onclick="asignarDueno('${r.id}')">Asignar cuenta</button></div>
+      </div>
       <div class="adm-maestros"><span class="muted">Maestros:</span> ${chips||'<span class="muted">ninguno</span>'}
         <div class="fmt-add-row"><input type="email" id="am_${r.id}" placeholder="email del maestro" onkeydown="if(event.key==='Enter')asignarMaestro('${r.id}')"><button class="btn btn-azul btn-sm" onclick="asignarMaestro('${r.id}')">+ Dar acceso</button></div>
       </div>
@@ -1255,6 +1259,14 @@ async function activarRest(id,activo){
   const{error}=await sb.rpc('admin_activar',{p_restaurante:id,p_activo:activo});
   if(error)return toast(error.message,true);
   toast(activo?'✅ Reactivado':'Desactivado');cargarAdmin();
+}
+async function asignarDueno(id){
+  const inp=$('ad_'+id),email=inp.value.trim();if(!email)return toast('Escribe el email',true);
+  const r=UI.adminData.find(x=>x.id===id);
+  if(r.email_dueno&&!confirm('¿Cambiar la cuenta de "'+r.nombre+'" de '+r.email_dueno+' a '+email+'? La cuenta anterior dejará de poder entrar.'))return;
+  const{error}=await sb.rpc('admin_asignar_dueno',{p_email:email,p_restaurante:id});
+  if(error)return toast(error.message,true);
+  inp.value='';toast('✅ '+email+' es ahora la cuenta de '+r.nombre);cargarAdmin();
 }
 async function asignarMaestro(id){
   const inp=$('am_'+id),email=inp.value.trim();if(!email)return toast('Escribe el email',true);

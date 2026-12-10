@@ -116,12 +116,6 @@ begin
              from public.albaranes a where a.restaurante_id = r.id), 1000));
 end $$;
 
--- Restaurantes sin cuenta y sin datos sobran
-delete from public.restaurantes r
- where r.owner_id is null
-   and not exists (select 1 from public.productos x where x.restaurante_id = r.id)
-   and not exists (select 1 from public.pedidos   x where x.restaurante_id = r.id)
-   and not exists (select 1 from public.albaranes x where x.restaurante_id = r.id);
 
 create index if not exists pedidos_estado_idx   on public.pedidos (restaurante_id, estado, creado);
 create index if not exists albaranes_creado_idx on public.albaranes (restaurante_id, creado desc);
@@ -394,6 +388,28 @@ begin
    where u.id = m.user_id and lower(u.email) = lower(trim(p_email)) and m.restaurante_id = p_restaurante;
 end $$;
 
+-- Asigna la cuenta (email + contraseña) con la que entra el personal del restaurante.
+-- Una cuenta solo puede ser dueña de un restaurante.
+create or replace function public.admin_asignar_dueno(p_email text, p_restaurante uuid)
+returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare uid uuid;
+begin
+  if not es_superadmin() then raise exception 'Solo para el administrador'; end if;
+  if coalesce(trim(p_email), '') = '' then
+    update restaurantes set owner_id = null where id = p_restaurante;
+    return;
+  end if;
+  select id into uid from auth.users where lower(email) = lower(trim(p_email));
+  if uid is null then
+    raise exception 'No hay ninguna cuenta con el email %. Créala en Supabase (Authentication → Users → Add user) o que se registre como usuario maestro.', trim(p_email);
+  end if;
+  if exists (select 1 from restaurantes where owner_id = uid and id <> p_restaurante) then
+    raise exception 'Esa cuenta ya es la de otro restaurante.';
+  end if;
+  update restaurantes set owner_id = uid where id = p_restaurante;
+end $$;
+
 -- ---------- Funciones: solo para cuentas con sesión ------------------
 do $$
 declare f text;
@@ -408,6 +424,7 @@ begin
     'public.admin_activar(uuid, boolean)',
     'public.admin_asignar_maestro(text, uuid)',
     'public.admin_quitar_maestro(text, uuid)',
+    'public.admin_asignar_dueno(text, uuid)',
     'public.crear_mi_restaurante(text)',
     'public.comprobar_pin(uuid, text)',
     'public.tiene_pin(uuid)',
