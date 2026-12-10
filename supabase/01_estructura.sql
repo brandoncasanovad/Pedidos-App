@@ -1,33 +1,32 @@
 -- =====================================================================
---  Pedidos · estructura estándar multi-restaurante
---  Ejecutar UNA vez en Supabase → SQL Editor → New query → Run.
---  Es seguro volver a ejecutarlo: no borra datos.
+--  Pedidos · estructura completa (multi-restaurante con inicio de sesión)
+--  Ejecutar en Supabase → SQL Editor → New query → Run.
+--  Es seguro volver a ejecutarlo: no borra datos de restaurantes.
 --
---  Qué hace:
---   1. Crea la tabla de restaurantes (nombre, color, logo, módulos).
---   2. Añade restaurante_id a todas las tablas y pasa los datos que ya
---      existen al restaurante 'PRINCIPAL' (cámbiale el nombre después
---      desde la app, en ⚙️ Ajustes).
---   3. Añade "origen" a los pedidos (Sala, Cocina…) para que no se
---      confundan los pedidos hechos a la vez desde distintos sitios.
---   4. Crea funciones para marcar artículos sin pisarse y para generar
---      albaranes con número único.
---   5. Activa el tiempo real en pedidos y albaranes.
+--  - Cada restaurante es una cuenta (email + contraseña) de Supabase Auth.
+--  - La base de datos solo deja a cada cuenta ver y cambiar lo suyo.
+--  - Sin iniciar sesión no se puede leer ni escribir nada.
+--  - Los pedidos guardan desde dónde se piden (Sala, Cocina…).
+--  - Marcar artículos y generar albaranes no se pisa entre dispositivos.
 -- =====================================================================
 
 create extension if not exists pgcrypto;
 
--- ---------- 1. Restaurantes ------------------------------------------
+-- ---------- Restaurantes ---------------------------------------------
 create table if not exists public.restaurantes (
   id               uuid primary key default gen_random_uuid(),
-  codigo           text not null unique,
+  codigo           text not null unique default upper(substr(md5(random()::text), 1, 8)),
   nombre           text not null,
   color            text not null default '#185FA5',
   logo_url         text,
   modulos          jsonb not null default '{"almacen":true,"albaranes":true}'::jsonb,
   contador_albaran integer not null default 1000,
+  owner_id         uuid references auth.users(id) on delete cascade,
   creado           timestamptz not null default now()
 );
+alter table public.restaurantes add column if not exists owner_id uuid references auth.users(id) on delete cascade;
+alter table public.restaurantes alter column codigo set default upper(substr(md5(random()::text), 1, 8));
+create unique index if not exists restaurantes_owner_idx on public.restaurantes (owner_id);
 
 -- PIN de ajustes: tabla aparte que la app no puede leer directamente.
 create table if not exists public.restaurante_privado (
@@ -35,7 +34,7 @@ create table if not exists public.restaurante_privado (
   pin_admin      text
 );
 
--- ---------- Tablas existentes (se crean si es una instalación nueva) --
+-- ---------- Tablas de datos ------------------------------------------
 create table if not exists public.puntos_venta (
   id uuid primary key default gen_random_uuid(),
   nombre text not null,
@@ -75,93 +74,131 @@ create table if not exists public.albaranes (
   creado timestamptz not null default now()
 );
 
--- Campos nuevos
 alter table public.pedidos   add column if not exists origen text;
 alter table public.pedidos   add column if not exists persona text;
 alter table public.albaranes add column if not exists origen text;
 alter table public.albaranes add column if not exists persona text;
 
--- ---------- 2. restaurante_id en todas las tablas + migración --------
+-- restaurante_id en todas las tablas. Si hubiera datos de la versión
+-- anterior (sin restaurantes), se guardan en un restaurante 'PRINCIPAL'
+-- sin cuenta; se le asigna una con la consulta del README.
 do $$
 declare
   rid uuid;
   t text;
+  hay_antiguos boolean := false;
 begin
-  insert into public.restaurantes (codigo, nombre)
-  values ('PRINCIPAL', 'Mi restaurante')
-  on conflict (codigo) do nothing;
-  select id into rid from public.restaurantes where codigo = 'PRINCIPAL';
-
   foreach t in array array['puntos_venta','areas','productos','pedidos','albaranes'] loop
     execute format('alter table public.%I add column if not exists restaurante_id uuid references public.restaurantes(id) on delete cascade', t);
-    execute format('update public.%I set restaurante_id = $1 where restaurante_id is null', t) using rid;
+    execute format('select exists (select 1 from public.%I where restaurante_id is null)', t) into hay_antiguos;
+    if hay_antiguos then
+      insert into public.restaurantes (codigo, nombre) values ('PRINCIPAL', 'Mi restaurante') on conflict (codigo) do nothing;
+      select id into rid from public.restaurantes where codigo = 'PRINCIPAL';
+      execute format('update public.%I set restaurante_id = $1 where restaurante_id is null', t) using rid;
+    end if;
     execute format('alter table public.%I alter column restaurante_id set not null', t);
     execute format('create index if not exists %I on public.%I (restaurante_id)', t || '_restaurante_idx', t);
   end loop;
 
-  -- Si los nombres eran únicos en toda la base, ahora solo deben serlo
-  -- dentro de cada restaurante (dos restaurantes pueden tener "Cocina").
+  -- Los nombres solo tienen que ser únicos dentro de cada restaurante
   alter table public.areas        drop constraint if exists areas_nombre_key;
   alter table public.puntos_venta drop constraint if exists puntos_venta_nombre_key;
 
-  -- El contador de albaranes sigue desde el último número existente.
+  -- El contador de albaranes sigue desde el último número existente
   update public.restaurantes r
      set contador_albaran = greatest(r.contador_albaran, coalesce((
            select max(nullif(regexp_replace(a.numero, '\D', '', 'g'), '')::int)
              from public.albaranes a where a.restaurante_id = r.id), 1000));
 end $$;
 
-create index if not exists pedidos_estado_idx on public.pedidos (restaurante_id, estado, creado);
+-- Restaurantes sin cuenta y sin datos sobran
+delete from public.restaurantes r
+ where r.owner_id is null
+   and not exists (select 1 from public.productos x where x.restaurante_id = r.id)
+   and not exists (select 1 from public.pedidos   x where x.restaurante_id = r.id)
+   and not exists (select 1 from public.albaranes x where x.restaurante_id = r.id);
+
+create index if not exists pedidos_estado_idx   on public.pedidos (restaurante_id, estado, creado);
 create index if not exists albaranes_creado_idx on public.albaranes (restaurante_id, creado desc);
 
--- ---------- Permisos (RLS) -------------------------------------------
--- La app usa la clave anon. Los restaurantes se pueden leer, pero solo
--- se crean y modifican a través de las funciones de abajo.
+-- ---------- Restaurante de la cuenta que ha iniciado sesión ----------
+create or replace function public.mi_restaurante()
+returns uuid
+language sql security definer set search_path = public stable as $$
+  select id from restaurantes where owner_id = auth.uid();
+$$;
+
+-- ---------- Permisos: nada para anónimos, solo lo propio -------------
+revoke all on public.restaurantes, public.restaurante_privado,
+              public.puntos_venta, public.areas, public.productos,
+              public.pedidos, public.albaranes
+  from anon;
+revoke all on public.restaurante_privado from authenticated;
+
+grant usage on schema public to authenticated;
+grant select on public.restaurantes to authenticated;
+grant select, insert, update, delete
+  on public.puntos_venta, public.areas, public.productos, public.pedidos, public.albaranes
+  to authenticated;
+
 alter table public.restaurantes        enable row level security;
 alter table public.restaurante_privado enable row level security;  -- sin políticas: nadie la lee
 
 drop policy if exists "leer restaurantes" on public.restaurantes;
-create policy "leer restaurantes" on public.restaurantes
-  for select to anon, authenticated using (true);
+drop policy if exists "mi restaurante"    on public.restaurantes;
+create policy "mi restaurante" on public.restaurantes
+  for select to authenticated using (owner_id = auth.uid());
 
--- ---------- 3. Crear un restaurante nuevo con la estructura estándar --
-create or replace function public.crear_restaurante(p_codigo text, p_nombre text, p_pin text default null)
+do $$
+declare t text;
+begin
+  foreach t in array array['puntos_venta','areas','productos','pedidos','albaranes'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists "app acceso" on public.%I', t);
+    execute format('drop policy if exists "solo mi restaurante" on public.%I', t);
+    execute format('create policy "solo mi restaurante" on public.%I for all to authenticated
+                      using (restaurante_id = public.mi_restaurante())
+                      with check (restaurante_id = public.mi_restaurante())', t);
+  end loop;
+end $$;
+
+-- ---------- Alta del restaurante de la cuenta ------------------------
+drop function if exists public.crear_restaurante(text, text, text);
+
+create or replace function public.crear_mi_restaurante(p_nombre text)
 returns public.restaurantes
 language plpgsql security definer set search_path = public as $$
-declare
-  r public.restaurantes;
-  cod text := upper(regexp_replace(trim(p_codigo), '\s+', '-', 'g'));
+declare r public.restaurantes;
 begin
-  if cod = '' or trim(coalesce(p_nombre, '')) = '' then
-    raise exception 'Faltan el código o el nombre';
-  end if;
-  if exists (select 1 from restaurantes where codigo = cod) then
-    raise exception 'Ya existe un restaurante con el código %', cod;
-  end if;
+  if auth.uid() is null then raise exception 'Inicia sesión primero'; end if;
+  select * into r from restaurantes where owner_id = auth.uid();
+  if found then return r; end if;
+  if trim(coalesce(p_nombre, '')) = '' then raise exception 'Falta el nombre del restaurante'; end if;
 
-  insert into restaurantes (codigo, nombre) values (cod, trim(p_nombre)) returning * into r;
-  insert into restaurante_privado (restaurante_id, pin_admin) values (r.id, nullif(trim(p_pin), ''));
+  insert into restaurantes (nombre, owner_id) values (trim(p_nombre), auth.uid()) returning * into r;
+  insert into restaurante_privado (restaurante_id) values (r.id);
 
   -- Estructura estándar de partida (luego cada restaurante la cambia)
   insert into puntos_venta (restaurante_id, nombre) values (r.id, 'Principal');
   insert into areas (restaurante_id, nombre)
   select r.id, a from unnest(array['Cocina','Sala','Barra','Limpieza']) a;
-
   return r;
 end $$;
 
--- ---------- PIN y personalización ------------------------------------
+-- ---------- PIN y personalización (solo del restaurante propio) ------
 create or replace function public.comprobar_pin(p_restaurante uuid, p_pin text)
 returns boolean
 language sql security definer set search_path = public stable as $$
-  select coalesce((select nullif(pin_admin, '') from restaurante_privado where restaurante_id = p_restaurante), '')
+  select p_restaurante = mi_restaurante()
+     and coalesce((select nullif(pin_admin, '') from restaurante_privado where restaurante_id = p_restaurante), '')
          in ('', coalesce(p_pin, ''));
 $$;
 
 create or replace function public.tiene_pin(p_restaurante uuid)
 returns boolean
 language sql security definer set search_path = public stable as $$
-  select exists (select 1 from restaurante_privado where restaurante_id = p_restaurante and coalesce(pin_admin, '') <> '');
+  select p_restaurante = mi_restaurante()
+     and exists (select 1 from restaurante_privado where restaurante_id = p_restaurante and coalesce(pin_admin, '') <> '');
 $$;
 
 create or replace function public.guardar_ajustes(
@@ -190,8 +227,9 @@ begin
   return r;
 end $$;
 
--- ---------- 4. Almacén: marcar artículos sin pisarse -----------------
--- Cambia SOLO el artículo indicado, en el servidor, en un paso.
+-- ---------- Almacén: marcar artículos sin pisarse --------------------
+-- Se ejecutan con los permisos de la cuenta: la seguridad por filas
+-- impide tocar pedidos de otro restaurante.
 create or replace function public.marcar_item(p_pedido uuid, p_idx integer, p_color text)
 returns jsonb
 language sql as $$
@@ -222,7 +260,9 @@ declare
   est text;
   res albaranes;
 begin
-  select * into p from pedidos where id = p_pedido and estado = 'pendiente' for update;
+  select * into p from pedidos
+   where id = p_pedido and estado = 'pendiente' and restaurante_id = mi_restaurante()
+   for update;
   if not found then
     raise exception 'Este pedido ya se ha procesado en otro dispositivo';
   end if;
@@ -243,21 +283,30 @@ begin
   return row_to_json(res);
 end $$;
 
-grant execute on function public.crear_restaurante(text, text, text)          to anon, authenticated;
-grant execute on function public.comprobar_pin(uuid, text)                     to anon, authenticated;
-grant execute on function public.tiene_pin(uuid)                               to anon, authenticated;
-grant execute on function public.guardar_ajustes(uuid, text, text, text, text, jsonb, text) to anon, authenticated;
-grant execute on function public.marcar_item(uuid, integer, text)             to anon, authenticated;
-grant execute on function public.marcar_todo(uuid, text)                       to anon, authenticated;
-grant execute on function public.generar_albaran(uuid)                         to anon, authenticated;
+-- ---------- Funciones: solo para cuentas con sesión ------------------
+do $$
+declare f text;
+begin
+  foreach f in array array[
+    'public.mi_restaurante()',
+    'public.crear_mi_restaurante(text)',
+    'public.comprobar_pin(uuid, text)',
+    'public.tiene_pin(uuid)',
+    'public.guardar_ajustes(uuid, text, text, text, text, jsonb, text)',
+    'public.marcar_item(uuid, integer, text)',
+    'public.marcar_todo(uuid, text)',
+    'public.generar_albaran(uuid)'] loop
+    execute format('revoke execute on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated', f);
+  end loop;
+end $$;
 
--- ---------- 5. Tiempo real -------------------------------------------
+-- ---------- Tiempo real ----------------------------------------------
 do $$
 begin
-  begin alter publication supabase_realtime add table public.pedidos;   exception when duplicate_object then null; end;
-  begin alter publication supabase_realtime add table public.albaranes; exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.pedidos;      exception when duplicate_object then null; end;
+  begin alter publication supabase_realtime add table public.albaranes;    exception when duplicate_object then null; end;
   begin alter publication supabase_realtime add table public.restaurantes; exception when duplicate_object then null; end;
 end $$;
 
--- Recargar la caché de la API para que vea las columnas y funciones nuevas
 notify pgrst, 'reload schema';

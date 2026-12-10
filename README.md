@@ -13,20 +13,30 @@ Todas las versiones usan la misma base de datos de Supabase y se ven en tiempo r
 
 ## Puesta en marcha (una sola vez)
 
-1. **Supabase:** abre SQL Editor → New query, pega `supabase/01_estructura.sql` y pulsa **Run**. Los datos que ya existían pasan al restaurante con código `PRINCIPAL`.
-2. **Conexión:** rellena `web/config.js` con la URL del proyecto y la clave *anon*.
-3. **Web:** en GitHub → Settings → Pages → Source: **GitHub Actions**.
-4. **Apps:** en GitHub → Actions → **Compilar apps** → Run workflow. Tarda unos 20 minutos; al terminar, las descargas están en **Releases**.
+1. **Supabase → SQL Editor:** pega `supabase/01_estructura.sql` y pulsa **Run**. Se puede volver a ejecutar sin perder datos.
+2. **Supabase → Authentication → URL Configuration:** en *Site URL* pon `https://brandoncasanovad.github.io/Pedidos-App/` y añádela también en *Redirect URLs*. Así los enlaces de confirmación y de nueva contraseña abren la app.
+3. **Conexión:** `web/config.js` lleva la URL del proyecto y la clave *anon*.
+4. **Web:** GitHub → Settings → Pages → Source: **GitHub Actions**.
+5. **Apps:** GitHub → Actions → **Compilar apps** → Run workflow. Las descargas aparecen en **Releases**.
 
 ## Cómo funciona
 
-- **Código de restaurante:** la primera vez, cada dispositivo escribe el código de su restaurante. También se pueden dar de alta restaurantes nuevos desde esa pantalla; se crean con la estructura estándar (áreas Cocina, Sala, Barra y Limpieza y un punto de venta).
+- **Una cuenta por restaurante:** email y contraseña, compartidos por todos los dispositivos del restaurante. Cualquiera puede registrar un restaurante desde la app; se crea con la estructura estándar (áreas Cocina, Sala, Barra y Limpieza y un punto de venta).
+- **Aislamiento:** la base de datos (seguridad por filas de Supabase) solo deja a cada cuenta ver y cambiar los datos de su restaurante. Sin iniciar sesión no se puede leer nada.
+- **Personalización:** nombre, logo, color, áreas y módulos en ⚙️, protegidos con un PIN opcional.
 - **Desde dónde se pide:** cada dispositivo indica si pide desde Sala, Cocina, etc. El almacén ve cada pedido con su origen y puede filtrarlos.
 - **Almacén:** cada artículo se marca por separado en el servidor, así que varias personas pueden trabajar a la vez sin pisarse.
 - **Albaranes:** la base de datos asigna el número, de modo que nunca se repite, y un pedido no puede generar dos albaranes.
 - **Catálogo:** sin límite práctico de productos (se cargan por tandas de 1.000).
-- **Avisos:** el dispositivo del almacén recibe una notificación y un pitido cuando entra un pedido. Se activan o desactivan por dispositivo en ⚙️.
-- **PIN:** la personalización puede protegerse con un PIN de restaurante.
+- **Avisos:** notificación y pitido en el almacén al entrar un pedido; se activan por dispositivo en ⚙️.
+
+## Tareas de administración (SQL Editor)
+
+Ver los restaurantes registrados:
+```sql
+select r.nombre, u.email, r.creado from restaurantes r join auth.users u on u.id = r.owner_id order by r.creado;
+```
+Dar de baja un restaurante y todos sus datos: Authentication → Users → borrar su usuario.
 
 ## Nueva versión
 

@@ -104,7 +104,7 @@ h2{font-size:17px;font-weight:700;margin:18px 0 10px}h2:first-child{margin-top:0
 .acciones{display:flex;gap:10px;margin-top:12px}.acciones .btn{flex:1}
 
 .filtros{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
-select,input[type=text],input[type=url],input[type=password],input[type=search]{padding:11px 12px;border-radius:10px;border:1.5px solid var(--borde);font-size:14px;background:var(--blanco);color:var(--txt)}
+select,input[type=text],input[type=email],input[type=url],input[type=password],input[type=search]{padding:11px 12px;border-radius:10px;border:1.5px solid var(--borde);font-size:14px;background:var(--blanco);color:var(--txt)}
 .filtros select{flex:1;min-width:140px}
 .alb-doc{border:1.5px solid var(--borde);border-radius:10px;padding:16px;background:var(--blanco)}
 .alb-top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid var(--txt);padding-bottom:10px;margin-bottom:12px;gap:12px}
@@ -277,7 +277,7 @@ table.alb td{padding:8px;border-bottom:1px solid var(--fondo)}
       </div>
       <div class="cfg-row"><label>PIN de ajustes (déjalo vacío para no cambiarlo)</label><input type="password" id="aj-pin-nuevo" inputmode="numeric" placeholder="Nuevo PIN"></div>
       <button class="btn btn-azul" onclick="guardarAjustes()">💾 Guardar personalización</button>
-      <p class="muted" style="margin-top:10px">Código del restaurante: <b id="aj-codigo"></b> · se usa para entrar desde otros dispositivos.</p>
+      <p class="muted" style="margin-top:10px">Cuenta del restaurante: <b id="aj-codigo"></b> · con ella se inicia sesión en todos los dispositivos.</p>
     </div>
 
     <h2>📱 Este dispositivo</h2>
@@ -335,24 +335,53 @@ table.alb td{padding:8px;border-bottom:1px solid var(--fondo)}
   </div>
 </div>
 
-<!-- Restaurante -->
+<!-- Inicio de sesión -->
 <div class="overlay" id="overlay-rest">
   <div class="modal">
-    <div id="rest-entrar">
-      <h3>👋 Bienvenido</h3>
-      <p class="muted" style="margin-bottom:14px">Escribe el código de tu restaurante. Solo hay que hacerlo una vez en este dispositivo.</p>
-      <div class="cfg-row"><label>Código del restaurante</label><input type="text" id="r-codigo" placeholder="Ej. NATOO-PMI" style="text-transform:uppercase" onkeydown="if(event.key==='Enter')entrarRestaurante()"></div>
-      <button class="btn btn-azul" onclick="entrarRestaurante()">Entrar</button>
-      <p style="text-align:center;margin-top:12px"><button class="btn-link" onclick="vistaRest('crear')">＋ Dar de alta un restaurante nuevo</button></p>
+    <div class="vista-auth" id="v-entrar">
+      <h3>👋 Inicia sesión</h3>
+      <p class="muted" style="margin-bottom:14px">Entra con la cuenta de tu restaurante. Solo hay que hacerlo una vez en cada dispositivo.</p>
+      <div class="cfg-row"><label>Email</label><input type="email" id="l-email" autocomplete="username" placeholder="restaurante@ejemplo.com"></div>
+      <div class="cfg-row"><label>Contraseña</label><input type="password" id="l-pass" autocomplete="current-password" onkeydown="if(event.key==='Enter')entrar()"></div>
+      <button class="btn btn-azul" id="b-entrar" onclick="entrar()">Entrar</button>
+      <p style="display:flex;justify-content:space-between;margin-top:12px;gap:8px;flex-wrap:wrap">
+        <button class="btn-link" onclick="vistaAuth('olvide')">¿Olvidaste la contraseña?</button>
+        <button class="btn-link" onclick="vistaAuth('registro')">＋ Registrar restaurante</button>
+      </p>
     </div>
-    <div id="rest-crear" style="display:none">
-      <h3>🏪 Restaurante nuevo</h3>
-      <p class="muted" style="margin-bottom:14px">Se crea con la estructura estándar (áreas Cocina, Sala, Barra y Limpieza, y un punto de venta). Luego lo personalizas en ⚙️.</p>
-      <div class="cfg-row"><label>Nombre</label><input type="text" id="rc-nombre" placeholder="Ej. Natoo Aeropuerto"></div>
-      <div class="cfg-row"><label>Código para entrar (sin espacios)</label><input type="text" id="rc-codigo" placeholder="Ej. NATOO-PMI" style="text-transform:uppercase"></div>
-      <div class="cfg-row"><label>PIN de ajustes (opcional)</label><input type="password" id="rc-pin" inputmode="numeric" placeholder="Protege la personalización"></div>
-      <button class="btn btn-azul" onclick="crearRestaurante()">Crear restaurante</button>
-      <p style="text-align:center;margin-top:12px"><button class="btn-link" onclick="vistaRest('entrar')">← Ya tengo un código</button></p>
+    <div class="vista-auth" id="v-registro" style="display:none">
+      <h3>🏪 Registrar restaurante</h3>
+      <p class="muted" style="margin-bottom:14px">Se crea con la estructura estándar (áreas Cocina, Sala, Barra y Limpieza y un punto de venta). Luego lo personalizas en ⚙️. Nadie más podrá ver sus datos.</p>
+      <div class="cfg-row"><label>Nombre del restaurante</label><input type="text" id="g-nombre" placeholder="Ej. Natoo Aeropuerto"></div>
+      <div class="cfg-row"><label>Email de la cuenta</label><input type="email" id="g-email" autocomplete="username"></div>
+      <div class="cfg-row"><label>Contraseña (mínimo 8 caracteres)</label><input type="password" id="g-pass" autocomplete="new-password"></div>
+      <div class="cfg-row"><label>Repite la contraseña</label><input type="password" id="g-pass2" autocomplete="new-password"></div>
+      <button class="btn btn-azul" id="b-registro" onclick="registrar()">Crear cuenta</button>
+      <p style="text-align:center;margin-top:12px"><button class="btn-link" onclick="vistaAuth('entrar')">← Ya tengo cuenta</button></p>
+    </div>
+    <div class="vista-auth" id="v-olvide" style="display:none">
+      <h3>🔑 Recuperar contraseña</h3>
+      <p class="muted" style="margin-bottom:14px">Te enviaremos un enlace para crear una contraseña nueva.</p>
+      <div class="cfg-row"><label>Email de la cuenta</label><input type="email" id="o-email"></div>
+      <button class="btn btn-azul" onclick="olvide()">Enviar enlace</button>
+      <p style="text-align:center;margin-top:12px"><button class="btn-link" onclick="vistaAuth('entrar')">← Volver</button></p>
+    </div>
+    <div class="vista-auth" id="v-nueva" style="display:none">
+      <h3>🔑 Contraseña nueva</h3>
+      <div class="cfg-row"><label>Contraseña nueva (mínimo 8 caracteres)</label><input type="password" id="n-pass" autocomplete="new-password"></div>
+      <button class="btn btn-azul" onclick="nuevaPass()">Guardar contraseña</button>
+    </div>
+    <div class="vista-auth" id="v-nombre" style="display:none">
+      <h3>🏪 Nombre del restaurante</h3>
+      <p class="muted" style="margin-bottom:14px">Tu cuenta aún no tiene restaurante. ¿Cómo se llama?</p>
+      <div class="cfg-row"><input type="text" id="x-nombre" placeholder="Ej. Natoo Aeropuerto" onkeydown="if(event.key==='Enter')crearConNombre()"></div>
+      <button class="btn btn-azul" onclick="crearConNombre()">Crear restaurante</button>
+      <p style="text-align:center;margin-top:12px"><button class="btn-link" onclick="sb.auth.signOut()">Cerrar sesión</button></p>
+    </div>
+    <div class="vista-auth" id="v-aviso" style="display:none">
+      <h3 id="aviso-titulo">📧 Revisa tu correo</h3>
+      <p id="aviso-texto" style="margin-bottom:16px;line-height:1.5"></p>
+      <button class="btn btn-azul" onclick="vistaAuth('entrar')">Ir a iniciar sesión</button>
     </div>
   </div>
 </div>
@@ -444,50 +473,123 @@ function iniciar(){
   const C=window.APP_CONFIG||{};
   const url=C.SUPABASE_URL||lsGet('sb_url',''), key=C.SUPABASE_ANON_KEY||lsGet('sb_key','');
   if(!url||!key){$('overlay-conexion').classList.add('show');return}
-  sb=supabase.createClient(url,key);
-  const cod=lsGet('rest_codigo','');
-  if(cod)abrirRestaurante(cod,true);
-  else{ $('r-codigo').value=C.CODIGO_POR_DEFECTO||''; $('overlay-rest').classList.add('show'); }
+  UI.recuperando=/type=recovery/.test(location.hash+location.search);
+  sb=supabase.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  sb.auth.onAuthStateChange((evento,sesion)=>{
+    // Las llamadas a Supabase se hacen fuera del aviso para no bloquearlo
+    setTimeout(()=>{
+      if(evento==='PASSWORD_RECOVERY'||(UI.recuperando&&sesion)){UI.recuperando=true;mostrarAuth('nueva');return}
+      if(evento==='SIGNED_OUT'||!sesion){limpiarSesion();mostrarAuth('entrar');return}
+      if(!R&&(evento==='INITIAL_SESSION'||evento==='SIGNED_IN'))abrirMiRestaurante(sesion.user);
+    },0);
+  });
 }
 function conectarManual(){
   const u=$('m-url').value.trim(),k=$('m-key').value.trim();
   if(!u||!k)return toast('Completa URL y clave',true);
   lsSet('sb_url',u);lsSet('sb_key',k);$('overlay-conexion').classList.remove('show');iniciar();
 }
-function vistaRest(v){$('rest-entrar').style.display=v==='entrar'?'block':'none';$('rest-crear').style.display=v==='crear'?'block':'none'}
-function entrarRestaurante(){const c=$('r-codigo').value.trim().toUpperCase();if(!c)return toast('Escribe el código',true);abrirRestaurante(c)}
-
-async function abrirRestaurante(codigo,silencioso){
+function urlRetorno(){
+  const C=window.APP_CONFIG||{};
+  return location.protocol==='https:'?location.origin+location.pathname:(C.WEB_URL||undefined);
+}
+function vistaAuth(v){document.querySelectorAll('.vista-auth').forEach(d=>d.style.display=d.id==='v-'+v?'block':'none')}
+function mostrarAuth(v){vistaAuth(v);$('overlay-rest').classList.add('show')}
+function aviso(titulo,texto){$('aviso-titulo').textContent=titulo;$('aviso-texto').textContent=texto;mostrarAuth('aviso')}
+function errorAuth(e){
+  const m=String(e?.message||e);
+  if(/invalid login credentials/i.test(m))return 'Email o contraseña incorrectos';
+  if(/email not confirmed/i.test(m))return 'Falta confirmar el email: abre el enlace que te enviamos al registrarte';
+  if(/already registered|already been registered|user already exists/i.test(m))return 'Ya existe una cuenta con ese email. Inicia sesión o recupera la contraseña';
+  if(/rate limit|too many/i.test(m))return 'Demasiados intentos. Espera unos minutos y vuelve a probar';
+  if(/password/i.test(m)&&/(short|least|weak)/i.test(m))return 'La contraseña es demasiado corta o débil (mínimo 8 caracteres)';
+  if(/valid email|invalid email/i.test(m))return 'El email no es válido';
+  return m;
+}
+async function conBoton(id,texto,fn){
+  const b=$(id),orig=b?b.innerHTML:'';if(b){b.disabled=true;b.innerHTML='<span class="loader"></span> '+texto}
+  try{await fn()}finally{if(b){b.disabled=false;b.innerHTML=orig}}
+}
+async function entrar(){
+  const email=$('l-email').value.trim(),password=$('l-pass').value;
+  if(!email||!password)return toast('Escribe email y contraseña',true);
+  await conBoton('b-entrar','Entrando…',async()=>{
+    const{error}=await sb.auth.signInWithPassword({email,password});
+    if(error)return toast(errorAuth(error),true);
+    $('l-pass').value='';
+  });
+}
+async function registrar(){
+  const nombre=$('g-nombre').value.trim(),email=$('g-email').value.trim(),p1=$('g-pass').value,p2=$('g-pass2').value;
+  if(!nombre||!email||!p1)return toast('Completa todos los campos',true);
+  if(p1.length<8)return toast('La contraseña debe tener al menos 8 caracteres',true);
+  if(p1!==p2)return toast('Las contraseñas no coinciden',true);
+  await conBoton('b-registro','Creando…',async()=>{
+    const{data,error}=await sb.auth.signUp({email,password:p1,options:{data:{restaurante:nombre},emailRedirectTo:urlRetorno()}});
+    if(error)return toast(errorAuth(error),true);
+    $('g-pass').value='';$('g-pass2').value='';
+    if(!data.session){
+      $('l-email').value=email;
+      aviso('📧 Revisa tu correo','Te hemos enviado un email a '+email+' para confirmar la cuenta. Ábrelo y después inicia sesión aquí con tu email y contraseña. Si no llega, mira en la carpeta de spam.');
+    }
+    // Si no hace falta confirmar, la sesión se abre sola y se crea el restaurante
+  });
+}
+async function olvide(){
+  const email=$('o-email').value.trim();if(!email)return toast('Escribe el email',true);
+  const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:urlRetorno()});
+  if(error)return toast(errorAuth(error),true);
+  aviso('📧 Revisa tu correo','Si existe una cuenta con '+email+', te llegará un enlace para crear una contraseña nueva. Ábrelo en este dispositivo o en la versión web.');
+}
+async function nuevaPass(){
+  const p=$('n-pass').value;if(p.length<8)return toast('Mínimo 8 caracteres',true);
+  const{data,error}=await sb.auth.updateUser({password:p});
+  if(error)return toast(errorAuth(error),true);
+  $('n-pass').value='';UI.recuperando=false;toast('✅ Contraseña cambiada');
+  history.replaceState(null,'',location.pathname);
+  $('overlay-rest').classList.remove('show');
+  if(!R&&data.user)abrirMiRestaurante(data.user);
+}
+async function abrirMiRestaurante(user){
   try{
-    const{data,error}=await sb.from('restaurantes').select('*').eq('codigo',codigo).maybeSingle();
+    let{data,error}=await sb.from('restaurantes').select('*').maybeSingle();
     if(error)throw error;
     if(!data){
-      if(silencioso){lsSet('rest_codigo','');$('overlay-rest').classList.add('show');return}
-      return toast('No existe ningún restaurante con ese código',true);
+      const nombre=user?.user_metadata?.restaurante;
+      if(!nombre){mostrarAuth('nombre');return}
+      const r=await sb.rpc('crear_mi_restaurante',{p_nombre:nombre});
+      if(r.error)throw r.error;
+      data=r.data;toast('✅ Restaurante creado');
     }
-    R=data;lsSet('rest_codigo',R.codigo);
+    R=data;UI.cuenta=user?.email||'';
     $('overlay-rest').classList.remove('show');
     DEV=Object.assign({origen:'',persona:'',avisos:true},lsGet('dev_'+R.id,{}));
-    const tp=await sb.rpc('tiene_pin',{p_restaurante:R.id});UI.tienePin=!!tp.data;UI.pinOk=!UI.tienePin;
+    const tp=await sb.rpc('tiene_pin',{p_restaurante:R.id});UI.tienePin=!!tp.data;UI.pinOk=!UI.tienePin;UI.pin=null;
     pintarMarca();
     await cargarTodo();
     suscribir();
     if(!DEV.origen)abrirOrigen();
-  }catch(e){toast('Error: '+(e.message||e),true);if(silencioso)$('overlay-rest').classList.add('show')}
+  }catch(e){toast('Error: '+(e.message||e),true);mostrarAuth('entrar')}
 }
-async function crearRestaurante(){
-  const n=$('rc-nombre').value.trim(),c=$('rc-codigo').value.trim(),p=$('rc-pin').value.trim();
-  if(!n||!c)return toast('Completa nombre y código',true);
-  const{data,error}=await sb.rpc('crear_restaurante',{p_codigo:c,p_nombre:n,p_pin:p||null});
-  if(error)return toast(error.message,true);
-  toast('✅ Restaurante creado');abrirRestaurante(data.codigo);
+async function crearConNombre(){
+  const n=$('x-nombre').value.trim();if(!n)return toast('Escribe el nombre',true);
+  const{data:{user}}=await sb.auth.getUser();
+  const r=await sb.rpc('crear_mi_restaurante',{p_nombre:n});
+  if(r.error)return toast(r.error.message,true);
+  abrirMiRestaurante(user);
 }
-function cambiarRestaurante(){
-  if(!confirm('¿Salir de '+R.nombre+' en este dispositivo?'))return;
-  if(canal)sb.removeChannel(canal);canal=null;
-  lsSet('rest_codigo','');R=null;UI.cant={};aplicarTema('#185FA5');
-  $('brand-nombre').textContent='Pedidos';$('brand-logo').style.display='none';
-  vistaRest('entrar');$('r-codigo').value='';$('overlay-rest').classList.add('show');goTab(0);
+function limpiarSesion(){
+  if(canal&&sb)sb.removeChannel(canal);canal=null;
+  R=null;AJ={};UI.cant={};UI.pinOk=false;UI.pin=null;DB={pvs:[],areas:[],productos:[],pedidos:[],albaranes:[]};
+  aplicarTema('#185FA5');document.title='Pedidos';
+  $('brand-nombre').textContent='Pedidos';$('brand-logo').style.display='none';$('live').classList.remove('on');
+  $('overlay-origen').classList.remove('show');
+  if(UI.tab!==0)goTab(0);
+  renderPedidoUI();renderAlmacen();renderAlbaranes();
+}
+function cerrarSesion(){
+  if(!confirm('¿Cerrar la sesión de '+R.nombre+' en este dispositivo?'))return;
+  sb.auth.signOut();
 }
 function pintarMarca(){
   aplicarTema(R.color);
@@ -866,7 +968,7 @@ async function desbloquear(){
 function htmlDispositivo(){
   return `<div class="switch"><span>📍 Pides desde: <b>${esc(DEV.origen||'—')}</b>${DEV.persona?' · '+esc(DEV.persona):''}</span><button class="btn-link" onclick="abrirOrigen()">Cambiar</button></div>
     <label class="switch">🔔 Avisarme de pedidos nuevos en este dispositivo <input type="checkbox" ${DEV.avisos?'checked':''} onchange="activarAvisos(this.checked)"></label>
-    <div class="switch"><span>🏪 Restaurante: <b>${esc(R.nombre)}</b> (${esc(R.codigo)})</span><button class="btn-link" onclick="cambiarRestaurante()">Salir</button></div>`;
+    <div class="switch"><span>🏪 <b>${esc(R.nombre)}</b> · ${esc(UI.cuenta||'')}</span><button class="btn-link" onclick="cerrarSesion()">Cerrar sesión</button></div>`;
 }
 function pintarAjustes(){
   if(!R)return;
@@ -876,7 +978,7 @@ function pintarAjustes(){
   if(bloq){$('dispositivo-card-bloq').innerHTML=htmlDispositivo();return}
   if(AJ._rid!==R.id)AJ={_rid:R.id,nombre:R.nombre,color:R.color,logo:R.logo_url,modulos:Object.assign({almacen:true,albaranes:true},R.modulos||{})};
   $('aj-nombre').value=AJ.nombre;$('aj-nombre').oninput=e=>AJ.nombre=e.target.value;
-  $('aj-codigo').textContent=R.codigo;
+  $('aj-codigo').textContent=UI.cuenta||'';
   $('aj-paleta').innerHTML=PALETA.map(c=>`<button style="background:${c}" class="${c.toLowerCase()===String(AJ.color).toLowerCase()?'sel':''}" onclick="AJ.color='${c}';aplicarTema('${c}');pintarAjustes()"></button>`).join('')+
     `<input type="color" value="${esc(AJ.color)}" title="Otro color" onchange="AJ.color=this.value;aplicarTema(this.value);pintarAjustes()">`;
   const img=$('aj-logo-img');if(AJ.logo){img.src=AJ.logo;img.style.display='block'}else img.style.display='none';

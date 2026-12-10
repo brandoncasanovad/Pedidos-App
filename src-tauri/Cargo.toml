@@ -1,6 +1,6 @@
 [package]
 name = "pedidos"
-version = "1.0.1"
+version = "1.0.2"
 description = "Pedidos de puntos de venta al almacén"
 edition = "2021"
 
