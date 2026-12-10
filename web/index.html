@@ -630,7 +630,10 @@ const ES_ANDROID=/Android/i.test(navigator.userAgent);
 //  Utilidades
 // =====================================================================
 function $(id){return document.getElementById(id)}
-function toast(msg,err){const t=$('toast');t.textContent=msg;t.classList.toggle('error',!!err);t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3200)}
+function toast(msg,err){
+  // Los fallos de red llegan como "Failed to fetch" / "NetworkError": se traducen
+  if(/failed to fetch|networkerror|load failed|network request failed/i.test(String(msg)))msg=navigator.onLine?'⚠️ No se puede conectar con el servidor. Revisa la conexión y vuelve a intentarlo.':'📡 Sin conexión a internet. Revisa la red y vuelve a intentarlo.';
+  const t=$('toast');t.textContent=msg;t.classList.toggle('error',!!err);t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3200)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function norm(s){return String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim()}
 function fechaES(iso){const d=new Date(iso);return d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'})+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
