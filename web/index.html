@@ -37,7 +37,18 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .tab{padding:16px 10px;font-size:14px;font-weight:600;color:var(--gris);border:none;background:none;cursor:pointer;border-bottom:3px solid transparent;display:flex;align-items:center;gap:5px;white-space:nowrap}
 .tab.active{color:var(--azul);border-bottom-color:var(--azul)}
 .tab.oculto{display:none}
-@media(max-width:560px){.tab .tl{display:none}.tab{padding:16px 12px;font-size:18px}.brand{font-size:15px}}
+.tab-cuenta{border:none;background:var(--azul-c);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px;margin-left:6px;flex-shrink:0}
+.dialogo{max-width:380px}
+.dialogo #dlg-cuerpo{font-size:15px;line-height:1.5;white-space:pre-line}
+.dlg-botones{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.dlg-botones .btn{min-width:120px}
+.btn-rojo{background:var(--rojo);color:#fff}
+.dlg-botones .btn{flex:1;padding:13px}
+.dlg-menu{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.dlg-menu .btn{justify-content:flex-start;padding:14px 16px}
+.dlg-cuenta{display:flex;flex-direction:column;gap:2px}
+.dlg-cuenta b{font-size:16px}
+@media(max-width:560px){.tab .tl{display:none}.tab{padding:16px 9px;font-size:18px}.brand{font-size:15px}.tab-cuenta{width:32px;height:32px;font-size:14px;margin-left:2px}}
 .dot{background:var(--rojo);color:white;font-size:11px;min-width:18px;height:18px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
 .container{max-width:900px;margin:0 auto;padding:16px 12px 90px}
 .screen{display:none}.screen.active{display:block}
@@ -283,6 +294,7 @@ body.sin-rest #s0 .quien{display:none}
     <button class="tab" data-t="2" id="tab-albaranes" onclick="goTab(2)">📄<span class="tl"> Albaranes</span></button>
     <button class="tab" data-t="3" onclick="goTab(3)">⚙️</button>
     <button class="tab oculto" data-t="4" id="tab-admin" onclick="goTab(4)" title="Administración">🛡️</button>
+    <button class="tab-cuenta" id="btn-cuenta" onclick="menuCuenta()" title="Mi cuenta">👤</button>
   </div>
 </div></div>
 
@@ -582,6 +594,13 @@ body.sin-rest #s0 .quien{display:none}
   </div>
 </div>
 
+<div class="overlay" id="overlay-dialogo" style="z-index:150">
+  <div class="modal dialogo">
+    <div id="dlg-cuerpo"></div>
+    <input type="text" id="dlg-input" style="display:none;width:100%;margin-top:12px">
+    <div class="dlg-botones" id="dlg-botones"></div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 <div id="print-area"></div>
 
@@ -649,6 +668,47 @@ async function cargarTodasLasFilas(construir){
     if(data.length<T)break;
   }
   return out;
+}
+
+// =====================================================================
+//  Diálogos propios (las ventanas del sistema no funcionan en todas las apps)
+// =====================================================================
+function dialogo({html,input,botones}){
+  return new Promise(res=>{
+    const ov=$('overlay-dialogo'),inp=$('dlg-input');
+    $('dlg-cuerpo').innerHTML=html;
+    inp.style.display=input!==undefined?'block':'none';inp.value=input||'';
+    $('dlg-botones').innerHTML='';
+    const fin=v=>{ov.classList.remove('show');document.removeEventListener('keydown',tecla);res(v)};
+    const tecla=e=>{if(e.key==='Escape')fin(null);if(e.key==='Enter'&&input!==undefined)fin(inp.value)};
+    botones.forEach(b=>{const el=document.createElement('button');el.className='btn '+(b.clase||'btn-borde');el.textContent=b.texto;el.onclick=()=>fin(b.valor==='__input__'?inp.value:b.valor);$('dlg-botones').appendChild(el)});
+    ov.onclick=e=>{if(e.target===ov)fin(null)};
+    document.addEventListener('keydown',tecla);
+    ov.classList.add('show');if(input!==undefined)setTimeout(()=>inp.focus(),30);
+  });
+}
+async function confirmar(msg,ok='Aceptar',peligro=false){
+  return !!(await dialogo({html:esc(msg),botones:[{texto:'Cancelar',valor:false},{texto:ok,valor:true,clase:peligro?'btn-rojo':'btn-azul'}]}));
+}
+async function pedirTexto(msg,def=''){
+  const v=await dialogo({html:esc(msg),input:def,botones:[{texto:'Cancelar',valor:null},{texto:'Aceptar',valor:'__input__',clase:'btn-azul'}]});
+  return v===null?null:String(v);
+}
+async function menuCuenta(){
+  if(!UI.sesionLista){toast('Aún no has iniciado sesión');return}
+  const rol=UI.rol?.superadmin?'Administrador':UI.acceso==='maestro'?'Maestro':'Cuenta del restaurante';
+  const html=`<div class="dlg-cuenta"><b>👤 ${esc(UI.cuenta||'')}</b><span class="muted">${rol}${R?' · '+esc(R.nombre):''}</span></div>`;
+  const ops=[];
+  if(puedeCambiar())ops.push({texto:'🔁 Cambiar de restaurante',valor:'cambiar'});
+  if(UI.rol?.superadmin)ops.push({texto:'🛡️ Panel de administración',valor:'admin'});
+  ops.push({texto:'🚪 Cerrar sesión',valor:'salir',clase:'btn-rojo-b'});
+  ops.push({texto:'Cancelar',valor:null});
+  $('dlg-botones').classList.add('dlg-menu');
+  const v=await dialogo({html,botones:ops});
+  $('dlg-botones').classList.remove('dlg-menu');
+  if(v==='cambiar')mostrarSelector();
+  else if(v==='admin')goTab(4);
+  else if(v==='salir')cerrarSesion();
 }
 
 // =====================================================================
@@ -834,8 +894,8 @@ function limpiarSesion(){
   if(UI.tab!==0)goTab(0);
   renderPedidoUI();renderAlmacen();renderAlbaranes();
 }
-function cerrarSesion(){
-  if(!confirm('¿Cerrar la sesión'+(R?' de '+R.nombre:'')+' en este dispositivo?'))return;
+async function cerrarSesion(){
+  if(!await confirmar('¿Cerrar la sesión'+(R?' de '+R.nombre:'')+' en este dispositivo?','Cerrar sesión',true))return;
   sb.auth.signOut();
 }
 function pintarMarca(){
@@ -1165,7 +1225,7 @@ async function todoVerde(pid){
 async function generarAlbaran(pid){
   const p=DB.pedidos.find(x=>x.id===pid);if(!p)return;
   const sinMarcar=p.items.filter(i=>!i.color).length;
-  if(sinMarcar&&!confirm(`Hay ${sinMarcar} artículo(s) sin revisar. ¿Generar el albarán igualmente?`))return;
+  if(sinMarcar&&!await confirmar(`Hay ${sinMarcar} artículo(s) sin revisar. ¿Generar el albarán igualmente?`))return;
   const{data,error}=await sb.rpc('generar_albaran',{p_pedido:pid});
   if(error){toast(error.message,true);cargarPedidos();return}
   toast('📄 Albarán '+data.numero+' generado');
@@ -1359,14 +1419,14 @@ async function crearUsuario(){
   $('nu-usuario').value='';$('nu-clave').value='';cargarAdmin();
 }
 async function cambiarClave(usuario){
-  const clave=prompt('Nueva contraseña para '+usuario+' (mínimo 6 caracteres):',claveAleatoria());
+  const clave=await pedirTexto('Nueva contraseña para '+usuario+' (mínimo 6 caracteres):',claveAleatoria());
   if(!clave)return;
   const{error}=await sb.rpc('admin_cambiar_clave',{p_usuario:usuario,p_clave:clave});
   if(error)return toast(error.message,true);
   toast('✅ Contraseña de '+usuario+' cambiada');
 }
 async function borrarUsuario(usuario){
-  if(!confirm('¿Borrar el usuario '+usuario+'? Dejará de poder entrar. Los restaurantes y sus datos no se borran.'))return;
+  if(!await confirmar('¿Borrar el usuario '+usuario+'? Dejará de poder entrar. Los restaurantes y sus datos no se borran.'))return;
   const{error}=await sb.rpc('admin_borrar_usuario',{p_usuario:usuario});
   if(error)return toast(error.message,true);
   toast('Usuario borrado');cargarAdmin();
@@ -1378,7 +1438,7 @@ async function entrarComoAdmin(id){
 }
 async function activarRest(id,activo){
   const r=UI.adminData.find(x=>x.id===id);
-  if(!activo&&!confirm('¿Desactivar "'+r.nombre+'"? Su cuenta dejará de poder entrar hasta que lo reactives. No se borra ningún dato.'))return;
+  if(!activo&&!await confirmar('¿Desactivar "'+r.nombre+'"? Su cuenta dejará de poder entrar hasta que lo reactives. No se borra ningún dato.'))return;
   const{error}=await sb.rpc('admin_activar',{p_restaurante:id,p_activo:activo});
   if(error)return toast(error.message,true);
   toast(activo?'✅ Reactivado':'Desactivado');cargarAdmin();
@@ -1386,7 +1446,7 @@ async function activarRest(id,activo){
 async function asignarDueno(id){
   const inp=$('ad_'+id),email=inp.value.trim();if(!email)return toast('Escribe el usuario',true);
   const r=UI.adminData.find(x=>x.id===id);
-  if(r.email_dueno&&!confirm('¿Cambiar la cuenta de "'+r.nombre+'" de '+r.email_dueno+' a '+email+'? La cuenta anterior dejará de poder entrar.'))return;
+  if(r.email_dueno&&!await confirmar('¿Cambiar la cuenta de "'+r.nombre+'" de '+r.email_dueno+' a '+email+'? La cuenta anterior dejará de poder entrar.'))return;
   const{error}=await sb.rpc('admin_asignar_dueno',{p_email:email,p_restaurante:id});
   if(error)return toast(error.message,true);
   inp.value='';toast('✅ '+email+' es ahora la cuenta de '+r.nombre);cargarAdmin();
@@ -1398,7 +1458,7 @@ async function asignarMaestro(id){
   inp.value='';toast('✅ Acceso concedido a '+email);cargarAdmin();
 }
 async function quitarMaestro(id,email){
-  if(!confirm('¿Quitar a '+email+' el acceso a este restaurante?'))return;
+  if(!await confirmar('¿Quitar a '+email+' el acceso a este restaurante?'))return;
   const{error}=await sb.rpc('admin_quitar_maestro',{p_email:email,p_restaurante:id});
   if(error)return toast(error.message,true);
   toast('Acceso retirado');cargarAdmin();
@@ -1465,7 +1525,7 @@ async function agregarPV(){
   $('nuevo-pv').value='';toast('Punto de venta añadido');cargarCatalogo();
 }
 async function borrarPV(id){
-  if(!confirm('¿Desactivar este punto de venta?'))return;
+  if(!await confirmar('¿Desactivar este punto de venta?'))return;
   const{error}=await sb.from('puntos_venta').update({activo:false}).eq('id',id);
   if(error)return toast('Error: '+error.message,true);
   toast('Desactivado');cargarCatalogo();
@@ -1480,7 +1540,7 @@ async function agregarZona(){
 async function borrarZona(id){
   const z=DB.zonas.find(x=>x.id===id);if(!z)return;
   const prods=DB.productos.filter(p=>mismaZona(p.zona,z.nombre));
-  if(!confirm(`¿Borrar la zona "${z.nombre}" y sus secciones?`+(prods.length?`\nSus ${prods.length} productos se desactivarán.`:'')))return;
+  if(!await confirmar(`¿Borrar la zona "${z.nombre}" y sus secciones?`+(prods.length?`\nSus ${prods.length} productos se desactivarán.`:'')))return;
   for(let i=0;i<prods.length;i+=200){
     const{error}=await sb.from('productos').update({activo:false}).in('id',prods.slice(i,i+200).map(p=>p.id));
     if(error)return toast('Error: '+error.message,true);
@@ -1509,7 +1569,7 @@ async function moverSeccion(areaId,zonaId){
 async function borrarArea(id){
   const a=DB.areas.find(x=>x.id===id);if(!a)return;
   const prods=DB.productos.filter(p=>mismaZona(p.zona,a.zona)&&p.area===a.nombre);
-  if(!confirm(`¿Borrar la sección "${a.nombre}" de ${a.zona}?`+(prods.length?`\nSus ${prods.length} productos se desactivarán.`:'')))return;
+  if(!await confirmar(`¿Borrar la sección "${a.nombre}" de ${a.zona}?`+(prods.length?`\nSus ${prods.length} productos se desactivarán.`:'')))return;
   for(let i=0;i<prods.length;i+=200){
     const{error}=await sb.from('productos').update({activo:false}).in('id',prods.slice(i,i+200).map(p=>p.id));
     if(error)return toast('Error: '+error.message,true);
@@ -1545,8 +1605,8 @@ async function quitarFmt(prodId,idx){
   if(error)return toast('Error: '+error.message,true);
   p.formatos=fmts;renderAdmin();
 }
-function reemplazarCatalogo(){
-  if(!confirm('Esto desactivará todo el catálogo actual de '+R.nombre+'. ¿Continuar?'))return;
+async function reemplazarCatalogo(){
+  if(!await confirmar('Esto desactivará todo el catálogo actual de '+R.nombre+'. ¿Continuar?'))return;
   UI.modoReemplazo=true;$('excel-input').click();
 }
 async function importarExcel(ev){
