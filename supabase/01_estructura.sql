@@ -434,6 +434,6 @@ notify pgrst, 'reload schema';
 -- Cambia el email por el de TU cuenta (regístrate antes en la app como
 -- usuario maestro) y ejecuta el script. Se puede repetir sin problema.
 insert into public.superadmins (user_id)
-select id from auth.users where lower(email) = lower('TU-EMAIL@ejemplo.com')
+select id from auth.users where lower(email) = lower('brandoncasanovad@gmail.com')
 on conflict do nothing;
 
