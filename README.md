@@ -31,6 +31,10 @@ Todas las versiones usan la misma base de datos de Supabase y se ven en tiempo r
 - **Catálogo:** sin límite práctico de productos (se cargan por tandas de 1.000).
 - **Avisos:** notificación y pitido en el almacén al entrar un pedido; se activan por dispositivo en ⚙️.
 
+## Usuarios
+
+Desde el panel 🛡️ → **Usuarios** el administrador crea usuarios con nombre y contraseña (sin email): la **cuenta de un restaurante** (la usa su personal) o un **maestro** (ve varios restaurantes, como el almacén). Se entra escribiendo el usuario, por ejemplo `almacen.aeropuerto`. Sin email no hay recuperación automática: el administrador cambia la contraseña desde el panel.
+
 ## Usuarios maestros y administrador
 
 - **Administrador de la plataforma:** ve todos los restaurantes en la pestaña 🛡️, entra en cualquiera, los desactiva o reactiva y decide qué maestro ve cada restaurante.

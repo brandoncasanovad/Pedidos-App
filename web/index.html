@@ -205,6 +205,14 @@ table.alb td{padding:8px;border-bottom:1px solid var(--fondo)}
 .fuerza{height:5px;border-radius:3px;background:var(--fondo);margin-top:8px;overflow:hidden}
 .fuerza div{height:100%;width:0;border-radius:3px;transition:width .2s,background .2s}
 .fuerza-txt{font-size:12px;color:var(--gris);display:block;margin-top:4px;min-height:15px}
+.auth-caja #aviso-texto{white-space:pre-line}
+.usr-form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.usr-form select{grid-column:1/-1}
+.input-clave{display:flex;gap:6px;align-items:center}.input-clave input{flex:1;min-width:0}
+.usr-rests{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:14px;align-items:center}
+.usr-rest{display:flex;align-items:center;gap:6px;cursor:pointer}
+.usr-row .nom small{font-size:12px}
+@media(max-width:560px){.usr-form{grid-template-columns:1fr}}
 .auth-aviso-ico{width:56px;height:56px;border-radius:16px;background:var(--azul-c);display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:16px}
 .auth-cargando{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--gris);padding:30px 0;font-weight:600}
 .loader.oscuro{border-color:var(--borde);border-top-color:var(--azul)}
@@ -419,7 +427,23 @@ body.sin-rest #s0 .quien{display:none}
     <div><h2 style="margin:0">🛡️ Administración</h2><p class="muted" id="admin-resumen"></p></div>
     <button class="btn-refresh" onclick="cargarAdmin()">🔄 Actualizar</button>
   </div>
-  <p class="muted" style="margin-bottom:12px"><b>Cuenta del restaurante:</b> crea el usuario en Supabase (Authentication → Users → Add user, marcando Auto Confirm) y escribe aquí su email. <b>Maestros:</b> deben registrarse en la app marcando "Soy usuario maestro" y luego les das acceso aquí.</p>
+  <h2>👥 Usuarios</h2>
+  <div class="card card-pad">
+    <div class="usr-form">
+      <input type="text" id="nu-usuario" autocapitalize="none" spellcheck="false" placeholder="Usuario (p. ej. almacen.aeropuerto)">
+      <div class="input-clave"><input type="text" id="nu-clave" autocomplete="new-password" placeholder="Contraseña (mín. 6)"><button class="btn-link" onclick="$('nu-clave').value=claveAleatoria()">Generar</button></div>
+      <select id="nu-tipo" onchange="pintarFormUsuario()">
+        <option value="maestro">Maestro: ve varios restaurantes</option>
+        <option value="restaurante">Cuenta de un restaurante (su personal)</option>
+      </select>
+    </div>
+    <div id="nu-rests" class="usr-rests"></div>
+    <button class="btn btn-azul" style="margin-top:10px" onclick="crearUsuario()">＋ Crear usuario</button>
+  </div>
+  <div class="card" id="usuarios-lista"></div>
+
+  <h2>🏪 Restaurantes</h2>
+  <p class="muted" style="margin-bottom:12px"><b>Cuenta del restaurante:</b> el usuario con el que entra su personal. <b>Maestros:</b> usuarios que ven varios restaurantes (como el almacén). Créalos arriba, en Usuarios.</p>
   <input type="search" class="buscar" placeholder="🔍 Buscar restaurante o email…" oninput="UI.buscaPlat=this.value;renderAdminPlataforma()">
   <div id="admin-lista"></div>
 </div>
@@ -467,9 +491,9 @@ body.sin-rest #s0 .quien{display:none}
 
       <form class="vista-auth" id="v-entrar" style="display:none" onsubmit="event.preventDefault();entrar()">
         <h2>Bienvenido de nuevo</h2>
-        <p class="auth-txt">Entra con la cuenta de tu restaurante.</p>
-        <label class="campo"><span>Email</span>
-          <div class="input"><i>✉️</i><input type="email" id="l-email" autocomplete="username" placeholder="restaurante@ejemplo.com" required></div></label>
+        <p class="auth-txt">Entra con el usuario de tu restaurante.</p>
+        <label class="campo"><span>Usuario o email</span>
+          <div class="input"><i>👤</i><input type="text" id="l-email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="p. ej. almacen.aeropuerto" required></div></label>
         <label class="campo"><span>Contraseña <button type="button" class="link-mini" onclick="vistaAuth('olvide')">¿La has olvidado?</button></span>
           <div class="input"><i>🔑</i><input type="password" id="l-pass" autocomplete="current-password" placeholder="Tu contraseña" required><button type="button" class="ojo" onclick="verPass('l-pass',this)" aria-label="Mostrar contraseña">👁</button></div></label>
         <button class="btn btn-azul auth-btn" id="b-entrar" type="submit">Entrar</button>
@@ -685,12 +709,16 @@ async function conBoton(id,texto,fn){
   const b=$(id),orig=b?b.innerHTML:'';if(b){b.disabled=true;b.innerHTML='<span class="loader"></span> '+texto}
   try{await fn()}finally{if(b){b.disabled=false;b.innerHTML=orig}}
 }
+// "almacen.aeropuerto" → almacen.aeropuerto@usuarios.pedidos.local (usuarios creados desde el panel)
+const DOMINIO_USUARIOS='usuarios.pedidos.local';
+function emailDe(u){u=String(u||'').trim();return u.includes('@')?u.toLowerCase():u.toLowerCase().replace(/\s+/g,'.')+'@'+DOMINIO_USUARIOS}
+function nombreCuenta(user){return user?.user_metadata?.usuario||String(user?.email||'').replace('@'+DOMINIO_USUARIOS,'')}
 async function entrar(){
-  const email=$('l-email').value.trim(),password=$('l-pass').value;
+  const email=emailDe($('l-email').value),password=$('l-pass').value;
   if(!email||!password)return toast('Escribe email y contraseña',true);
   await conBoton('b-entrar','Entrando…',async()=>{
     const{error}=await sb.auth.signInWithPassword({email,password});
-    if(error)return toast(errorAuth(error),true);
+    if(error)return toast(/invalid login/i.test(error.message)?'Usuario o contraseña incorrectos':errorAuth(error),true);
     $('l-pass').value='';
   });
 }
@@ -713,6 +741,7 @@ async function registrar(){
 }
 async function olvide(){
   const email=$('o-email').value.trim();if(!email)return toast('Escribe el email',true);
+  if(!email.includes('@'))return aviso('🔑 Pide una contraseña nueva','Los usuarios sin email no pueden recuperar la contraseña solos. Pide al administrador que te ponga una nueva desde su panel.');
   const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:urlRetorno()});
   if(error)return toast(errorAuth(error),true);
   aviso('📧 Revisa tu correo','Si existe una cuenta con '+email+', te llegará un enlace para crear una contraseña nueva. Ábrelo en este dispositivo o en la versión web.');
@@ -730,7 +759,7 @@ async function nuevaPass(){
 async function abrirMiRestaurante(user){
   try{
     if(user)UI.user=user;
-    UI.cuenta=UI.user?.email||'';
+    UI.cuenta=nombreCuenta(UI.user);
     const[rol,lista]=await Promise.all([sb.rpc('mi_rol'),sb.from('restaurantes').select('*').order('nombre')]);
     if(rol.error)throw rol.error;if(lista.error)throw lista.error;
     UI.rol=rol.data||{};UI.restaurantes=lista.data||[];UI.sesionLista=true;
@@ -1273,7 +1302,7 @@ async function cargarAdmin(){
   $('admin-lista').innerHTML='<div class="empty"><span class="loader oscuro"></span></div>';
   const{data,error}=await sb.rpc('admin_restaurantes');
   if(error){$('admin-lista').innerHTML='';return toast(error.message,true)}
-  UI.adminData=data||[];renderAdminPlataforma();
+  UI.adminData=data||[];renderAdminPlataforma();pintarFormUsuario();cargarUsuarios();
 }
 function renderAdminPlataforma(){
   const q=norm(UI.buscaPlat||'');
@@ -1291,16 +1320,56 @@ function renderAdminPlataforma(){
       </div>
       <div class="adm-stats"><span><b>${r.productos}</b> productos</span><span><b>${r.pendientes}</b> pedidos pendientes</span><span><b>${r.albaranes}</b> albaranes</span></div>
       <div class="adm-maestros"><span class="muted">Cuenta del restaurante (la que usa su personal):</span> ${r.email_dueno?`<b>${esc(r.email_dueno)}</b>`:'<span class="badge b-am">Sin cuenta</span>'}
-        <div class="fmt-add-row"><input type="email" id="ad_${r.id}" placeholder="${r.email_dueno?'cambiar por otro email':'email de la cuenta'}" onkeydown="if(event.key==='Enter')asignarDueno('${r.id}')"><button class="btn btn-borde btn-sm" onclick="asignarDueno('${r.id}')">Asignar cuenta</button></div>
+        <div class="fmt-add-row"><input type="text" autocapitalize="none" id="ad_${r.id}" placeholder="${r.email_dueno?'cambiar por otro usuario':'usuario de la cuenta'}" onkeydown="if(event.key==='Enter')asignarDueno('${r.id}')"><button class="btn btn-borde btn-sm" onclick="asignarDueno('${r.id}')">Asignar cuenta</button></div>
       </div>
       <div class="adm-maestros"><span class="muted">Maestros:</span> ${chips||'<span class="muted">ninguno</span>'}
-        <div class="fmt-add-row"><input type="email" id="am_${r.id}" placeholder="email del maestro" onkeydown="if(event.key==='Enter')asignarMaestro('${r.id}')"><button class="btn btn-azul btn-sm" onclick="asignarMaestro('${r.id}')">+ Dar acceso</button></div>
+        <div class="fmt-add-row"><input type="text" autocapitalize="none" id="am_${r.id}" placeholder="usuario del maestro" onkeydown="if(event.key==='Enter')asignarMaestro('${r.id}')"><button class="btn btn-azul btn-sm" onclick="asignarMaestro('${r.id}')">+ Dar acceso</button></div>
       </div>
       <div class="acciones">
         <button class="btn btn-azul btn-sm" onclick="entrarComoAdmin('${r.id}')">Entrar</button>
         <button class="btn ${r.activo?'btn-rojo-b':'btn-borde'} btn-sm" onclick="activarRest('${r.id}',${!r.activo})">${r.activo?'Desactivar':'Reactivar'}</button>
       </div></div>`;
   }).join('')||'<div class="empty"><span class="ico">🏪</span>No hay restaurantes</div>';
+}
+function claveAleatoria(){const c='abcdefghjkmnpqrstuvwxyz23456789';let s='';const a=crypto.getRandomValues(new Uint32Array(10));for(const n of a)s+=c[n%c.length];return s.slice(0,5)+'-'+s.slice(5)}
+function pintarFormUsuario(){
+  const tipo=$('nu-tipo').value,L=UI.adminData||[];
+  $('nu-rests').innerHTML=`<span class="muted">${tipo==='maestro'?'Restaurantes que verá:':'Restaurante:'}</span>`+L.map(r=>`<label class="usr-rest"><input type="${tipo==='maestro'?'checkbox':'radio'}" name="nu-r" value="${r.id}" ${r.email_dueno&&tipo==='restaurante'?'disabled':''}> ${esc(r.nombre)}${r.email_dueno&&tipo==='restaurante'?' <small class="muted">(ya tiene cuenta)</small>':''}</label>`).join('');
+}
+async function cargarUsuarios(){
+  const{data,error}=await sb.rpc('admin_usuarios');
+  if(error)return toast(error.message,true);
+  const et={administrador:'b-am',restaurante:'b-v',maestro:'b-az','sin acceso':'b-r'};
+  $('usuarios-lista').innerHTML=(data||[]).map(u=>`<div class="lrow usr-row">
+      <span class="nom"><b>${esc(u.usuario)}</b> <span class="badge ${et[u.tipo]||''}">${esc(u.tipo)}</span><br><small class="muted">${u.restaurantes.length?esc(u.restaurantes.join(', ')):'—'}${u.ultimo_acceso?' · último acceso '+new Date(u.ultimo_acceso).toLocaleDateString('es-ES'):''}</small></span>
+      ${u.tipo==='administrador'?'':`<button class="btn-link" data-u="${esc(u.usuario)}" onclick="cambiarClave(this.dataset.u)">Contraseña</button>
+      <button class="del" title="Borrar usuario" data-u="${esc(u.usuario)}" onclick="borrarUsuario(this.dataset.u)">🗑️</button>`}
+    </div>`).join('')||'<div class="lrow muted">Sin usuarios</div>';
+}
+async function crearUsuario(){
+  const usuario=$('nu-usuario').value.trim(),clave=$('nu-clave').value,tipo=$('nu-tipo').value;
+  const rests=[...document.querySelectorAll('#nu-rests input:checked')].map(i=>i.value);
+  if(!usuario||!clave)return toast('Escribe usuario y contraseña',true);
+  if(usuario.includes('@'))return toast('El usuario no lleva @ (es un nombre, no un email)',true);
+  if(!rests.length)return toast(tipo==='maestro'?'Elige al menos un restaurante':'Elige el restaurante',true);
+  const{error}=await sb.rpc('admin_crear_usuario',{p_usuario:usuario,p_clave:clave,p_tipo:tipo,p_restaurantes:rests});
+  if(error)return toast(error.message,true);
+  aviso('✅ Usuario creado',`Usuario: ${usuario}\nContraseña: ${clave}\n\nApúntala y dásela a quien vaya a usarlo: no se vuelve a mostrar.`);
+  $('overlay-rest').classList.add('show');$('aviso-btn').textContent='Volver al panel';$('aviso-btn').onclick=()=>{$('overlay-rest').classList.remove('show');$('aviso-btn').textContent='Ir a iniciar sesión';$('aviso-btn').onclick=()=>vistaAuth('entrar')};
+  $('nu-usuario').value='';$('nu-clave').value='';cargarAdmin();
+}
+async function cambiarClave(usuario){
+  const clave=prompt('Nueva contraseña para '+usuario+' (mínimo 6 caracteres):',claveAleatoria());
+  if(!clave)return;
+  const{error}=await sb.rpc('admin_cambiar_clave',{p_usuario:usuario,p_clave:clave});
+  if(error)return toast(error.message,true);
+  toast('✅ Contraseña de '+usuario+' cambiada');
+}
+async function borrarUsuario(usuario){
+  if(!confirm('¿Borrar el usuario '+usuario+'? Dejará de poder entrar. Los restaurantes y sus datos no se borran.'))return;
+  const{error}=await sb.rpc('admin_borrar_usuario',{p_usuario:usuario});
+  if(error)return toast(error.message,true);
+  toast('Usuario borrado');cargarAdmin();
 }
 async function entrarComoAdmin(id){
   let r=(UI.restaurantes||[]).find(x=>x.id===id);
@@ -1315,7 +1384,7 @@ async function activarRest(id,activo){
   toast(activo?'✅ Reactivado':'Desactivado');cargarAdmin();
 }
 async function asignarDueno(id){
-  const inp=$('ad_'+id),email=inp.value.trim();if(!email)return toast('Escribe el email',true);
+  const inp=$('ad_'+id),email=inp.value.trim();if(!email)return toast('Escribe el usuario',true);
   const r=UI.adminData.find(x=>x.id===id);
   if(r.email_dueno&&!confirm('¿Cambiar la cuenta de "'+r.nombre+'" de '+r.email_dueno+' a '+email+'? La cuenta anterior dejará de poder entrar.'))return;
   const{error}=await sb.rpc('admin_asignar_dueno',{p_email:email,p_restaurante:id});

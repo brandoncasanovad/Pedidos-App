@@ -477,6 +477,187 @@ begin
   update restaurantes set owner_id = uid where id = p_restaurante;
 end $$;
 
+-- ---------- Usuarios con nombre de usuario (sin email real) ----------
+-- El usuario "almacen.aeropuerto" se guarda como almacen.aeropuerto@usuarios.pedidos.local
+create or replace function public.email_de_usuario(p text)
+returns text
+language sql immutable as $$
+  select case when position('@' in trim(coalesce(p, ''))) > 0 then lower(trim(p))
+              else lower(regexp_replace(trim(coalesce(p, '')), '\s+', '.', 'g')) || '@usuarios.pedidos.local' end;
+$$;
+
+-- Si se borra la cuenta de un restaurante, el restaurante y sus datos se conservan
+alter table public.restaurantes drop constraint if exists restaurantes_owner_id_fkey;
+alter table public.restaurantes add constraint restaurantes_owner_id_fkey
+  foreign key (owner_id) references auth.users(id) on delete set null;
+
+create or replace function public.admin_crear_usuario(p_usuario text, p_clave text, p_tipo text, p_restaurantes uuid[])
+returns uuid
+language plpgsql security definer set search_path = public, auth, extensions as $$
+declare
+  uid uuid := gen_random_uuid();
+  em  text := email_de_usuario(p_usuario);
+begin
+  if not es_superadmin() then raise exception 'Solo para el administrador'; end if;
+  if trim(coalesce(p_usuario, '')) = '' then raise exception 'Falta el nombre de usuario'; end if;
+  if length(coalesce(p_clave, '')) < 6 then raise exception 'La contraseña debe tener al menos 6 caracteres'; end if;
+  if p_tipo not in ('restaurante', 'maestro') then raise exception 'Tipo de usuario no válido'; end if;
+  if exists (select 1 from auth.users where lower(email) = em) then raise exception 'Ya existe el usuario %', trim(p_usuario); end if;
+  if p_tipo = 'restaurante' then
+    if coalesce(array_length(p_restaurantes, 1), 0) <> 1 then raise exception 'Elige un restaurante'; end if;
+    if exists (select 1 from restaurantes where id = p_restaurantes[1] and owner_id is not null) then
+      raise exception 'Ese restaurante ya tiene cuenta. Bórrala o cámbiala primero.';
+    end if;
+  elsif coalesce(array_length(p_restaurantes, 1), 0) = 0 then
+    raise exception 'Elige al menos un restaurante';
+  end if;
+
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                          raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                          confirmation_token, recovery_token, email_change_token_new, email_change)
+  values ('00000000-0000-0000-0000-000000000000', uid, 'authenticated', 'authenticated', em,
+          crypt(p_clave, gen_salt('bf')), now(),
+          '{"provider":"email","providers":["email"]}'::jsonb,
+          jsonb_build_object('usuario', trim(p_usuario), 'maestro', p_tipo = 'maestro'),
+          now(), now(), '', '', '', '');
+  insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+  values (gen_random_uuid(), uid, uid::text,
+          jsonb_build_object('sub', uid::text, 'email', em, 'email_verified', true, 'phone_verified', false),
+          'email', now(), now(), now());
+
+  if p_tipo = 'restaurante' then
+    update restaurantes set owner_id = uid where id = p_restaurantes[1];
+  else
+    insert into maestro_restaurantes (user_id, restaurante_id)
+    select uid, r from unnest(p_restaurantes) r on conflict do nothing;
+  end if;
+  return uid;
+end $$;
+
+create or replace function public.admin_cambiar_clave(p_usuario text, p_clave text)
+returns void
+language plpgsql security definer set search_path = public, auth, extensions as $$
+begin
+  if not es_superadmin() then raise exception 'Solo para el administrador'; end if;
+  if length(coalesce(p_clave, '')) < 6 then raise exception 'La contraseña debe tener al menos 6 caracteres'; end if;
+  update auth.users set encrypted_password = crypt(p_clave, gen_salt('bf')), updated_at = now()
+   where lower(email) = email_de_usuario(p_usuario);
+  if not found then raise exception 'No existe el usuario %', p_usuario; end if;
+end $$;
+
+create or replace function public.admin_borrar_usuario(p_usuario text)
+returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare uid uuid;
+begin
+  if not es_superadmin() then raise exception 'Solo para el administrador'; end if;
+  select id into uid from auth.users where lower(email) = email_de_usuario(p_usuario);
+  if uid is null then raise exception 'No existe el usuario %', p_usuario; end if;
+  if uid = auth.uid() then raise exception 'No puedes borrar tu propia cuenta'; end if;
+  if exists (select 1 from superadmins where user_id = uid) then raise exception 'No se puede borrar a un administrador'; end if;
+  delete from auth.users where id = uid;   -- el restaurante se conserva (queda sin cuenta)
+end $$;
+
+create or replace function public.admin_usuarios()
+returns table (usuario text, email text, tipo text, restaurantes text[], creado timestamptz, ultimo_acceso timestamptz)
+language plpgsql security definer set search_path = public, auth stable as $$
+begin
+  if not es_superadmin() then raise exception 'Solo para el administrador'; end if;
+  return query
+  select coalesce(u.raw_user_meta_data->>'usuario', u.email::text),
+         u.email::text,
+         case when exists (select 1 from superadmins s where s.user_id = u.id) then 'administrador'
+              when exists (select 1 from restaurantes r where r.owner_id = u.id) then 'restaurante'
+              when exists (select 1 from maestro_restaurantes m where m.user_id = u.id)
+                or coalesce((u.raw_user_meta_data->>'maestro')::boolean, false) then 'maestro'
+              else 'sin acceso' end,
+         coalesce(array(select r.nombre from restaurantes r where r.owner_id = u.id
+                        union
+                        select r.nombre from maestro_restaurantes m join restaurantes r on r.id = m.restaurante_id where m.user_id = u.id
+                        order by 1), '{}'),
+         u.created_at, u.last_sign_in_at
+    from auth.users u
+   order by 3, 1;
+end $$;
+
+-- Asignar cuentas y maestros acepta usuario o email
+create or replace function public.admin_asignar_dueno(p_email text, p_restaurante uuid)
+returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare uid uuid;
+begin
+  if not es_superadmin() then raise exception 'Solo para el administrador'; end if;
+  if coalesce(trim(p_email), '') = '' then
+    update restaurantes set owner_id = null where id = p_restaurante;
+    return;
+  end if;
+  select id into uid from auth.users where lower(email) = email_de_usuario(p_email);
+  if uid is null then raise exception 'No existe el usuario %. Créalo en la sección Usuarios.', trim(p_email); end if;
+  if exists (select 1 from restaurantes where owner_id = uid and id <> p_restaurante) then
+    raise exception 'Ese usuario ya es la cuenta de otro restaurante.';
+  end if;
+  update restaurantes set owner_id = uid where id = p_restaurante;
+end $$;
+
+create or replace function public.admin_asignar_maestro(p_email text, p_restaurante uuid)
+returns void
+language plpgsql security definer set search_path = public, auth as $$
+declare uid uuid;
+begin
+  if not es_superadmin() then raise exception 'Solo para el administrador'; end if;
+  select id into uid from auth.users where lower(email) = email_de_usuario(p_email);
+  if uid is null then raise exception 'No existe el usuario %. Créalo en la sección Usuarios.', trim(p_email); end if;
+  insert into maestro_restaurantes (user_id, restaurante_id) values (uid, p_restaurante) on conflict do nothing;
+end $$;
+
+create or replace function public.admin_quitar_maestro(p_email text, p_restaurante uuid)
+returns void
+language plpgsql security definer set search_path = public, auth as $$
+begin
+  if not es_superadmin() then raise exception 'Solo para el administrador'; end if;
+  delete from maestro_restaurantes m using auth.users u
+   where u.id = m.user_id and lower(u.email) = email_de_usuario(p_email) and m.restaurante_id = p_restaurante;
+end $$;
+
+-- admin_restaurantes muestra el nombre de usuario en lugar del email interno
+create or replace function public.admin_restaurantes()
+returns table (id uuid, nombre text, color text, logo_url text, activo boolean, creado timestamptz,
+               email_dueno text, productos bigint, pendientes bigint, albaranes bigint, maestros text[])
+language plpgsql security definer set search_path = public, auth stable as $$
+begin
+  if not es_superadmin() then raise exception 'Solo para el administrador'; end if;
+  return query
+  select r.id, r.nombre, r.color, r.logo_url, r.activo, r.creado,
+         coalesce(u.raw_user_meta_data->>'usuario', u.email::text),
+         (select count(*) from productos p where p.restaurante_id = r.id and p.activo),
+         (select count(*) from pedidos p where p.restaurante_id = r.id and p.estado = 'pendiente'),
+         (select count(*) from albaranes a where a.restaurante_id = r.id),
+         coalesce((select array_agg(coalesce(mu.raw_user_meta_data->>'usuario', mu.email::text) order by coalesce(mu.raw_user_meta_data->>'usuario', mu.email::text))
+                     from maestro_restaurantes m join auth.users mu on mu.id = m.user_id
+                    where m.restaurante_id = r.id), '{}')
+    from restaurantes r left join auth.users u on u.id = r.owner_id
+   order by r.nombre;
+end $$;
+
+revoke execute on function public.email_de_usuario(text) from public, anon;
+do $$
+declare f text;
+begin
+  foreach f in array array[
+    'public.admin_crear_usuario(text, text, text, uuid[])',
+    'public.admin_cambiar_clave(text, text)',
+    'public.admin_borrar_usuario(text)',
+    'public.admin_usuarios()',
+    'public.admin_asignar_dueno(text, uuid)',
+    'public.admin_asignar_maestro(text, uuid)',
+    'public.admin_quitar_maestro(text, uuid)',
+    'public.admin_restaurantes()'] loop
+    execute format('revoke execute on function %s from public, anon', f);
+    execute format('grant execute on function %s to authenticated', f);
+  end loop;
+end $$;
+
+
 -- ---------- Funciones: solo para cuentas con sesión ------------------
 do $$
 declare f text;
