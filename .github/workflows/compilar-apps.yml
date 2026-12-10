@@ -76,12 +76,26 @@ jobs:
         with:
           workspaces: './src-tauri -> target'
       - run: npm ci
+      # Guarda las descargas de Gradle entre compilaciones (menos dependencia de Maven)
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('src-tauri/tauri.conf.json', 'package-lock.json') }}
+          restore-keys: gradle-${{ runner.os }}-
       - name: Compilar APK
         run: |
           export NDK_HOME="$ANDROID_HOME/ndk/27.0.12077973"
           npx tauri android init --ci
           npx tauri icon app-icon.png
-          npx tauri android build --apk
+          # Reintenta si un servidor de descargas falla temporalmente
+          for intento in 1 2 3; do
+            npx tauri android build --apk && exit 0
+            echo "::warning::Intento $intento fallido; reintentando en 60 s"
+            sleep 60
+          done
+          exit 1
       - name: Firmar APK
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
