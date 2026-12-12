@@ -1363,7 +1363,10 @@ function suscribir(){
     })
     .on('postgres_changes',ff('albaranes'),()=>recargarEnBreve('albaranes'))
     .on('postgres_changes',ff('caducidades'),()=>recargarEnBreve('caducidades'))
-    .on('postgres_changes',ff('faltantes'),()=>recargarEnBreve('faltantes'))
+    .on('postgres_changes',ff('faltantes'),p=>{
+      if(p.eventType==='INSERT'&&p.new&&!p.new.resuelto_at&&p.new.creado_por!==UI.cuenta)toast(I('box-off')+' Lista 86: falta «'+esc(p.new.nombre)+'»'+(verTodos()?' · '+esc(restDe(p.new.restaurante_id).nombre):''),true);
+      recargarEnBreve('faltantes');
+    })
     .on('postgres_changes',ff('productos'),()=>recargarEnBreve('productos'))
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'restaurantes',filter:'id=eq.'+R.id},p=>{if(p.new){R=p.new;pintarMarca()}})
     .subscribe(st=>{$('live').classList.toggle('on',st==='SUBSCRIBED')});

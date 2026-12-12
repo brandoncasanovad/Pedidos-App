@@ -1,6 +1,6 @@
 # Guía de traspaso · Pedidos PDV
 
-Documento para continuar el proyecto en un chat nuevo. Última actualización: 12/12/2026.
+Documento para continuar el proyecto en un chat nuevo. Última actualización: 12/12/2026 (tarde).
 
 ## 1. Qué es
 
@@ -31,7 +31,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Parte | Detalle |
 |---|---|
 | Frontend | Un solo archivo `web/index.html` (HTML + CSS + JS, sin framework). Librerías en `web/vendor/`: supabase.js, xlsx (SheetJS) y zxing-browser (escáner, se carga solo cuando se necesita). |
-| PWA | `web/manifest.webmanifest` y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación**: ahora es `pedidos-v17`. |
+| PWA | `web/manifest.webmanifest` y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación**: ahora es `pedidos-v22`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac, Android), versión 1.0.10. Cargan la misma carpeta `web/`. |
 | Backend | Supabase: Postgres + Auth + RLS + Realtime + Storage (bucket `productos` para fotos) + Edge Function `enviar-push` + Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**`. |
@@ -43,6 +43,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
   - `v2_circuito.sql`: seguimiento, recepción, notas, plantillas, caducidades.
   - `v3_push.sql`: notificaciones push.
   - `v4_operativa.sql`: stock, fotos, informes.
+  - `v5_faltantes.sql`: lista 86 (faltantes), automático con albaranes y sus notificaciones. **No está aún dentro de `01_estructura.sql`**: para montar desde cero, ejecutar 01 y después v5.
 - Todo esto **ya está aplicado** en la base de datos real.
 
 ## 4. Modelo de datos y permisos
@@ -53,8 +54,9 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
   - `restaurantes`, `zonas`, `areas`, `productos`, `puntos_venta`.
   - `pedidos` (los artículos van en `items` jsonb, cada uno con un `color` red/amber/green que marca el almacén).
   - `albaranes`, `plantillas`, `caducidades`.
+  - `faltantes` (lista 86): una fila por cosa que falta en un restaurante, con `origen` restaurante/almacen/albaran, autor, nota y, al reponerse, `resuelto_at/_por/_como` (manual o albaran). Solo se escribe con las RPC `faltante_anadir`, `faltante_resolver` y `faltante_reabrir`.
   - `accesos` (usuario ↔ restaurante, tipo y permisos), `superadmins`, `push_suscripciones`.
-- Columnas de productos añadidas en v4: `foto_url`, `codigo_barras`, `ubicacion`, `sin_stock` (+ `_at` y `_por`).
+- Columnas de productos añadidas en v4: `foto_url`, `codigo_barras`, `ubicacion`, `sin_stock` (+ `_at` y `_por`). Desde v5, `sin_stock` significa «está en el 86» y lo mantiene un trigger a partir de `faltantes`; no se escribe a mano.
 - Inicio de sesión por **nombre de usuario**: internamente se convierte en `usuario@usuarios.pedidos.local`.
 
 **Tipos de usuario**
@@ -76,6 +78,9 @@ La función clave es `permiso(restaurante, clave)`: todas las RLS y RPC se apoya
 | 4 | Administración | maestro |
 | 5 | Caducidades | permiso `caducidades` o almacén |
 | 6 | Resumen | permiso `informes`; el maestro empieza aquí |
+| 7 | 86 (faltantes) | cualquiera con pedidos, almacén, informes o catálogo |
+
+**Vista Almacén del maestro**: en «Cambiar de restaurante o almacén» hay una opción Almacén (`abrirAlmacen()`, flag `UI.enAlmacen`, `vistaAlmacen()`). Muestra lo mismo que la cuenta de almacén. Dentro de un restaurante el maestro ya no ve la pestaña Almacén. Ojo: `UI.modoAlm` es otra cosa (Por pedido / Por ubicación).
 
 ## 5. Funcionalidades hechas
 
@@ -98,6 +103,12 @@ La función clave es `permiso(restaurante, clave)`: todas las RLS y RPC se apoya
   - Escáner por cámara o lector USB/Bluetooth.
   - Lista de productos sin stock y vista grande para tablet.
   - Aviso de pedidos inusuales.
+- **Lista 86 (faltantes)**, pestaña propia:
+  - Se apunta desde el restaurante o desde el almacén (producto del catálogo o texto libre, con nota). El almacén elige para qué restaurantes.
+  - Automático: al generar un albarán, rojo → entra en el 86 de ese restaurante; verde → sale si estaba; ámbar → nada.
+  - Sale con «Repuesto» o con un albarán en verde. Historial de 7 días con «Volver al 86».
+  - El «sin stock» del almacén (`almacen_producto`) y el contador del Resumen pasan por el 86.
+  - Notificación push (y aviso en pantalla) a todos los del restaurante, el almacén y los maestros, menos a quien lo apunta. Lo que entra a la vez va en una sola notificación.
 - **Albaranes**: impresión/PDF, con autoría de cada paso (quién pidió, preparó y recibió).
 - **Caducidades**: calendario mensual y lista. Acciones: usar primero, merma, devolver o revisar.
 - **Resumen** (responsable):
@@ -107,6 +118,7 @@ La función clave es `permiso(restaurante, clave)`: todas las RLS y RPC se apoya
 - **Notificaciones push** (solo web/PWA):
   - Al almacén, cuando llega un pedido nuevo.
   - A quien hizo el pedido, cuando se sirve.
+  - Cuando algo entra en la lista 86 (ver arriba).
   - Al responsable, cuando una recepción llega con incidencias.
   - Cómo funciona: triggers → `avisar_push()` con pg_net → Edge Function `enviar-push`. Las claves VAPID y el secreto están en Vault; la clave pública está en `config.js`.
 - Diseño: iconos SVG lineales (sprite `<symbol id="i-…">` y helper `I('nombre')`). No se usan emojis.

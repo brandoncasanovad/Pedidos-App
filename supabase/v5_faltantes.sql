@@ -96,25 +96,24 @@ end $$;
 create or replace function public.faltante_anadir(p_restaurantes uuid[], p_nombre text, p_nota text default null, p_origen text default 'restaurante')
 returns integer
 language plpgsql security definer set search_path = public as $$
-declare r uuid; n integer := 0; k integer; con_producto boolean;
+declare n integer; con_producto boolean; clave text := case when p_origen = 'almacen' then 'almacen' else 'ver' end;
 begin
   if p_origen not in ('restaurante', 'almacen') then raise exception 'Origen no válido'; end if;
   if coalesce(trim(p_nombre), '') = '' then raise exception 'Escribe qué falta'; end if;
-  -- ¿Existe en el catálogo de alguno? Entonces solo se apunta donde existe
+  if array_length(p_restaurantes, 1) = 1 and not permiso(p_restaurantes[1], clave) then
+    raise exception 'No tienes permiso en este restaurante';
+  end if;
+  -- ¿Existe en el catálogo de alguno? Entonces (si son varios) solo se apunta donde existe
   select exists (select 1 from productos where restaurante_id = any(p_restaurantes) and activo and lower(trim(nombre)) = lower(trim(p_nombre)))
     into con_producto;
-  foreach r in array p_restaurantes loop
-    if not permiso(r, case when p_origen = 'almacen' then 'almacen' else 'ver' end) then
-      if array_length(p_restaurantes, 1) = 1 then raise exception 'No tienes permiso en este restaurante'; end if;
-      continue;
-    end if;
-    continue when con_producto and array_length(p_restaurantes, 1) > 1
-      and not exists (select 1 from productos where restaurante_id = r and activo and lower(trim(nombre)) = lower(trim(p_nombre)));
-    insert into faltantes (restaurante_id, nombre, nota, origen)
-    values (r, trim(p_nombre), nullif(trim(coalesce(p_nota, '')), ''), p_origen)
-    on conflict (restaurante_id, lower(trim(nombre))) where resuelto_at is null do nothing;
-    get diagnostics k = row_count; n := n + k;
-  end loop;
+  insert into faltantes (restaurante_id, nombre, nota, origen)
+  select r, trim(p_nombre), nullif(trim(coalesce(p_nota, '')), ''), p_origen
+    from unnest(p_restaurantes) r
+   where permiso(r, clave)
+     and (not con_producto or array_length(p_restaurantes, 1) = 1
+          or exists (select 1 from productos where restaurante_id = r and activo and lower(trim(nombre)) = lower(trim(p_nombre))))
+  on conflict (restaurante_id, lower(trim(nombre))) where resuelto_at is null do nothing;
+  get diagnostics n = row_count;
   return n;
 end $$;
 
@@ -151,20 +150,20 @@ end $$;
 create or replace function public.faltantes_desde_albaran()
 returns trigger
 language plpgsql security definer set search_path = public as $$
-declare e jsonb; pid uuid; quien text := coalesce(new.preparado_por_nombre, nombre_usuario());
+declare quien text := coalesce(new.preparado_por_nombre, nombre_usuario());
 begin
-  for e in select * from jsonb_array_elements(coalesce(new.items::jsonb, '[]'::jsonb)) loop
-    pid := case when e->>'producto_id' ~ '^[0-9a-f-]{36}$' then (e->>'producto_id')::uuid end;
-    if e->>'color' = 'red' and coalesce(trim(e->>'nombre'), '') <> '' then
-      insert into faltantes (restaurante_id, producto_id, nombre, zona, origen, albaran_id, albaran_numero, creado_por)
-      values (new.restaurante_id, pid, e->>'nombre', nullif(e->>'zona', ''), 'albaran', new.id, new.numero, quien)
-      on conflict (restaurante_id, lower(trim(nombre))) where resuelto_at is null do nothing;
-    elsif e->>'color' = 'green' then
-      update faltantes set resuelto_at = now(), resuelto_por = quien, resuelto_como = 'albaran'
-       where restaurante_id = new.restaurante_id and resuelto_at is null
-         and (producto_id = pid or lower(trim(nombre)) = lower(trim(e->>'nombre')));
-    end if;
-  end loop;
+  insert into faltantes (restaurante_id, producto_id, nombre, zona, origen, albaran_id, albaran_numero, creado_por)
+  select distinct on (lower(trim(e->>'nombre')))
+         new.restaurante_id, case when e->>'producto_id' ~ '^[0-9a-f-]{36}$' then (e->>'producto_id')::uuid end,
+         e->>'nombre', nullif(e->>'zona', ''), 'albaran', new.id, new.numero, quien
+    from jsonb_array_elements(coalesce(new.items::jsonb, '[]'::jsonb)) e
+   where e->>'color' = 'red' and coalesce(trim(e->>'nombre'), '') <> ''
+  on conflict (restaurante_id, lower(trim(nombre))) where resuelto_at is null do nothing;
+  update faltantes f set resuelto_at = now(), resuelto_por = quien, resuelto_como = 'albaran'
+   where f.restaurante_id = new.restaurante_id and f.resuelto_at is null
+     and exists (select 1 from jsonb_array_elements(coalesce(new.items::jsonb, '[]'::jsonb)) e
+                  where e->>'color' = 'green'
+                    and (f.producto_id::text = e->>'producto_id' or lower(trim(f.nombre)) = lower(trim(e->>'nombre'))));
   return null;
 end $$;
 drop trigger if exists faltantes_albaran on public.albaranes;
@@ -211,6 +210,44 @@ select p.restaurante_id, p.id, p.nombre, p.zona, 'almacen', p.sin_stock_por
  where p.sin_stock and p.activo
    and not exists (select 1 from public.faltantes f where f.producto_id = p.id and f.resuelto_at is null)
 on conflict do nothing;
+
+-- ---------- Notificación cuando algo entra en el 86 ----------
+-- A todos los que tienen acceso a ese restaurante (personal, almacén y maestros),
+-- menos a quien lo apuntó. Lo que entra a la vez (un albarán con varios rojos,
+-- o el almacén apuntando en varios restaurantes) va en una sola notificación.
+create or replace function public.push_faltantes()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare m record; yo uuid := auth.uid();
+begin
+  for m in
+    with dest as (
+      select n.restaurante_id, n.nombre, n.origen, n.albaran_numero, u.user_id
+        from nuevos n
+        cross join lateral (
+          select a.user_id from accesos a where a.restaurante_id = n.restaurante_id
+          union select r.owner_id from restaurantes r where r.id = n.restaurante_id and r.owner_id is not null
+          union select s.user_id from superadmins s) u
+       where n.resuelto_at is null and u.user_id is distinct from yo),
+    por_usuario as (
+      select d.user_id,
+             case when count(distinct d.restaurante_id) = 1 then 'Lista 86 · ' || min(r.nombre) else 'Lista 86' end as titulo,
+             'Falta: ' || string_agg(distinct d.nombre, ', ')
+               || case when count(distinct d.restaurante_id) > 1 then ' (' || string_agg(distinct r.nombre, ', ') || ')' else '' end
+               || coalesce(' · no servido en ' || max(d.albaran_numero), '') as cuerpo
+        from dest d join restaurantes r on r.id = d.restaurante_id
+       group by d.user_id)
+    select titulo, cuerpo, array_agg(user_id) as usuarios from por_usuario group by titulo, cuerpo
+  loop
+    perform avisar_push(m.usuarios, m.titulo, m.cuerpo, 'f86-' || md5(m.titulo || m.cuerpo));
+  end loop;
+  return null;
+exception when others then
+  raise warning 'push_faltantes: %', sqlerrm;   -- un fallo de avisos nunca impide apuntar
+  return null;
+end $$;
+drop trigger if exists push_faltantes on public.faltantes;
+create trigger push_faltantes after insert on public.faltantes referencing new table as nuevos
+  for each statement execute function public.push_faltantes();
 
 -- Resumen: el contador «sin stock» pasa a contar las entradas activas del 86
 create or replace function public.resumen_panel(p_restaurantes uuid[])
