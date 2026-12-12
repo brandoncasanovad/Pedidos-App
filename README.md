@@ -81,3 +81,25 @@ npm run dev        # abre la app de escritorio
 - Funcionamiento: triggers en `pedidos` → `avisar_push()` (pg_net) → Edge Function `enviar-push` (`supabase/functions/enviar-push`).
   Las claves VAPID privadas y el secreto compartido están en Supabase Vault (`push_vapid_privada`, `push_secreto`); en `web/config.js` solo va la clave pública.
 - Las apps de escritorio/Android usan sus propios avisos mientras están abiertas.
+
+## Operativa diaria (v4)
+
+**Quien pide**
+- *Frecuentes*: primera sección con lo que más pide esa zona (últimos 60 días) y cuánto suele pedir.
+- *Repetir último*: carga el último pedido de la zona en el carrito.
+- *Sin stock*: lo que el almacén marca sin stock aparece avisado al pedir.
+- *Fotos* de producto (Ajustes → catálogo → icono de cámara, o columna `Foto` con un enlace en el Excel).
+- *Sin cobertura*: el pedido se guarda en el dispositivo y se envía solo al volver la red; el catálogo se guarda para poder pedir sin conexión.
+
+**Almacén**
+- *Por ubicación*: todo lo pendiente junto, agrupado por ubicación (pasillo/estantería); marcar un producto lo marca en todos los pedidos.
+- *Escanear*: cámara (o lector USB/Bluetooth) para marcar como completo; los códigos se asignan desde el propio escáner o en el catálogo (columna `Código` del Excel).
+- *Vista grande* (menú de cuenta) para tablets.
+- *Inusual*: aviso cuando una línea es mucho mayor de lo habitual para ese restaurante y zona.
+
+**Responsable** (maestro o permiso «Resumen e informes»)
+- Pestaña *Resumen*: avisos (incidencias en recepción, pedidos sin empezar > 2 h, servidos sin confirmar > 24 h, caducados, pedidos inusuales), indicadores por restaurante, sin stock.
+- *Consumo* por periodo con exportación a Excel.
+- Notificación push al responsable cuando una recepción llega con incidencias.
+
+SQL: `supabase/v4_operativa.sql` (ya incluido en `01_estructura.sql`).
