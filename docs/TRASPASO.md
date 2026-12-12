@@ -1,190 +1,439 @@
-# Guía de traspaso · Pedidos PDV
+# Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo. Última actualización: 12/12/2026 (noche).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 12/12/2026 (noche).
+
+**Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
+
+---
 
 ## 1. Qué es
 
-App de pedidos internos entre restaurantes y un almacén central:
+Plataforma de **gestión de producto** para restaurantes con un almacén central. Tiene tres funciones sobre un **catálogo maestro único**:
 
-- Los restaurantes (puntos de venta) hacen pedidos al almacén.
-- El almacén los prepara y genera albaranes.
-- El restaurante confirma la recepción.
+- **Pedidos:**
+  - Los restaurantes piden al almacén.
+  - El almacén prepara el pedido y genera el albarán.
+  - El restaurante confirma la recepción.
+  - La lista 86 avisa de lo que falta.
+- **Mermas:** se registran mermas y caducidades y se exportan al ERP.
+- **Inventarios:** recuento por ubicación y exportación a SAP.
 
-Desde la v6 es una **plataforma con tres módulos**: **Pedidos**, **Mermas** e **Inventarios**, con un **catálogo maestro único**. Al entrar, cada usuario elige la función (si solo tiene una, entra directo).
-
-Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Palma (PMI). Hay 3 restaurantes (**Beercode**, **Reserva Ibérica** y **Natoo**) y un almacén común (**AlmacenAero**).
-
-- Web / PWA (iPhone, iPad y cualquier navegador): **https://app.wareorders.com/** (dominio propio desde el 12/12/2026; la dirección antigua https://brandoncasanovad.github.io/Pedidos-App/ redirige sola).
-- Dominios: `wareorders.com` y `wareorders.es`, comprados en **DonDominio**. DNS: CNAME `app` → `brandoncasanovad.github.io` y TXT `_github-pages-challenge-brandoncasanovad` (verificación de GitHub; no borrarlo). Se quitó el comodín `*` de parking. En GitHub: dominio verificado en la cuenta y *Custom domain* + *Enforce HTTPS* en el repositorio. `web/config.js` → `WEB_URL` apunta al dominio.
-- Repositorio: https://github.com/brandoncasanovad/Pedidos-App (rama `main`)
-- Supabase: proyecto `ugdarmnwhfpwoawxdqca` (https://ugdarmnwhfpwoawxdqca.supabase.co)
-- Versión antigua, ya sustituida: https://brandoncasanovad.github.io/Pedidos/
+Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Palma (PMI).
+- Restaurantes: **Beercode**, **Reserva Ibérica** y **Natoo**.
+- Almacén común: **AlmacenAero**.
 
 ## 2. Reglas que hay que respetar
 
-1. **No compilar las apps** (workflow «Compilar apps» ni tags `v*`) hasta que Brandon dé el OK expreso. Publicar la web sí se puede.
-2. **Nunca** poner la clave `service_role` en la app. La clave `anon` es pública y está en `web/config.js`.
-3. No pedir ni escribir contraseñas de usuarios en el chat. Los usuarios los crea el maestro desde el panel de administración.
-4. Cualquier borrado permanente de datos necesita confirmación explícita de Brandon.
-5. No tocar las tareas programadas existentes si no lo pide.
-6. Responder en español. A Brandon le importa sobre todo el uso real del día a día.
+1. **No compilar las apps** (ni el workflow «Compilar apps» ni tags `v*`) hasta que Brandon dé el OK expreso.
+2. **Publicar la web y aplicar migraciones en la base real:**
+   - Se puede cuando Brandon lo ha pedido.
+   - Si no lo ha pedido, primero se le enseña qué cambia y se espera su «sí».
+   - El modo automático de Claude bloquea estas acciones si no hay confirmación clara.
+3. **Nunca** poner la clave `service_role` en la app. La clave `anon` es pública y está en `web/config.js`.
+4. No pedir ni escribir contraseñas en el chat. Los usuarios los crea el maestro desde Administración.
+5. Cualquier **borrado permanente** de datos necesita confirmación explícita de Brandon.
+6. No tocar las tareas programadas existentes si no lo pide.
+7. **Responder en español.** A Brandon le importa sobre todo el uso real del día a día. Suele estar con varias cosas a la vez: conviene avanzar solo lo que no necesita su atención y agrupar las preguntas.
+8. Datos de prueba siempre genéricos: no usar nombres ni correos reales en pruebas.
 
-## 3. Arquitectura
+## 3. Enlaces y servicios
+
+| Qué | Dónde |
+|---|---|
+| App web / PWA | **https://app.wareorders.com/** (la antigua `brandoncasanovad.github.io/Pedidos-App/` redirige sola) |
+| Repositorio | https://github.com/brandoncasanovad/Pedidos-App (rama `main`) |
+| Supabase | proyecto `ugdarmnwhfpwoawxdqca` (https://ugdarmnwhfpwoawxdqca.supabase.co) |
+| Dominios | `wareorders.com` y `wareorders.es`, comprados en **DonDominio** |
+| Muestras de diseño | Lienzo «Wareorders · Nuevo aspecto» en Claude: https://claude.ai/artifact/R7aEGoKdy1Mz7kVwsZezX7 |
+| Versión antigua (sustituida) | https://brandoncasanovad.github.io/Pedidos/ |
+
+**Configuración del dominio (no tocar sin motivo):**
+- **DNS en DonDominio** (`wareorders.com`):
+  - CNAME `app` → `brandoncasanovad.github.io`
+  - TXT `_github-pages-challenge-brandoncasanovad`: es la verificación de GitHub, no se borra.
+  - Se quitó el comodín `*` de parking.
+- **GitHub:**
+  - Dominio verificado en la cuenta.
+  - En el repositorio: *Custom domain* `app.wareorders.com` y *Enforce HTTPS*.
+- **Supabase** → Authentication → URL Configuration:
+  - Site URL `https://app.wareorders.com/`
+  - Redirect URL `https://app.wareorders.com/**`
+- **App:** `web/config.js` → `WEB_URL = https://app.wareorders.com/`.
+- **Logos:** los de los restaurantes en la base apuntan a `https://app.wareorders.com/logos/…`.
+
+## 4. Arquitectura
 
 | Parte | Detalle |
 |---|---|
-| Frontend | HTML y CSS en `web/index.html` (sin framework); el JS está en `web/js/`, cargado en este orden: `modulos.js` (pantalla de inicio, catálogo maestro, ubicaciones, Excel), `inventarios.js`, `mermas.js`, `nucleo.js` (estado, utilidades, diálogos, push, sesión, carga de datos, tiempo real, navegación), `pedidos.js` (pantalla de pedidos, frecuentes, sin conexión, Mis pedidos), `faltantes.js` (lista 86), `almacen.js` (almacén, preparación por ubicación, albaranes), `caducidades.js`, `ajustes.js` (Ajustes y Administración), `escaner.js` y `resumen.js`. Al final, un `<script>` corto de arranque en `index.html` llama a `iniciar()`. Todo son scripts clásicos que comparten funciones y variables globales: **no repetir nombres de función entre archivos** (el último que carga pisa al anterior). Librerías en `web/vendor/`: supabase.js, xlsx (SheetJS) y zxing-browser (escáner, se carga solo cuando se necesita). |
-| PWA | `web/manifest.webmanifest` y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación**: ahora es `pedidos-v33`. Si se añade un archivo JS, añadirlo también a la lista `BASE` de `sw.js`. |
-| Apps | Tauri 2 en `src-tauri/` (Windows, Mac, Android), versión 1.0.10. Cargan la misma carpeta `web/`. |
-| Backend | Supabase: Postgres + Auth + RLS + Realtime + Storage (bucket `productos` para fotos) + Edge Function `enviar-push` + Vault. |
-| Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**`. |
-| Compilar apps | Workflow `.github/workflows/compilar-apps.yml`. Se lanza a mano o con tags `v*`. **No lanzar sin OK.** |
+| Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
+| Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
+| Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v33`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.0.10**. Cargan la misma carpeta `web/`. En `tauri.conf.json` el `productName` sigue siendo «Pedidos» (ver pendientes). |
+| Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
+| Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
+| Compilar apps | Workflow `.github/workflows/compilar-apps.yml`, a mano o con tags `v*`. **No lanzar sin OK.** |
 
-**SQL**
-- `supabase/01_estructura.sql` es el script maestro. Es idempotente y crea todo desde cero. Ya incluye las secciones v2, v3 y v4.
-- Cada bloque también está en su propio archivo:
-  - `v2_circuito.sql`: seguimiento, recepción, notas, plantillas, caducidades.
-  - `v3_push.sql`: notificaciones push.
-  - `v4_operativa.sql`: stock, fotos, informes.
-  - `v6_modulos.sql`: permisos por módulo, catálogo maestro (`articulos`), inventarios, mermas, centro SAP. Aplicado en la base real.
-  - `v7_seguridad.sql`: importación segura del catálogo (`articulos_importar_v2` con vista previa, Baja, «solo vacíos» o sobrescribir, aviso de Excel antiguo), `articulos_historial` (trigger) y gestión de usuarios (`admin_registro`, `admin_bloquear_usuario`, `admin_usuarios` con `bloqueado`). Va después de v6.
-  - `v5_faltantes.sql`: lista 86 (faltantes), automático con albaranes y sus notificaciones. **v5, v6 y v7 no están dentro de `01_estructura.sql`**: para montar desde cero, ejecutar 01, después v5, v6 y v7.
-- Todo esto **ya está aplicado** en la base de datos real.
+**Orden de los archivos JS.** Son scripts clásicos que comparten funciones y variables globales: **no se pueden repetir nombres de función entre archivos**, porque el último que carga pisa al anterior.
 
-## 4. Modelo de datos y permisos
+| Archivo | Contenido |
+|---|---|
+| `modulos.js` | Entrada: «¿Quién eres?» y «¿Qué vas a hacer?». Catálogo maestro con importación segura e historial. Ubicaciones. Utilidades de Excel. |
+| `inventarios.js` | Inventarios. |
+| `mermas.js` | Mermas. |
+| `nucleo.js` | Estado, utilidades, diálogos, menú de cuenta (panel inferior), push, sesión, carga de datos, tiempo real y navegación. |
+| `pedidos.js` | Inicio de Pedidos, Nuevo pedido, frecuentes, pedidos sin conexión y Mis pedidos. |
+| `faltantes.js` | Lista 86. |
+| `almacen.js` | Almacén, preparación por ubicación y albaranes. |
+| `caducidades.js` | Caducidades. |
+| `ajustes.js` | Ajustes y Administración, incluidos usuarios con bloqueo e historial. |
+| `escaner.js` | Escáner. |
+| `resumen.js` | Resumen. |
 
-**Catálogo maestro (v6)**: `articulos` (nombre, `id_sap`, código, código de barras, unidad base, `formatos` con equivalencia `[{"nombre":"Caja","factor":12}]`, categoría). Un artículo por nombre (y por ID SAP). Cada `productos` (surtido de pedidos por restaurante) tiene `articulo_id`, que pone solo un trigger (`articulo_de()` busca por ID SAP o nombre y, si no existe, lo crea). Solo el maestro edita el maestro (`articulo_guardar`, `articulos_importar`, desde Administración). Si en un Excel llega un nombre que ya tiene otro ID SAP, se rechaza en vez de sobrescribir.
+Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
-**Inventarios (v6)**: `ubicaciones` (Barra, Almacén…; con `centro_sap` opcional) → `ubicacion_articulos` (artículo + área) → `inventarios` (un abierto por ubicación; estados abierto → revision → cerrado, o anulado; quién y cuándo de cada paso) → `inventario_lineas` (cantidad, formato, factor, sin stock). Todo se escribe con RPC: `inventario_abrir`, `inventario_contar`, `inventario_estado`, `inventario_exportado`, `ubicacion_importar`, `ubicacion_anadir`. Reabrir o anular un cerrado: solo con permiso `catalogo` o maestro.
+**SQL** (`supabase/`). **Todo está aplicado en la base real.** Para montar desde cero: **01 → v5 → v6 → v7**.
 
-**Mermas (v6)**: `mermas` (artículo, cantidad, formato, factor, motivo de lista cerrada, zona, nota, foto en bucket `mermas`, `caducidad_id`, anulada_*, exportada_*). RPC `merma_registrar`, `merma_anular` (una exportada solo la anula un responsable), `mermas_exportadas`.
+| Archivo | Contenido |
+|---|---|
+| `01_estructura.sql` | Script maestro, idempotente. Incluye v2 (seguimiento, recepción, notas, plantillas, caducidades), v3 (push) y v4 (stock, fotos, informes). |
+| `v5_faltantes.sql` | Lista 86, automática con los albaranes, con sus notificaciones. |
+| `v6_modulos.sql` | Permisos por módulo, catálogo maestro (`articulos`), inventarios, mermas y centro SAP. |
+| `v7_seguridad.sql` | Importación segura del catálogo (`articulos_importar_v2`), historial del catálogo (`articulos_historial`, por trigger) y gestión de usuarios (`admin_registro`, `admin_bloquear_usuario`; `admin_usuarios` devuelve `bloqueado`). |
 
-**Centro SAP**: `restaurantes.centro_sap` (Ajustes, RPC `restaurante_centro`); una ubicación puede tener el suyo.
+## 5. Modelo de datos y permisos
 
-- Jerarquía: **Restaurante → Zona** (Cocina o Sala) **→ Sección** (`areas`) **→ Productos**.
-- Cada dispositivo elige su zona y solo ve los productos de esa zona.
-- Tablas principales:
-  - `restaurantes`, `zonas`, `areas`, `productos`, `puntos_venta`.
-  - `pedidos` (los artículos van en `items` jsonb, cada uno con un `color` red/amber/green que marca el almacén).
-  - `albaranes`, `plantillas`, `caducidades`.
-  - `faltantes` (lista 86): una fila por cosa que falta en un restaurante, con `origen` restaurante/almacen/albaran, autor, nota y, al reponerse, `resuelto_at/_por/_como` (manual o albaran). Solo se escribe con las RPC `faltante_anadir`, `faltante_resolver`, `faltante_reabrir` y `faltante_estado` (columnas `estado`, `estado_at`, `estado_por`).
-  - `accesos` (usuario ↔ restaurante, tipo y permisos), `superadmins`, `push_suscripciones`.
-- Columnas de productos añadidas en v4: `foto_url`, `codigo_barras`, `ubicacion`, `sin_stock` (+ `_at` y `_por`). Desde v5, `sin_stock` significa «está en el 86» y lo mantiene un trigger a partir de `faltantes`; no se escribe a mano.
-- Inicio de sesión por **nombre de usuario**: internamente se convierte en `usuario@usuarios.pedidos.local`.
+**Jerarquía:** Restaurante → Zona (Cocina o Sala) → Sección (`areas`) → Productos. Cada dispositivo elige su zona y solo ve los productos de esa zona.
 
-**Tipos de usuario**
-- **Maestro** (tabla `superadmins`): ve todo, incluido Almacén, Resumen y Administración.
-- **Restaurante**: pertenece a un solo restaurante. Sus permisos se activan uno a uno:
-  - `pedidos`, `albaranes`, `catalogo`, `personalizar`, `caducidades`, `informes`, `mermas`, `inventarios`.
-  - Módulos que ve: Pedidos (pedidos, albaranes, informes o catálogo), Mermas (mermas o caducidades), Inventarios (inventarios). El dueño y el maestro, todos. La cuenta de almacén, solo Pedidos.
-- **Almacén**: puede tener varios restaurantes. Solo ve Almacén, Albaranes y Caducidades.
+**Tablas principales**
+- `restaurantes` (incluye `color`, `logo_url` y `centro_sap`), `zonas`, `areas`, `productos` y `puntos_venta`.
+- `pedidos`:
+  - Los artículos van en `items` (jsonb), cada uno con un `color` (red, amber o green) que marca el almacén.
+  - El pedido guarda `origen` (la zona) y `persona` (quién pide).
+- `albaranes`, `plantillas` y `caducidades`.
+- `faltantes` (lista 86):
+  - Una fila por cada cosa que falta en un restaurante.
+  - Guarda `origen` (restaurante, almacen o albaran), autor, nota y `estado`.
+  - Al reponerse se rellenan `resuelto_at`, `resuelto_por` y `resuelto_como`.
+  - Solo se escribe con las RPC `faltante_anadir`, `faltante_resolver`, `faltante_reabrir` y `faltante_estado`.
+- `productos.sin_stock` significa «está en el 86». Lo mantiene un trigger a partir de `faltantes`; no se escribe a mano.
+- `accesos` (usuario ↔ restaurante, con tipo y permisos), `superadmins` y `push_suscripciones`.
 
-La función clave es `permiso(restaurante, clave)`: todas las RLS y RPC se apoyan en ella.
+**Catálogo maestro (v6 y v7)**
+- `articulos`:
+  - Campos: nombre, `id_sap`, código, código de barras, unidad base, `formatos` con equivalencia (`[{"nombre":"Caja","factor":12}]`), categoría, `activo`, `actualizado` y `actualizado_por`.
+  - Un artículo por nombre y por ID SAP.
+- Cada fila de `productos` (el surtido de pedidos de cada restaurante) tiene un `articulo_id`. Lo pone un trigger: `articulo_de()` busca por ID SAP o por nombre y, si no existe, crea el artículo.
+- Solo el maestro edita el catálogo maestro, con `articulo_guardar` y `articulos_importar_v2`.
+- `articulos_historial`:
+  - Cada alta, cambio (con antes → después), baja o reactivación.
+  - Indica el origen (manual o Excel) y quién lo hizo.
+  - Se consulta con `articulos_historial_ver`.
 
-**Pestañas** (`pestanaVisible`):
+**Inventarios (v6)**
+- `ubicaciones` (con `centro_sap` opcional) → `ubicacion_articulos` (artículo y área) → `inventarios` → `inventario_lineas`.
+- Solo puede haber un inventario abierto por ubicación. Estados: abierto → revisión → cerrado, o anulado.
+- Se escribe con las RPC `inventario_abrir`, `inventario_contar`, `inventario_estado`, `inventario_exportado`, `ubicacion_importar` y `ubicacion_anadir`.
 
-| Nº | Pestaña | Quién la ve |
-|---|---|---|
-| 0 | Pedidos | permiso `pedidos` |
-| 1 | Almacén | cuentas de almacén y maestro |
-| 2 | Albaranes | permiso `albaranes` o almacén |
-| 3 | Ajustes | permiso `catalogo` o `personalizar` |
-| 4 | Administración | maestro |
-| 5 | Caducidades | permiso `caducidades` o almacén |
-| 6 | Resumen | permiso `informes`; el maestro empieza aquí |
-| 7 | 86 (faltantes) | cualquiera con pedidos, almacén, informes o catálogo |
-| 8 | Mermas (Registrar / Historial y exportar) | permiso `mermas` |
-| 9 | Inventario (Recuento / Histórico) | permiso `inventarios` |
+**Mermas (v6)**
+- `mermas`: artículo, cantidad, formato, factor, motivo, zona, nota, foto, `caducidad_id`, `anulada_*` y `exportada_*`.
+- RPC: `merma_registrar`, `merma_anular` y `mermas_exportadas`.
 
-Cada pestaña pertenece a un módulo (`enModulo()` en `js/modulos.js`): Pedidos = 6, 0, 7, 1, 2; Mermas = 8, 5 (Caducidades); Inventarios = 9. Ajustes (3) y Administración (4) son comunes; en Ajustes, Mermas e Inventarios solo muestran centro SAP y ubicaciones. `UI.modulo` guarda el módulo abierto; `pestanaVisible = pestanaPermitida && enModulo`.
+**Usuarios**
+- Se entra con **nombre de usuario**, que internamente se convierte en `usuario@usuarios.pedidos.local`.
+- `admin_registro` (v7) guarda el historial de administración: alta, cambio de permisos (antes → después), contraseña (sin guardarla nunca), bloqueo, desbloqueo y borrado.
+- El bloqueo usa `auth.users.banned_until`.
+- **Tipos de cuenta:**
+  - **Maestro** (tabla `superadmins`): lo ve todo.
+  - **Restaurante:** pertenece a un solo restaurante. Sus permisos se activan uno a uno: `pedidos`, `albaranes`, `catalogo`, `personalizar`, `caducidades`, `informes`, `mermas` e `inventarios`.
+  - **Almacén:** puede tener varios restaurantes. Solo ve Almacén, Albaranes y Caducidades.
+- La función clave es `permiso(restaurante, clave)`: todas las RLS y RPC se apoyan en ella.
 
-**Vista Almacén del maestro**: en «Cambiar de restaurante o almacén» hay una opción Almacén (`abrirAlmacen()`, flag `UI.enAlmacen`, `vistaAlmacen()`). Muestra lo mismo que la cuenta de almacén. Dentro de un restaurante el maestro ya no ve la pestaña Almacén. Ojo: `UI.modoAlm` es otra cosa (Por pedido / Por ubicación).
+**Datos guardados en cada dispositivo** (no en la base)
 
-## 5. Funcionalidades hechas
+| Clave | Contenido |
+|---|---|
+| `dev_<restaurante>` | Zona (`origen`), persona y avisos. |
+| `personas_<restaurante>` | Nombres usados en «¿Quién eres?» (máximo 12). |
+| `quien_<restaurante>` | En `sessionStorage`: indica que ya se respondió «¿Quién eres?» en esta apertura de la app. |
 
-- Estructura estándar personalizable por restaurante: nombre, logo, color, zonas, secciones y módulos.
-- Catálogo sin límite de 1000 productos (carga paginada).
-- Importación desde Excel. Columnas: Producto, Zona, Sección, Formatos, Unidad, Color, Código, Ubicación y Foto.
-- Pedidos separados por zona, de modo que Sala y Cocina ya no se mezclan.
-- **Pedidos**:
-  - Sección Frecuentes, botón Repetir último y pedidos habituales (plantillas).
-  - Notas por pedido y por artículo.
-  - Aviso de productos sin stock y fotos de producto.
-  - Modo sin conexión: cola local, se envía sola al volver la red y no se duplica.
-- **Mis pedidos**:
-  - Estados: Enviado → En preparación → Servido → Recibido (o Recibido con incidencias) / Cancelado.
-  - Corregir o cancelar mientras el almacén no haya empezado.
-  - Confirmar recepción indicando qué no llegó.
-- **Almacén**:
-  - Marcar por colores y generar albarán.
-  - Vista por ubicación, que junta los pedidos de todos los restaurantes.
-  - Escáner por cámara o lector USB/Bluetooth.
+**Pestañas:**
+
+| Nº | Pestaña | Quién la ve | Función |
+|---|---|---|---|
+| 0 | Pedidos (Inicio · Nuevo pedido · Mis pedidos) | permiso `pedidos` | Pedidos |
+| 1 | Almacén | cuentas de almacén y maestro | Pedidos |
+| 2 | Albaranes | permiso `albaranes` o almacén | Pedidos |
+| 3 | Ajustes | permiso `catalogo` o `personalizar` | común |
+| 4 | Administración | maestro | común |
+| 5 | Caducidades | permiso `caducidades` o almacén | Mermas |
+| 6 | Resumen | permiso `informes` (el maestro empieza aquí) | Pedidos |
+| 7 | 86 | quien tenga pedidos, almacén, informes o catálogo | Pedidos |
+| 8 | Mermas | permiso `mermas` | Mermas |
+| 9 | Inventario | permiso `inventarios` | Inventarios |
+
+- Qué pestañas se ven depende de `pestanaVisible = pestanaPermitida && enModulo`.
+- El módulo abierto se guarda en `UI.modulo`.
+- La vista Almacén del maestro se abre con `abrirAlmacen()` (bandera `UI.enAlmacen`, comprobación con `vistaAlmacen()`).
+
+## 6. Qué hace la app hoy
+
+**Entrada**
+- **Marca Wareorders:**
+  - Símbolo provisional: una «W» en un cuadrado redondeado.
+  - Texto «ware**orders**».
+  - Color de marca: tinta `#1C2733`.
+- **Inicio de sesión:**
+  - Franja oscura con rejilla y el texto «Gestión de producto · Pedidos, mermas e inventarios», sin nombres de restaurantes.
+  - Debajo: «¿No puedes entrar? Pide a tu responsable que te cambie la contraseña».
+- **«¿Quién eres?»:**
+  - Solo en cuentas de restaurante, que son los dispositivos compartidos.
+  - Se pregunta una vez cada vez que se abre la app.
+  - Muestra el logo del local y la zona del dispositivo, los nombres ya usados ahí y «Otra persona».
+  - Permite quitar un nombre de la lista y cambiar la zona.
+  - El nombre elegido va en los pedidos.
+- **«¿Qué vas a hacer?»:**
+  - Saluda («Hola, Laura») y muestra las funciones con su estado: pedidos en curso o productos en el 86, mermas sin exportar e inventarios abiertos.
+  - Arriba está «No soy Laura».
+  - Con una sola función, entra directo.
+- El maestro y el almacén no pasan por «¿Quién eres?».
+- **Menú de cuenta:**
+  - Panel que sube desde abajo, con tres secciones: «Dónde estás» (persona, restaurante, función y zona), «Este dispositivo» (interruptores de avisos, notificaciones y vista grande) y «Cuenta» (cambiar mi contraseña y panel de administración).
+  - «Cerrar sesión» va abajo, aparte.
+
+**Aspecto general**
+- Misma paleta de siempre: fondo gris claro, tarjetas blancas y verde, ámbar y rojo para los estados.
+- El color de cada restaurante es el principal (Beercode `#B5122A`, Natoo `#3A2338`, Reserva Ibérica `#1F1B16`), y su logo va arriba.
+- Controles de 44 px o más y campos con letra de 16 px, para que el iPhone no haga zoom.
+- **Según el tamaño de pantalla:**
+  - **Móvil:** pestañas fijas abajo, con icono y nombre.
+  - **Tablet:** pestañas en una segunda fila arriba.
+  - **Escritorio:** todo en una fila.
+- Iconos SVG lineales (sprite `<symbol id="i-…">` y helper `I('nombre')`). No se usan emojis.
+- Diálogos propios (`dialogo`, `confirmar`, `pedirTexto`), porque los nativos fallan en Tauri y Android.
+
+**Pedidos**
+- **Inicio:** saludo, buscador (lleva a Nuevo pedido ya filtrado), botón grande «Nuevo pedido», «Repetir último», «Habituales», estado del último pedido y aviso del 86.
+- **Nuevo pedido:**
+  - Organizado por secciones, con Frecuentes y notas por pedido y por artículo.
+  - Avisa si un producto está en el 86 y muestra fotos de producto.
+  - La fila con cantidad se resalta y «Enviar pedido» queda siempre a la vista.
+  - **Sin conexión:** los pedidos se guardan en el dispositivo y se envían solos al volver la red, sin duplicarse.
+- **Mis pedidos:**
+  - Estados: Enviado → En preparación → Servido → Recibido (o Recibido con incidencias), o Cancelado.
+  - Se puede corregir o cancelar mientras el almacén no haya empezado.
+  - La recepción se confirma indicando qué no llegó.
+- **Almacén:**
+  - Marca por colores y genera el albarán.
+  - Vista por ubicación que junta los pedidos de todos los restaurantes.
+  - Escáner por cámara o con lector USB o Bluetooth.
   - Lista de productos sin stock y vista grande para tablet.
   - Aviso de pedidos inusuales.
-- **Lista 86 (faltantes)**, pestaña propia:
-  - Se apunta desde el restaurante o desde el almacén (producto del catálogo o texto libre, con nota). El almacén elige para qué restaurantes.
-  - Automático: al generar un albarán, rojo → entra en el 86 de ese restaurante; verde → sale si estaba; ámbar → nada.
-  - Vista en tabla: Producto · Falta desde · Estado. El estado se cambia en la propia fila (RPC `faltante_estado`): Sin gestionar, Pendiente de pedir, Pedido realizado, En camino, Sin stock proveedor, Descatalogado. Filtros por estado arriba.
-  - Sale con «Repuesto» o con un albarán en verde. Historial de 7 días con «Volver al 86».
-  - El «sin stock» del almacén (`almacen_producto`) y el contador del Resumen pasan por el 86.
-  - Notificación push (y aviso en pantalla) a todos los del restaurante, el almacén y los maestros, menos a quien lo apunta. Lo que entra a la vez va en una sola notificación.
-- **Pantalla de inicio** con las tres funciones; botón de cuadrícula arriba y opción en el menú de la cuenta para cambiar.
-- **Inventarios**: ubicaciones y áreas; inventario completo o parcial (por áreas); recuento en directo entre dispositivos y sin conexión (cola en el dispositivo); formatos con equivalencia; «Sin stock»; búsqueda por nombre, ID SAP, código o escáner (lector que escribe + Enter); revisión con lo que falta por contar y cambios de más del 30 % frente al último cerrado; al cerrar descarga el **Excel SAP** (mismas columnas que la app antigua de Inventarios + Equivalencia y Cantidad en unidad base); histórico con ver, Excel, reabrir y anular.
-- **Mermas**: registro en tres toques (artículo con búsqueda o código de barras, cantidad, formato, motivo, zona, nota, foto opcional); sin conexión se guarda y se envía sola; historial por periodo, estado (pendientes de exportar, exportadas, anuladas) y motivo; **exportar a Excel** para el ERP y marcar como exportadas; anular con motivo. Desde Caducidades, al resolver una con acción «Merma» (o caducada) ofrece registrarla como merma.
-- **Importación segura del catálogo (v7):** al subir el Excel sale una vista previa (nuevos, cambian con antes → después, de baja, rechazados con motivo, sin cambios) y no se toca nada hasta pulsar «Aplicar». Por defecto solo rellena datos vacíos (unidad «ud» y formatos sin equivalencia cuentan como vacíos); el botón «Sobrescribir» recalcula cambiando también lo que ya tiene valor. Columna **Baja** («Sí» da de baja). El Excel descargado lleva una hoja **Info** con la fecha de descarga: si alguien cambió un artículo después, avisa antes de pisarlo. Busca primero por ID SAP (así se puede renombrar) y luego por nombre; nunca pisa un ID SAP distinto. **Historial de cambios** del catálogo (quién, cuándo, antes → después, manual o Excel).
-- **Usuarios (v7):** bloquear o desbloquear (quita el acceso sin borrar; la sesión abierta caduca en menos de una hora), último acceso o «Nunca ha entrado», **historial** de altas, permisos (antes → después), contraseñas (nunca se guardan), bloqueos y bajas. Al borrar se recomienda bloquear. En «Mi cuenta», **Cambiar mi contraseña** para cualquier usuario. Recuperar la contraseña por correo no está hecho: el correo de Supabase de serie solo envía al equipo del proyecto; haría falta un servicio de envío propio (SMTP).
-- **Catálogo maestro** en Administración: importar y descargar Excel (Producto, ID_SAP, Codigo, Codigo_barras, Unidad, Formatos «Caja=12, Botella=1», Categoria), buscar, editar y dar de baja.
-- **Albaranes**: impresión/PDF, con autoría de cada paso (quién pidió, preparó y recibió).
-- **Caducidades**: calendario mensual y lista. Acciones: usar primero, merma, devolver o revisar.
-- **Resumen** (responsable):
-  - Avisos: incidencias, pedidos sin empezar desde hace más de 2 h, servidos sin confirmar desde hace más de 24 h, caducados e inusuales.
-  - Indicadores por restaurante y lista de productos sin stock.
+- **Lista 86:**
+  - Se apunta desde el restaurante o desde el almacén.
+  - Es automática con los albaranes: rojo → entra en el 86; verde → sale.
+  - Cada faltante tiene estado: Sin gestionar, Pendiente de pedir, Pedido realizado, En camino, Sin stock proveedor o Descatalogado.
+  - Tiene historial de 7 días y notificaciones push agrupadas.
+- **Albaranes:** impresión o PDF, con quién pidió, quién preparó y quién recibió.
+- **Resumen:**
+  - Avisos de incidencias, pedidos atascados, caducados e inusuales.
+  - Indicadores por restaurante.
   - Consumo por periodo, exportable a Excel.
-- **Notificaciones push** (solo web/PWA):
-  - Al almacén, cuando llega un pedido nuevo.
-  - A quien hizo el pedido, cuando se sirve.
-  - Cuando algo entra en la lista 86 (ver arriba).
-  - Al responsable, cuando una recepción llega con incidencias.
-  - Cómo funciona: triggers → `avisar_push()` con pg_net → Edge Function `enviar-push`. Las claves VAPID y el secreto están en Vault; la clave pública está en `config.js`.
-- **Aspecto v7 (12/12/2026):** `web/css/aspecto.css` se carga después de los estilos de `index.html` y solo cambia el aspecto. Misma paleta de siempre (fondo claro, tarjetas blancas, verde/ámbar/rojo de estado) y el color de cada restaurante como principal, con su logo arriba. Tipografía Inter y Space Grotesk (títulos), incluidas en `web/vendor/fuentes/` (licencia OFL) para que funcionen sin conexión. Controles de 44 px o más y campos con letra de 16 px (el iPhone no hace zoom). Muestras de diseño de referencia: lienzo «Wareorders · Nuevo aspecto» en Claude.
-- **Móvil (hasta 560 px):** las pestañas van abajo, fijas, con icono y nombre; arriba solo el logo, el botón de función y la cuenta. Tablet (561–860 px): pestañas en una segunda fila arriba. Escritorio: una fila.
-- **Pedidos → Inicio** (sub-pestaña nueva, `subPedidos('inicio')`, `pintarInicio()` en `js/pedidos.js`): saludo, buscador (lleva a Nuevo pedido con la búsqueda), botón grande «Nuevo pedido», Repetir último, Habituales, estado del último pedido y aviso del 86. Al abrir Pedidos sale Inicio salvo que haya algo en el carrito (`subPedidoInicial()`). En Nuevo pedido, la fila con cantidad se resalta y «Enviar pedido» queda siempre a la vista.
-- Barra superior: en pantallas de hasta 860 px va en dos filas (nombre del restaurante, botón de función y cuenta arriba; pestañas debajo). En escritorio, una fila.
-- Diseño: iconos SVG lineales (sprite `<symbol id="i-…">` y helper `I('nombre')`). No se usan emojis.
-- Diálogos propios (`dialogo`, `confirmar`, `pedirTexto`), porque los nativos fallan en Tauri/Android.
 
-## 6. Datos reales actuales
+**Mermas y Caducidades**
+- **Mermas:**
+  - Registro en tres toques, con búsqueda o código de barras.
+  - Se guardan sin conexión.
+  - Historial y exportación a Excel para el ERP; se marcan como exportadas y se pueden anular con motivo.
+- **Caducidades:**
+  - Calendario y lista.
+  - Acciones: usar primero, merma, devolver o revisar.
+  - Al resolver una como merma, ofrece registrarla.
 
-- Restaurantes:
-  - Beercode: 313 productos, zonas SALA/COCINA.
+**Inventarios**
+- Ubicaciones y áreas, e inventario completo o parcial.
+- Recuento en directo entre dispositivos y sin conexión.
+- Formatos con equivalencia y búsqueda por nombre, ID SAP, código o escáner.
+- Revisión: muestra lo que falta por contar y los cambios de más del 30 %.
+- Al cerrar se descarga el **Excel SAP**.
+- Histórico con reabrir y anular.
+
+**Catálogo maestro (Administración)**
+- **Importación segura:**
+  - Al subir el Excel sale una **vista previa**: nuevos, cambian (antes → después), de baja, rechazados con su motivo y sin cambios.
+  - No se toca nada hasta pulsar «Aplicar».
+  - Por defecto **solo rellena lo vacío**. La unidad «ud» y los formatos sin equivalencia cuentan como vacíos. «Sobrescribir» recalcula cambiando también lo que ya tiene valor.
+  - Columna **Baja**: con «Sí» se da de baja el artículo.
+  - El Excel descargado lleva una hoja **Info** con la fecha de descarga. Si alguien cambió un artículo después, avisa antes de pisarlo.
+  - Busca primero por ID SAP (así se puede renombrar) y luego por nombre. Nunca pisa un ID SAP distinto.
+- **Historial de cambios** del catálogo.
+- Buscar, editar y dar de baja artículos.
+
+**Usuarios (Administración)**
+- Crear, editar permisos y cambiar la contraseña.
+- **Bloquear y desbloquear** sin borrar. La sesión que ya estaba abierta caduca en menos de una hora.
+- Último acceso de cada usuario, o «Nunca ha entrado».
+- **Historial** de administración.
+- Al borrar, la app recomienda bloquear en su lugar.
+- Cualquier usuario puede **cambiar su propia contraseña** desde el menú de cuenta.
+
+**Notificaciones push** (solo web/PWA)
+- Avisan de: pedido nuevo (al almacén), pedido servido (a quien lo pidió), entradas en el 86 y recepciones con incidencias (al responsable).
+- Funcionamiento: triggers → `avisar_push()` con pg_net → Edge Function `enviar-push`.
+- Las claves VAPID y el secreto están en Vault. La clave pública está en `config.js`.
+
+## 7. Datos reales (12/12/2026)
+
+- **Restaurantes:**
+  - Beercode: 313 productos, zonas SALA y COCINA. 64 productos están dos veces, una en cada zona (es normal), y 1 está repetido dentro de la misma zona: revisar.
   - Reserva Ibérica: 170 productos.
   - Natoo: 0 productos, con la estructura estándar.
-- Usuarios: `brandoncasanovad@gmail.com` (maestro) y `AlmacenAero` (almacén de los 3 restaurantes).
-- Todavía no hay pedidos reales.
+- **Catálogo maestro:** 333 artículos, **ninguno con ID SAP ni con equivalencia de formatos**.
+- **Actividad:** 2 pedidos de prueba. Todavía no hay mermas, inventarios ni ubicaciones.
+- **Usuarios:** `brandoncasanovad@gmail.com` (maestro) y `AlmacenAero` (almacén de los 3 restaurantes).
 
-## 7. Cómo se ha trabajado y probado
+## 8. Cómo se trabaja y se prueba
 
-- Cambios de base de datos: probados primero en un Postgres local con un auth simulado y aplicados después con el conector de Supabase (`apply_migration`).
-- Frontend:
-  - Comprobación de sintaxis con `node` (`new Function` sobre los `<script>`).
-  - Pruebas con Playwright + Chromium usando un Supabase simulado en memoria que interceptaba `vendor/supabase.js`.
-  - Desde la v6 las pruebas **están en el repositorio**: `tests/sql/ejecutar.sh` (incluye `prueba_v7.sql`), `tests/web/prueba_modulos.py`, `tests/web/prueba_pedidos.py` y `tests/web/prueba_seguridad.py` (ver `tests/README.md`). Los datos de prueba son genéricos (no usar nombres ni correos reales).
-- Publicación: subir la caché en `web/sw.js`, commit y push a `main`; el workflow publica la web en unos 20 s.
+- **Base de datos:**
+  - Cada cambio va en un archivo `supabase/vN_*.sql` idempotente, que se pueda ejecutar dos veces.
+  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01, v5, v6 y v7 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
+  - Después se aplica en la base real con el conector de Supabase (`apply_migration`), con el OK de Brandon.
+  - Al terminar se revisan los avisos de seguridad (`get_advisors`).
+- **Web.** Las pruebas cargan `web/index.html` en Chromium con Playwright y sustituyen `vendor/supabase.js` por `tests/web/mock_supabase.js` (un Supabase en memoria). Son estas:
 
-## 8. Ideas pendientes (no hechas)
+  | Prueba | Qué comprueba |
+  |---|---|
+  | `tests/web/prueba_modulos.py` | Inicio, Inventarios, Mermas, catálogo, permisos y «¿Quién eres?» |
+  | `tests/web/prueba_pedidos.py` | Todas las pestañas, Inicio de Pedidos y barra en móvil y escritorio |
+  | `tests/web/prueba_seguridad.py` | Importación con un Excel real (necesita `openpyxl`), historial, bloqueo y cambiar mi contraseña |
 
-- Rellenar el catálogo maestro: ID SAP y equivalencias de formatos (hoy los 333 artículos vienen de pedidos, con formatos sin equivalencia y sin ID SAP). Lo más rápido: «Descargar catálogo en Excel», completarlo y volver a importarlo.
-- Crear las ubicaciones de inventario de cada restaurante e importar su surtido.
-- Dar permisos de Mermas e Inventarios a los usuarios que los necesiten (Administración → Editar).
-- Informes de mermas e inventarios descartados por ahora: se usan en Power BI.
+- **Diseño:**
+  - Antes de tocar pantallas importantes, se hacen muestras en el lienzo de diseño para que Brandon elija.
+  - Las capturas en 390 px (móvil), 820 px (tablet) y 1280 px (escritorio) se sacan con Playwright.
+- **Publicar:**
+  1. Subir la caché en `web/sw.js`.
+  2. Hacer commit y push a `main`. El workflow publica en unos 20 s.
+  3. Comprobar en `app.wareorders.com` que se sirve la versión nueva (`sw.js`).
 
-- Sugeridas y descartadas por ahora: informes avanzados más allá del consumo, firma fija para Android y copias de seguridad automáticas.
+---
+
+## 9. Pendientes
+
+Ordenados por cuándo toca cada uno. Para cada uno se indica **para qué sirve**, **cómo hacerlo** y si necesita a Brandon.
+
+### Siguiente
+
+**1. Excel maestro del catálogo** · necesita a Brandon
+- **Para qué:** dar a los 333 artículos su **ID SAP** y la **equivalencia de formatos** (Caja = 12…). Sin eso, las exportaciones a SAP de mermas e inventarios salen incompletas, y es la base de todo lo demás.
+- **Cómo:**
+  1. Brandon aporta el catálogo de productos de Lagardère.
+  2. En un chat aparte se cruza con los 333 artículos, que se leen de Supabase **solo en lectura**.
+     - **Orden del cruce:** por ID SAP, luego por nombre normalizado y, por último, por parecido. El parecido solo propone candidatos.
+     - **Hojas del Excel resultante:**
+       - **Articulos**, con las columnas Producto · ID_SAP · Codigo · Codigo_barras · Unidad · Formatos («Caja=12, Botella=1») · Categoria · Baja.
+       - **Revisar**, con los cruces dudosos y una columna «Decisión».
+       - **Nuevos_en_catalogo**.
+       - **Resumen**.
+     - **Reglas:** no inventar ID SAP ni factores, no dar de baja nada y no escribir en Supabase.
+  3. Brandon revisa la hoja «Revisar».
+  4. Se importa en **Administración → Catálogo maestro**. La vista previa enseña qué cambia; en modo «solo rellenar vacíos» completa justo lo que falta.
+- **Ojo:** para que funcione el aviso de Excel antiguo, conviene partir de «Descargar catálogo en Excel» y no borrar la hoja **Info**.
+
+### Puesta en marcha
+
+**2. Ubicaciones de inventario** · necesita a Brandon (después del Excel maestro)
+- **Para qué:** definir dónde se cuenta en cada restaurante (Barra, Almacén, Cámara…) y qué artículos hay en cada sitio. Sin ubicaciones, la función Inventarios no se puede usar.
+- **Cómo:** en Ajustes, dentro de la función Inventarios → Ubicaciones de inventario. Se crea cada ubicación y se importa su Excel (Producto, Area y, de forma opcional, ID_SAP, Codigo, Unidad y Formatos). Con el catálogo ya limpio, los artículos se enlazan bien.
+
+**3. Permisos de Mermas e Inventarios** · necesita a Brandon
+- **Para qué:** que los usuarios de cada restaurante vean esas funciones.
+- **Cómo:** en Administración → Usuarios → Editar, marcar Mermas e Inventarios. Queda registrado en el historial de usuarios.
+
+**4. Prueba real completa** · necesita a Brandon y dispositivos reales
+- **Para qué:** validar el circuito antes de usarlo en un turno de verdad.
+- **Cómo:** con un usuario de restaurante en un móvil o tablet, recorrer el circuito completo:
+  1. Entrar.
+  2. Responder «¿Quién eres?».
+  3. Hacer un pedido.
+  4. Prepararlo en el almacén, marcando colores y generando el albarán.
+  5. Comprobar que el rojo entra en el 86.
+  6. Confirmar la recepción con una incidencia.
+  7. Probar las notificaciones push con la app cerrada.
+  8. Probar el escáner por cámara y con lector.
+  9. Hacer un pedido sin conexión.
+  10. Registrar una merma.
+  11. Abrir y cerrar un inventario.
+- Al terminar, se anotan los fallos.
+
+**5. Limpieza de seguridad de Supabase** · lo puede hacer Claude solo (con OK para la migración)
+- **Para qué:** dejar a cero los avisos del revisor de Supabase. Ninguno es grave.
+- **Cómo:**
+  1. Fijar `search_path` en `email_de_usuario`, `marcar_item` y `marcar_todo`.
+  2. Quitar `execute` a `anon` (y a `authenticated` cuando sean funciones de trigger) en `caducidad_autor`, `pedido_autor`, `push_incidencia`, `push_pedido_nuevo`, `push_pedido_servido` y `puede_foto`.
+  3. Activar la protección contra contraseñas filtradas en los ajustes de contraseñas de Auth, en el panel de Supabase (lo hace Brandon).
+- Los avisos de «funciones SECURITY DEFINER que puede ejecutar un usuario con sesión» son **intencionados**: cada función comprueba `permiso()` o `es_superadmin()`.
+
+**6. Producto repetido en Beercode** · rápido
+- **Para qué:** hay 1 producto duplicado dentro de la misma zona.
+- **Cómo:** localizarlo con SQL de solo lectura y que Brandon decida cuál se da de baja.
+
+### Mejoras (cuando se quiera)
+
+**7. Almacén y Mis pedidos con el diseño de las muestras** · lo puede hacer Claude solo
+- **Almacén en tablet:** lista de pedidos a la izquierda y detalle a la derecha, con botones grandes verde, ámbar y rojo y una barra de progreso con «Generar albarán».
+- **Mis pedidos:** línea de estados vertical y «Confirmar recepción» destacado.
+- Ver las muestras «Almacén · tablet» y «Mis pedidos · móvil» en el lienzo.
+
+**8. Persona en mermas e inventarios**
+- **Para qué:** que el nombre elegido en «¿Quién eres?» también figure en mermas y recuentos (hoy solo va en los pedidos; en mermas e inventarios figura la cuenta).
+- **Cómo:**
+  - Base de datos: columna `persona` en `mermas` e `inventario_lineas`, y aceptarla en `merma_registrar` e `inventario_contar`.
+  - App: mandar `DEV.persona`.
+  - Mostrarla en el historial y en los Excel.
+
+**9. Logo de Wareorders**
+- **Para qué:** sustituir el símbolo provisional «W» por el logo definitivo de la marca.
+- **Dónde se cambia:**
+  - El SVG de la entrada: `.ware-marca` en `index.html` y `marcaWare()` en `js/modulos.js`.
+  - `web/icon-192.png` y `web/icon-512.png` (icono de la PWA).
+  - `app-icon.png` (apps) y el lienzo de diseño.
+
+**10. Ideas valoradas (no decididas)**
+- **Stock mínimo y pedido sugerido:** cada restaurante fija cuánto quiere tener y la app propone cantidades.
+- **Precio de coste en el catálogo:** pedidos, mermas e inventario valorados en euros, también para Power BI. Podría venir en el Excel maestro.
+- **Hora de corte y días de reparto:** «antes de las 11:00, sale por la tarde».
+- **Aprobación de pedidos inusuales** por un responsable antes de prepararlos.
+- **Lotes y caducidad al recibir:** que entren solos en Caducidades.
+- **Recuperar la contraseña por correo:** necesita un servicio de envío propio (SMTP, por ejemplo Resend). El correo de Supabase de serie solo envía a las direcciones del equipo del proyecto.
+
+### Al final (junto con el compilado)
+
+**11. Compilar las apps** · solo con OK de Brandon
+- **Para qué:** que las apps de Windows, Mac y Android lleven todo lo nuevo (siguen en la 1.0.10).
+- **Antes de compilar:**
+  - Subir la versión.
+  - Valorar cambiar el `productName` de «Pedidos» a «Wareorders». El `identifier` no se toca, para que se actualicen las apps instaladas.
+  - Poner el icono nuevo si ya hay logo.
+
+**12. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com`
+- **Cómo:** con la redirección web de DonDominio. No hace falta para que la app funcione.
+
+### Descartado por ahora
+
 - Idioma inglés.
-- Compilar las apps con todo lo nuevo, cuando Brandon dé el OK. La última versión de apps es la 1.0.10.
-- Pendiente de rediseño más a fondo (opcional): Almacén en tablet con lista y detalle lado a lado, y Mis pedidos con la línea de estados de las muestras.
-- **Logo de Wareorders:** diseñar el logo definitivo de la marca. De momento se usa un símbolo provisional (una «W» en un cuadrado redondeado gris tinta `#1C2733`) y el texto «ware**orders**». Cuando esté, sustituir en la entrada a la app, `icon-192.png`/`icon-512.png` (icono de la PWA) y las apps (`app-icon.png`).
-- **Entrada a la app (hecha, 12/12/2026):** marca **Wareorders** (símbolo provisional «W» + «ware**orders**»; nombre de la PWA y del título). Inicio de sesión estilo «tinta» (`#1C2733` con rejilla): «Gestión de producto · Pedidos, mermas e inventarios», sin nombres de restaurantes. En **cuentas de restaurante** (dispositivos compartidos) después de entrar sale **«¿Quién eres?»** (`pintarQuienEres()` en `js/modulos.js`): nombres usados en ese dispositivo (`localStorage personas_<restaurante>`, máx. 12), «Otra persona», quitar de la lista y cambiar la zona. Se pregunta una vez por apertura de la app (`sessionStorage quien_<restaurante>`) y guarda `DEV.persona`, que ya se manda en los pedidos. Después **«¿Qué vas a hacer?»** (`pintarFunciones()`) con estado de cada función (pedidos en curso o productos en el 86, mermas sin exportar, inventarios abiertos). El maestro y el almacén no pasan por «¿Quién eres?». **Menú de cuenta** = panel inferior (`menuCuenta()`/`abrirHoja()` en `js/nucleo.js`) con secciones Dónde estás / Este dispositivo (interruptores) / Cuenta.
-- Pendiente: guardar también la persona en **mermas e inventarios** (hoy solo queda en los pedidos; en mermas e inventarios figura la cuenta).
-- **Junto con el compilado (al final):** redirigir `wareorders.com` y `wareorders.es` a `https://app.wareorders.com` (desde DonDominio). Revisar que en Supabase → Authentication → URL Configuration estén Site URL `https://app.wareorders.com/` y Redirect URL `https://app.wareorders.com/**`.
-- Probar el escáner por cámara en los dispositivos reales.
-- Visión a futuro si se lanza a más clientes: nivel «Empresa» por encima de restaurantes, usuarios por empresa, alta controlada, RGPD y publicación en tiendas.
+- Informes avanzados de mermas e inventarios (se hacen en Power BI).
+- Firma fija para Android.
+- Copias de seguridad automáticas.
+- **Visión a futuro**, si se ofrece a más clientes: un nivel «Empresa» por encima de los restaurantes, usuarios por empresa, alta controlada, RGPD y publicación en las tiendas de apps.
+
+---
+
+## 10. Cambios del 12/12/2026
+
+| Commit | Cambio |
+|---|---|
+| `dcfb73f` | Barra superior en móvil y JS dividido en `web/js/`. Arreglado «Editar» en las ubicaciones de inventario. |
+| `3e83d8d` | Dominio propio `app.wareorders.com`. |
+| `90381c0` | Nuevo aspecto: colores de siempre, pestañas abajo en móvil e Inicio en Pedidos. |
+| `68956d9` · `a610cd7` | v7: importación segura del catálogo, historial y gestión de usuarios. |
+| `e9634c1` | Entrada a la app: marca Wareorders, inicio de sesión «tinta», «¿Quién eres?», «¿Qué vas a hacer?» y menú de cuenta en panel. |
