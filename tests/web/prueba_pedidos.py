@@ -34,6 +34,17 @@ with sync_playwright() as p:
   espera(visible(pg,'#btn-modulo') and visible(pg,'#btn-cuenta'),'móvil: botón de función y de cuenta visibles')
   pg.screenshot(path=str(OUT/'p0_barra_movil.png'),clip={'x':0,'y':0,'width':400,'height':110})
 
+  # Inicio de Pedidos: sale al abrir la pestaña con el carrito vacío; el buscador lleva a Nuevo pedido
+  pg.evaluate('goTab(0)');pg.wait_for_timeout(500)
+  espera(pg.evaluate("UI.subPed")=='inicio' and visible(pg,'.ini-nuevo'),'Pedidos abre en Inicio con «Nuevo pedido»')
+  espera('falta' in pg.inner_text('#ini-86'),'Inicio avisa de lo que hay en el 86')
+  pg.screenshot(path=str(OUT/'p_inicio.png'))
+  pg.fill('#ini-buscar','lim');pg.wait_for_timeout(400)
+  espera(pg.evaluate("UI.subPed")=='nuevo' and pg.input_value('#buscar-prod')=='lim','el buscador de Inicio abre Nuevo pedido con la búsqueda')
+  espera(pg.evaluate("getComputedStyle(document.querySelector('.tabs')).position")=='fixed','móvil: pestañas abajo')
+  espera(pg.evaluate("getComputedStyle(document.getElementById('toast')).opacity")=='0','el aviso oculto no se ve')
+  pg.evaluate("subPedidos('inicio')")
+
   # Cada pestaña del módulo Pedidos se pinta sin errores
   for t,nom in [(6,'Resumen'),(0,'Pedidos'),(7,'86'),(2,'Albaranes'),(3,'Ajustes'),(4,'Administración')]:
     pg.evaluate(f'goTab({t})');pg.wait_for_timeout(500)

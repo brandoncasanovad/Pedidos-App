@@ -575,7 +575,7 @@ function goTab(n){
   if(n===5)cargarCaducidades();
   if(n===7)cargarFaltantes();
   if(n===6){cargarResumen();pollTimer=setInterval(cargarResumen,120000)}
-  if(n===0)subPedidos(UI.subPed||'nuevo');
+  if(n===0)subPedidos(subPedidoInicial());
 }
 
 // ---------- Utilidades de red, ids y números (usadas por Pedidos, Mermas e Inventarios) ----------

@@ -63,7 +63,7 @@ function renderPedidoUI(){
     const isLibre=fmtActual==='__libre__';
     const options=fmts.map(f=>`<option value="${esc(f)}" ${fmtActual===f?'selected':''}>${esc(f)}</option>`).join('');
     const st=colorStyle(normColor(p.color));
-    return `<div class="prow" style="${st}">
+    return `<div class="prow${cant?' con-cant':''}" style="${st}">
       <span class="pname">${p.foto_url?`<img class="pfoto" src="${esc(p.foto_url)}" loading="lazy" alt="" onclick="verFoto('${p.id}')">`:''}<span class="pn-txt">${esc(p.nombre)}${q||UI.area==='__frec__'?` <span class="muted">· ${esc(p.area)}</span>`:''}${UI.area==='__frec__'&&habMap.get(p.id)?`<span class="suele">suele pedir ${fmtNum(habMap.get(p.id).media)}</span>`:''}${p.sin_stock?`<span class="ss-badge">${I('box-off')} Sin stock en almacén</span>`:''}</span></span>
       <div class="prow-ctrl">
         <div class="fmt-wrap">
@@ -84,7 +84,7 @@ function renderPedidoUI(){
   renderResumen();
 }
 function cambFmt(k,val){UI.fmt[k]=val;const l=$('fl_'+k);if(l)l.classList.toggle('show',val==='__libre__');renderResumen()}
-function camb(k,d){const antes=UI.cant[k]||0;UI.cant[k]=Math.max(0,antes+d);const el=$('q_'+k);if(el)el.textContent=UI.cant[k];renderResumen();
+function camb(k,d){const antes=UI.cant[k]||0;UI.cant[k]=Math.max(0,antes+d);const el=$('q_'+k);if(el){el.textContent=UI.cant[k];const f=el.closest('.prow');if(f)f.classList.toggle('con-cant',UI.cant[k]>0)}renderResumen();
   if(d>0&&!antes){const p=DB.productos.find(x=>x.id===k.split('|')[1]);if(p&&p.sin_stock)toast('Ojo: «'+p.nombre+'» está en la lista 86',true)}}
 function itemsCarrito(){
   const out=[];
@@ -199,9 +199,45 @@ async function enviarPedido(){
 // =====================================================================
 function subPedidos(v){
   UI.subPed=v;
-  $('st-nuevo').classList.toggle('on',v==='nuevo');$('st-mis').classList.toggle('on',v==='mis');
-  $('ped-nuevo').style.display=v==='nuevo'?'block':'none';$('ped-mis').style.display=v==='mis'?'block':'none';
+  for(const x of ['inicio','nuevo','mis']){$('st-'+x).classList.toggle('on',v===x);$('ped-'+x).style.display=v===x?'':'none'}
   if(v==='mis')cargarMisPedidos();
+  if(v==='inicio'){pintarInicio();cargarMisPedidos()}
+}
+// Al abrir Pedidos: Inicio, salvo que haya un pedido a medias en el carrito
+function subPedidoInicial(){return UI.subPed||(itemsCarrito().length?'nuevo':'inicio')}
+
+// ---------- Inicio de Pedidos: buscador, nuevo pedido, último pedido y 86 ----------
+function saludo(){
+  const h=new Date().getHours(),s=h<6?'Buenas noches':h<14?'Buenos días':h<21?'Buenas tardes':'Buenas noches';
+  const n=UI.cuenta&&!UI.cuenta.includes('@')?UI.cuenta.charAt(0).toUpperCase()+UI.cuenta.slice(1):'';
+  return n?s+', '+n:s;
+}
+function iniBuscar(v){
+  $('buscar-prod').value=v;UI.busca=v;UI.limite=150;$('ini-buscar').value='';
+  subPedidos('nuevo');renderPedidoUI();
+  const b=$('buscar-prod');b.focus();try{b.setSelectionRange(v.length,v.length)}catch(e){}
+}
+function pintarInicio(){
+  if(!$('ped-inicio'))return;
+  $('ini-hola').textContent=saludo();
+  $('ini-desde').textContent=DEV.origen?'Pedir al almacén desde '+DEV.origen:'Pedir al almacén';
+  const L=(UI.mis||[]).filter(p=>p.estado!=='cancelado');
+  const p=L.find(x=>DEV.origen&&mismaZona(x.origen,DEV.origen))||L[0];
+  if(!p){$('ini-ultimo').innerHTML=`<div class="card card-pad muted">Aún no hay pedidos${DEV.origen?' desde '+esc(DEV.origen):''}.</div>`}
+  else{
+    const e=estadoPedido(p),n=(p.items||[]).length;
+    const chip={enviado:'b-az',prep:'b-am',servido:'b-v',recibido:e.t==='Recibido'?'b-v':'b-r'}[e.k]||'b-az';
+    const pasos=['Enviado','En preparación','Servido','Recibido'];
+    $('ini-ultimo').innerHTML=`<button class="card ini-ultimo" onclick="subPedidos('mis')">
+      <span class="ini-ult-cab"><span><b>${n} ${n===1?'artículo':'artículos'}${p.origen?' · '+esc(p.origen):''}</b><small>Enviado ${haceCuanto(p.creado)}</small></span><span class="badge ${chip}">${esc(e.k==='servido'?'Servido':e.t)}</span></span>
+      <span class="ini-pasos">${pasos.map((t,i)=>`<span class="${i<e.paso?'hecho':''}${i===e.paso-1?' actual':''}"><i></i>${t}</span>`).join('')}</span></button>`;
+  }
+  const F=(DB.faltantes||[]).filter(f=>!f.resuelto_at),b=$('ini-86');
+  if(F.length&&pestanaVisible(7)){
+    const nombres=[...new Set(F.map(f=>f.nombre))];
+    b.style.display='flex';
+    b.innerHTML=`<span class="ini-86-n">86</span><span class="ini-86-txt"><b>${nombres.length} ${nombres.length===1?'producto':'productos'} en falta</b><small>${esc(nombres.slice(0,3).join(', '))}${nombres.length>3?'…':''}</small></span><svg class="ic"><use href="#i-chevron-right"/></svg>`;
+  }else b.style.display='none';
 }
 function estadoPedido(p){
   if(p.estado==='cancelado')return {k:'cancelado',t:'Cancelado',c:'e-cancelado',paso:0};
@@ -217,7 +253,7 @@ async function cargarMisPedidos(manual){
   if(!R||!(UI.P||{}).pedidos)return;
   const{data,error}=await sb.rpc('mis_pedidos',{p_restaurante:R.id,p_limite:80});
   if(error)return manual&&toast(error.message,true);
-  UI.mis=data||[];renderMisPedidos();
+  UI.mis=data||[];renderMisPedidos();if(UI.subPed==='inicio')pintarInicio();
   if(manual)toast('Pedidos actualizados');
 }
 function renderMisPedidos(){

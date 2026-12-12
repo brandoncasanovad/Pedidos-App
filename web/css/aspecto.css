@@ -1,0 +1,131 @@
+/* =====================================================================
+   Aspecto v7 (Wareorders): misma paleta de siempre (fondo claro, tarjetas
+   blancas, color del restaurante como principal) con tipografía Inter,
+   esquinas más redondeadas, controles de 44 px o más y, en el móvil,
+   las pestañas abajo. Se carga después de los estilos de index.html y
+   solo cambia el aspecto, nunca la lógica.
+   ===================================================================== */
+
+@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(../vendor/fuentes/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:500;font-display:swap;src:url(../vendor/fuentes/inter-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(../vendor/fuentes/inter-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url(../vendor/fuentes/inter-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Space Grotesk';font-style:normal;font-weight:600;font-display:swap;src:url(../vendor/fuentes/space-grotesk-latin-600-normal.woff2) format('woff2')}
+
+:root{--r:16px;--r-s:12px;--sombra:0 1px 2px rgba(16,24,40,.04);--titulos:'Space Grotesk','Inter',system-ui,sans-serif}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+h2,.modal h3,.lz-cab h1{font-family:var(--titulos);font-weight:600;letter-spacing:-.2px}
+h2{font-size:19px}
+
+/* ---------- Barra superior ---------- */
+.topbar{box-shadow:var(--sombra)}
+.topbar-inner{min-height:64px;gap:10px}
+.brand{border:1px solid var(--borde);border-radius:14px;padding:6px 12px 6px 10px;min-height:44px;background:var(--blanco);font-family:var(--titulos);font-weight:600}
+.brand img{height:28px;max-width:150px}
+.tab-cuenta{width:44px;height:44px;background:var(--fondo);border:1px solid var(--borde)}
+.tab-modulo{height:44px;border-radius:14px;border-width:1px;padding:0 14px}
+.tab{font-weight:600}
+.tab.active{color:var(--azul)}
+.tab .tl-movil{display:none}
+.dot{font-weight:700}
+
+/* ---------- Tarjetas, botones, campos, chips ---------- */
+.card{border-radius:18px;box-shadow:var(--sombra)}
+.card-pad{padding:16px}
+.modal{border-radius:22px;padding:24px}
+.btn{border-radius:14px;font-weight:600;min-height:52px}
+.btn-sm{min-height:44px;border-radius:12px;font-weight:600}
+.btn-borde{border-width:1px}
+.btn-rojo-b{border-width:1px}
+.btn-link{font-weight:600;min-height:44px}
+select,input[type=text],input[type=email],input[type=url],input[type=password],input[type=search],input[type=number],input[type=date],textarea{border-radius:14px;border-width:1px;font-family:inherit}
+select,input[type=text],input[type=email],input[type=url],input[type=password],input[type=search],input[type=number],input[type=date]{min-height:48px;font-size:16px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--azul-c);border-color:var(--azul)}
+.chip{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border-width:1px;font-size:13.5px}
+.badge{border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600}
+.quien{border-radius:14px;min-height:48px}
+.resumen{border-radius:18px}
+
+/* Cantidad: un grupo con − número + */
+.qty{gap:2px;background:var(--fondo);border:1px solid var(--borde);border-radius:14px;padding:3px}
+.qbtn{width:40px;height:40px;border-radius:11px;border:none;background:transparent;font-size:20px}
+.qbtn:last-child{background:var(--blanco);box-shadow:var(--sombra)}
+.qval{min-width:28px;font-size:16px}
+.fmt-select{border-radius:12px;border-width:1px;min-height:44px}
+
+/* Marcas del almacén: botones cuadrados redondeados */
+.cbtn{width:44px;height:44px;border-radius:12px}
+
+/* ---------- Tablet y móvil: el nombre o logo ocupa solo lo que necesita ---------- */
+@media (max-width:860px){
+  .brand{flex:0 1 auto;max-width:60%}
+  .tab-modulo{margin-left:auto}
+}
+
+/* ---------- Móvil: pestañas abajo ---------- */
+@media (max-width:560px){
+  .topbar-inner{flex-wrap:nowrap;min-height:60px;padding:0 12px}
+  .brand{padding:6px 10px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:60;flex:none;order:0;display:flex;justify-content:space-around;
+        background:var(--blanco);border-top:1px solid var(--borde);padding:6px 4px calc(8px + env(safe-area-inset-bottom));
+        box-shadow:0 -2px 10px rgba(16,24,40,.05);overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:1 1 0;min-width:56px;flex-direction:column;gap:3px;padding:6px 2px;min-height:52px;justify-content:center;
+       font-size:11px;border-bottom:none;border-radius:12px;position:relative}
+  .tab .ic{width:22px;height:22px}
+  .tab .tl,.tab .tl-movil{display:block;font-size:11px;line-height:1.1}
+  .tab.active{color:var(--azul);background:var(--azul-c)}
+  .tab .dot{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:17px;font-size:10px;padding:0 4px}
+  .container{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+  body.lanzador-on .tabs{display:none}
+}
+
+/* ---------- Pedidos: Inicio ---------- */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.subtabs{border-radius:16px}
+.subtabs button{min-height:44px;border-radius:12px}
+.inicio{display:flex;flex-direction:column;gap:16px}
+.ini-hola{font-family:var(--titulos);font-size:27px;font-weight:600;letter-spacing:-.4px;margin:4px 0 0}
+.ini-buscar{display:flex;align-items:center;gap:10px;background:var(--blanco);border:1px solid var(--borde);border-radius:16px;padding:0 16px;min-height:56px;box-shadow:var(--sombra);cursor:text}
+.ini-buscar .ic{width:20px;height:20px;color:var(--gris);flex-shrink:0}
+.ini-buscar input{flex:1;min-width:0;border:none!important;outline:none!important;background:transparent;padding:0;min-height:52px}
+.ini-nuevo{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:78px;padding:0 20px;border:none;border-radius:18px;background:var(--azul);color:#fff;cursor:pointer;text-align:left;font:inherit}
+.ini-nuevo-txt{display:flex;flex-direction:column;gap:3px}
+.ini-nuevo b{font-family:var(--titulos);font-size:20px;font-weight:600}
+.ini-nuevo small{font-size:13px;opacity:.88}
+.ini-mas{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ini-mas .ic{width:22px;height:22px}
+.ini-dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ini-dos .btn{min-height:58px;justify-content:flex-start;padding:0 16px;font-size:14.5px}
+.ini-dos .btn .ic{color:var(--azul)}
+.ini-sec{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.ini-sec>span{font-size:12.5px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--gris)}
+.ini-ultimo{display:flex;flex-direction:column;gap:16px;width:100%;padding:16px;margin:0;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.ini-ult-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.ini-ult-cab>span:first-child{display:flex;flex-direction:column;gap:3px}
+.ini-ult-cab b{font-size:16px}.ini-ult-cab small{font-size:13px;color:var(--gris)}
+.ini-pasos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ini-pasos>span{display:flex;flex-direction:column;gap:6px;font-size:11.5px;color:var(--gris)}
+.ini-pasos i{height:4px;border-radius:2px;background:var(--borde)}
+.ini-pasos .hecho i{background:var(--azul)}
+.ini-pasos .actual{color:var(--txt);font-weight:600}
+.ini-86{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:0 16px;border-radius:16px;border:1px solid var(--borde);background:var(--blanco);box-shadow:var(--sombra);cursor:pointer;font:inherit;color:inherit;text-align:left}
+.ini-86-n{width:34px;height:34px;border-radius:10px;background:var(--rojo-c);color:var(--rojo-t);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ini-86-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ini-86-txt b{font-size:15px}.ini-86-txt small{font-size:12.5px;color:var(--gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ini-86 .ic{color:var(--gris);width:18px;height:18px}
+
+/* ---------- Nuevo pedido ---------- */
+.prow.con-cant{box-shadow:inset 0 0 0 2px var(--azul);border-radius:14px}
+#btn-enviar{position:sticky;bottom:16px;z-index:5;box-shadow:0 6px 18px rgba(16,24,40,.14)}
+#btn-enviar:disabled{box-shadow:none}
+@media (max-width:560px){#btn-enviar{bottom:calc(84px + env(safe-area-inset-bottom))}}
+@media (max-width:420px){.subtabs button{white-space:nowrap;font-size:13.5px;padding:8px 4px}.subtabs button .ic{display:none}}
+
+/* Campos: nunca más anchos que su hueco (con letra de 16 px algunos crecían en las rejillas) */
+input,select,textarea{max-width:100%}
+.usr-form>*,.cfg-row>*{min-width:0}
+/* Aviso flotante: oculto de verdad mientras no se muestra */
+.toast{opacity:0;pointer-events:none;transition:transform .3s,opacity .2s}
+.toast.show{opacity:1;pointer-events:auto}

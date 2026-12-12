@@ -17,6 +17,7 @@ async function cargarFaltantes(){
     DB.faltantes=data||[];
   }catch(e){if(UI.tab===7)toast('Error: '+(e.message||e),true);return}
   renderFaltantes();
+  if(UI.tab===0&&UI.subPed==='inicio')pintarInicio();
 }
 // Agrupa por nombre: en la vista del almacén, lo mismo en varios restaurantes sale una vez
 function grupos86(L){

@@ -34,7 +34,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Parte | Detalle |
 |---|---|
 | Frontend | HTML y CSS en `web/index.html` (sin framework); el JS está en `web/js/`, cargado en este orden: `modulos.js` (pantalla de inicio, catálogo maestro, ubicaciones, Excel), `inventarios.js`, `mermas.js`, `nucleo.js` (estado, utilidades, diálogos, push, sesión, carga de datos, tiempo real, navegación), `pedidos.js` (pantalla de pedidos, frecuentes, sin conexión, Mis pedidos), `faltantes.js` (lista 86), `almacen.js` (almacén, preparación por ubicación, albaranes), `caducidades.js`, `ajustes.js` (Ajustes y Administración), `escaner.js` y `resumen.js`. Al final, un `<script>` corto de arranque en `index.html` llama a `iniciar()`. Todo son scripts clásicos que comparten funciones y variables globales: **no repetir nombres de función entre archivos** (el último que carga pisa al anterior). Librerías en `web/vendor/`: supabase.js, xlsx (SheetJS) y zxing-browser (escáner, se carga solo cuando se necesita). |
-| PWA | `web/manifest.webmanifest` y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación**: ahora es `pedidos-v30`. Si se añade un archivo JS, añadirlo también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación**: ahora es `pedidos-v31`. Si se añade un archivo JS, añadirlo también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac, Android), versión 1.0.10. Cargan la misma carpeta `web/`. |
 | Backend | Supabase: Postgres + Auth + RLS + Realtime + Storage (bucket `productos` para fotos) + Edge Function `enviar-push` + Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**`. |
@@ -143,6 +143,9 @@ Cada pestaña pertenece a un módulo (`enModulo()` en `js/modulos.js`): Pedidos 
   - Cuando algo entra en la lista 86 (ver arriba).
   - Al responsable, cuando una recepción llega con incidencias.
   - Cómo funciona: triggers → `avisar_push()` con pg_net → Edge Function `enviar-push`. Las claves VAPID y el secreto están en Vault; la clave pública está en `config.js`.
+- **Aspecto v7 (12/12/2026):** `web/css/aspecto.css` se carga después de los estilos de `index.html` y solo cambia el aspecto. Misma paleta de siempre (fondo claro, tarjetas blancas, verde/ámbar/rojo de estado) y el color de cada restaurante como principal, con su logo arriba. Tipografía Inter y Space Grotesk (títulos), incluidas en `web/vendor/fuentes/` (licencia OFL) para que funcionen sin conexión. Controles de 44 px o más y campos con letra de 16 px (el iPhone no hace zoom). Muestras de diseño de referencia: lienzo «Wareorders · Nuevo aspecto» en Claude.
+- **Móvil (hasta 560 px):** las pestañas van abajo, fijas, con icono y nombre; arriba solo el logo, el botón de función y la cuenta. Tablet (561–860 px): pestañas en una segunda fila arriba. Escritorio: una fila.
+- **Pedidos → Inicio** (sub-pestaña nueva, `subPedidos('inicio')`, `pintarInicio()` en `js/pedidos.js`): saludo, buscador (lleva a Nuevo pedido con la búsqueda), botón grande «Nuevo pedido», Repetir último, Habituales, estado del último pedido y aviso del 86. Al abrir Pedidos sale Inicio salvo que haya algo en el carrito (`subPedidoInicial()`). En Nuevo pedido, la fila con cantidad se resalta y «Enviar pedido» queda siempre a la vista.
 - Barra superior: en pantallas de hasta 860 px va en dos filas (nombre del restaurante, botón de función y cuenta arriba; pestañas debajo). En escritorio, una fila.
 - Diseño: iconos SVG lineales (sprite `<symbol id="i-…">` y helper `I('nombre')`). No se usan emojis.
 - Diálogos propios (`dialogo`, `confirmar`, `pedirTexto`), porque los nativos fallan en Tauri/Android.
@@ -175,6 +178,7 @@ Cada pestaña pertenece a un módulo (`enModulo()` en `js/modulos.js`): Pedidos 
 - Sugeridas y descartadas por ahora: informes avanzados más allá del consumo, firma fija para Android y copias de seguridad automáticas.
 - Idioma inglés.
 - Compilar las apps con todo lo nuevo, cuando Brandon dé el OK. La última versión de apps es la 1.0.10.
+- Pendiente de rediseño más a fondo (opcional): Almacén en tablet con lista y detalle lado a lado, y Mis pedidos con la línea de estados de las muestras.
 - **Junto con el compilado (al final):** redirigir `wareorders.com` y `wareorders.es` a `https://app.wareorders.com` (desde DonDominio). Revisar que en Supabase → Authentication → URL Configuration estén Site URL `https://app.wareorders.com/` y Redirect URL `https://app.wareorders.com/**`.
 - Probar el escáner por cámara en los dispositivos reales.
 - Visión a futuro si se lanza a más clientes: nivel «Empresa» por encima de restaurantes, usuarios por empresa, alta controlada, RGPD y publicación en tiendas.
