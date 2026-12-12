@@ -31,7 +31,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Parte | Detalle |
 |---|---|
 | Frontend | Un solo archivo `web/index.html` (HTML + CSS + JS, sin framework). Librerías en `web/vendor/`: supabase.js, xlsx (SheetJS) y zxing-browser (escáner, se carga solo cuando se necesita). |
-| PWA | `web/manifest.webmanifest` y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación**: ahora es `pedidos-v22`. |
+| PWA | `web/manifest.webmanifest` y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación**: ahora es `pedidos-v24`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac, Android), versión 1.0.10. Cargan la misma carpeta `web/`. |
 | Backend | Supabase: Postgres + Auth + RLS + Realtime + Storage (bucket `productos` para fotos) + Edge Function `enviar-push` + Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**`. |
@@ -54,7 +54,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
   - `restaurantes`, `zonas`, `areas`, `productos`, `puntos_venta`.
   - `pedidos` (los artículos van en `items` jsonb, cada uno con un `color` red/amber/green que marca el almacén).
   - `albaranes`, `plantillas`, `caducidades`.
-  - `faltantes` (lista 86): una fila por cosa que falta en un restaurante, con `origen` restaurante/almacen/albaran, autor, nota y, al reponerse, `resuelto_at/_por/_como` (manual o albaran). Solo se escribe con las RPC `faltante_anadir`, `faltante_resolver` y `faltante_reabrir`.
+  - `faltantes` (lista 86): una fila por cosa que falta en un restaurante, con `origen` restaurante/almacen/albaran, autor, nota y, al reponerse, `resuelto_at/_por/_como` (manual o albaran). Solo se escribe con las RPC `faltante_anadir`, `faltante_resolver`, `faltante_reabrir` y `faltante_estado` (columnas `estado`, `estado_at`, `estado_por`).
   - `accesos` (usuario ↔ restaurante, tipo y permisos), `superadmins`, `push_suscripciones`.
 - Columnas de productos añadidas en v4: `foto_url`, `codigo_barras`, `ubicacion`, `sin_stock` (+ `_at` y `_por`). Desde v5, `sin_stock` significa «está en el 86» y lo mantiene un trigger a partir de `faltantes`; no se escribe a mano.
 - Inicio de sesión por **nombre de usuario**: internamente se convierte en `usuario@usuarios.pedidos.local`.
@@ -106,6 +106,7 @@ La función clave es `permiso(restaurante, clave)`: todas las RLS y RPC se apoya
 - **Lista 86 (faltantes)**, pestaña propia:
   - Se apunta desde el restaurante o desde el almacén (producto del catálogo o texto libre, con nota). El almacén elige para qué restaurantes.
   - Automático: al generar un albarán, rojo → entra en el 86 de ese restaurante; verde → sale si estaba; ámbar → nada.
+  - Vista en tabla: Producto · Falta desde · Estado. El estado se cambia en la propia fila (RPC `faltante_estado`): Sin gestionar, Pedido realizado, En camino, Sin stock proveedor, Descatalogado. Filtros por estado arriba.
   - Sale con «Repuesto» o con un albarán en verde. Historial de 7 días con «Volver al 86».
   - El «sin stock» del almacén (`almacen_producto`) y el contador del Resumen pasan por el 86.
   - Notificación push (y aviso en pantalla) a todos los del restaurante, el almacén y los maestros, menos a quien lo apunta. Lo que entra a la vez va en una sola notificación.

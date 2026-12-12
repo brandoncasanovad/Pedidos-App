@@ -315,3 +315,30 @@ begin
 end $$;
 
 notify pgrst, 'reload schema';
+
+-- ---------- Estado de gestión de cada faltante ----------
+-- pendiente (sin gestionar) · pedido (pedido realizado) · en_camino
+-- proveedor (sin stock en proveedor) · descatalogado
+alter table public.faltantes
+  add column if not exists estado     text not null default 'pendiente',
+  add column if not exists estado_at  timestamptz,
+  add column if not exists estado_por text;
+do $$ begin
+  alter table public.faltantes add constraint faltantes_estado_chk
+    check (estado in ('pendiente', 'pedido', 'en_camino', 'proveedor', 'descatalogado'));
+exception when duplicate_object then null; end $$;
+
+create or replace function public.faltante_estado(p_ids uuid[], p_estado text)
+returns integer
+language plpgsql security definer set search_path = public as $$
+declare n integer;
+begin
+  if p_estado not in ('pendiente', 'pedido', 'en_camino', 'proveedor', 'descatalogado') then raise exception 'Estado no válido'; end if;
+  update faltantes set estado = p_estado, estado_at = now(), estado_por = nombre_usuario()
+   where id = any(p_ids) and resuelto_at is null and permiso(restaurante_id, 'ver');
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke execute on function public.faltante_estado(uuid[], text) from public, anon;
+grant execute on function public.faltante_estado(uuid[], text) to authenticated;
+notify pgrst, 'reload schema';

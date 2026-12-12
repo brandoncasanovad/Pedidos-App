@@ -1,5 +1,5 @@
 // Guarda la app para que abra rápido; siempre intenta la versión más nueva primero.
-const CACHE = 'pedidos-v22';
+const CACHE = 'pedidos-v24';
 const BASE = ['./', 'index.html', 'config.js', 'vendor/supabase.js', 'vendor/xlsx.full.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
