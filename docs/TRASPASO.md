@@ -34,7 +34,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Parte | Detalle |
 |---|---|
 | Frontend | HTML y CSS en `web/index.html` (sin framework); el JS está en `web/js/`, cargado en este orden: `modulos.js` (pantalla de inicio, catálogo maestro, ubicaciones, Excel), `inventarios.js`, `mermas.js`, `nucleo.js` (estado, utilidades, diálogos, push, sesión, carga de datos, tiempo real, navegación), `pedidos.js` (pantalla de pedidos, frecuentes, sin conexión, Mis pedidos), `faltantes.js` (lista 86), `almacen.js` (almacén, preparación por ubicación, albaranes), `caducidades.js`, `ajustes.js` (Ajustes y Administración), `escaner.js` y `resumen.js`. Al final, un `<script>` corto de arranque en `index.html` llama a `iniciar()`. Todo son scripts clásicos que comparten funciones y variables globales: **no repetir nombres de función entre archivos** (el último que carga pisa al anterior). Librerías en `web/vendor/`: supabase.js, xlsx (SheetJS) y zxing-browser (escáner, se carga solo cuando se necesita). |
-| PWA | `web/manifest.webmanifest` y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación**: ahora es `pedidos-v31`. Si se añade un archivo JS, añadirlo también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación**: ahora es `pedidos-v32`. Si se añade un archivo JS, añadirlo también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac, Android), versión 1.0.10. Cargan la misma carpeta `web/`. |
 | Backend | Supabase: Postgres + Auth + RLS + Realtime + Storage (bucket `productos` para fotos) + Edge Function `enviar-push` + Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**`. |
@@ -47,7 +47,8 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
   - `v3_push.sql`: notificaciones push.
   - `v4_operativa.sql`: stock, fotos, informes.
   - `v6_modulos.sql`: permisos por módulo, catálogo maestro (`articulos`), inventarios, mermas, centro SAP. Aplicado en la base real.
-  - `v5_faltantes.sql`: lista 86 (faltantes), automático con albaranes y sus notificaciones. **v5 y v6 no están dentro de `01_estructura.sql`**: para montar desde cero, ejecutar 01, después v5 y después v6.
+  - `v7_seguridad.sql`: importación segura del catálogo (`articulos_importar_v2` con vista previa, Baja, «solo vacíos» o sobrescribir, aviso de Excel antiguo), `articulos_historial` (trigger) y gestión de usuarios (`admin_registro`, `admin_bloquear_usuario`, `admin_usuarios` con `bloqueado`). Va después de v6.
+  - `v5_faltantes.sql`: lista 86 (faltantes), automático con albaranes y sus notificaciones. **v5, v6 y v7 no están dentro de `01_estructura.sql`**: para montar desde cero, ejecutar 01, después v5, v6 y v7.
 - Todo esto **ya está aplicado** en la base de datos real.
 
 ## 4. Modelo de datos y permisos
@@ -130,6 +131,8 @@ Cada pestaña pertenece a un módulo (`enModulo()` en `js/modulos.js`): Pedidos 
 - **Pantalla de inicio** con las tres funciones; botón de cuadrícula arriba y opción en el menú de la cuenta para cambiar.
 - **Inventarios**: ubicaciones y áreas; inventario completo o parcial (por áreas); recuento en directo entre dispositivos y sin conexión (cola en el dispositivo); formatos con equivalencia; «Sin stock»; búsqueda por nombre, ID SAP, código o escáner (lector que escribe + Enter); revisión con lo que falta por contar y cambios de más del 30 % frente al último cerrado; al cerrar descarga el **Excel SAP** (mismas columnas que la app antigua de Inventarios + Equivalencia y Cantidad en unidad base); histórico con ver, Excel, reabrir y anular.
 - **Mermas**: registro en tres toques (artículo con búsqueda o código de barras, cantidad, formato, motivo, zona, nota, foto opcional); sin conexión se guarda y se envía sola; historial por periodo, estado (pendientes de exportar, exportadas, anuladas) y motivo; **exportar a Excel** para el ERP y marcar como exportadas; anular con motivo. Desde Caducidades, al resolver una con acción «Merma» (o caducada) ofrece registrarla como merma.
+- **Importación segura del catálogo (v7):** al subir el Excel sale una vista previa (nuevos, cambian con antes → después, de baja, rechazados con motivo, sin cambios) y no se toca nada hasta pulsar «Aplicar». Por defecto solo rellena datos vacíos (unidad «ud» y formatos sin equivalencia cuentan como vacíos); el botón «Sobrescribir» recalcula cambiando también lo que ya tiene valor. Columna **Baja** («Sí» da de baja). El Excel descargado lleva una hoja **Info** con la fecha de descarga: si alguien cambió un artículo después, avisa antes de pisarlo. Busca primero por ID SAP (así se puede renombrar) y luego por nombre; nunca pisa un ID SAP distinto. **Historial de cambios** del catálogo (quién, cuándo, antes → después, manual o Excel).
+- **Usuarios (v7):** bloquear o desbloquear (quita el acceso sin borrar; la sesión abierta caduca en menos de una hora), último acceso o «Nunca ha entrado», **historial** de altas, permisos (antes → después), contraseñas (nunca se guardan), bloqueos y bajas. Al borrar se recomienda bloquear. En «Mi cuenta», **Cambiar mi contraseña** para cualquier usuario. Recuperar la contraseña por correo no está hecho: el correo de Supabase de serie solo envía al equipo del proyecto; haría falta un servicio de envío propio (SMTP).
 - **Catálogo maestro** en Administración: importar y descargar Excel (Producto, ID_SAP, Codigo, Codigo_barras, Unidad, Formatos «Caja=12, Botella=1», Categoria), buscar, editar y dar de baja.
 - **Albaranes**: impresión/PDF, con autoría de cada paso (quién pidió, preparó y recibió).
 - **Caducidades**: calendario mensual y lista. Acciones: usar primero, merma, devolver o revisar.
@@ -165,7 +168,7 @@ Cada pestaña pertenece a un módulo (`enModulo()` en `js/modulos.js`): Pedidos 
 - Frontend:
   - Comprobación de sintaxis con `node` (`new Function` sobre los `<script>`).
   - Pruebas con Playwright + Chromium usando un Supabase simulado en memoria que interceptaba `vendor/supabase.js`.
-  - Desde la v6 las pruebas **están en el repositorio**: `tests/sql/ejecutar.sh`, `tests/web/prueba_modulos.py` y `tests/web/prueba_pedidos.py` (ver `tests/README.md`). Los datos de prueba son genéricos (no usar nombres ni correos reales).
+  - Desde la v6 las pruebas **están en el repositorio**: `tests/sql/ejecutar.sh` (incluye `prueba_v7.sql`), `tests/web/prueba_modulos.py`, `tests/web/prueba_pedidos.py` y `tests/web/prueba_seguridad.py` (ver `tests/README.md`). Los datos de prueba son genéricos (no usar nombres ni correos reales).
 - Publicación: subir la caché en `web/sw.js`, commit y push a `main`; el workflow publica la web en unos 20 s.
 
 ## 8. Ideas pendientes (no hechas)

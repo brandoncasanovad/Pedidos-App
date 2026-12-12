@@ -36,6 +36,19 @@ const RPC={
    T.inventario_lineas.push({id:'l'+Math.random(),inventario_id:a.p_inventario,articulo_id:a.p_articulo,nombre:ar.nombre,id_sap:ar.id_sap,area:ua&&ua.area,cantidad:a.p_cantidad||0,formato:a.p_formato,factor:a.p_factor,sin_stock:a.p_sin_stock})}},
  inventario_estado:a=>{const i=T.inventarios.find(x=>x.id===a.p_inventario);i.estado=a.p_estado;if(a.p_estado==='cerrado'){i.cerrado_at=new Date().toISOString();i.cerrado_por='maestro'}},
  merma_registrar:a=>{const ar=articulos.find(x=>x.id===a.p.articulo_id)||{};T.mermas.unshift({id:'m'+Math.random(),...a.p,nombre:ar.nombre||a.p.nombre,id_sap:ar.id_sap,fecha:new Date().toISOString(),creado_por:'maestro'});return 'x'},
+ articulos_importar_v2:a=>{const r={crear:[],cambiar:[],bajas:[],rechazos:[],recientes:[],iguales:0,omitidos:0,aplicado:!!a.p_aplicar};
+   a.p_filas.forEach(f=>{const ex=articulos.find(x=>(f.id_sap&&x.id_sap===f.id_sap)||x.nombre.toLowerCase()===String(f.nombre).toLowerCase());
+     if(/^s/i.test(f.baja||'')){ex?r.bajas.push({fila:f.fila,id:ex.id,nombre:ex.nombre}):r.rechazos.push({fila:f.fila,nombre:f.nombre,motivo:'Marcado de baja pero no está en el catálogo'});return}
+     if(!ex){r.crear.push({fila:f.fila,nombre:f.nombre,id_sap:f.id_sap||null});return}
+     if(ex.id_sap&&f.id_sap&&ex.id_sap!==f.id_sap){r.rechazos.push({fila:f.fila,nombre:ex.nombre,motivo:'Ya tiene el ID SAP '+ex.id_sap+' y en el Excel viene '+f.id_sap});return}
+     if(f.formatos&&f.formatos.length&&JSON.stringify(f.formatos)!==JSON.stringify(ex.formatos))r.cambiar.push({fila:f.fila,id:ex.id,nombre:ex.nombre,cambios:{formatos:{antes:ex.formatos,despues:f.formatos}}});else r.iguales++});
+   if(a.p_descargado)r.recientes=[{fila:2,nombre:'Limones',actualizado:new Date().toISOString(),por:'otro'}];
+   if(!a.p_sobrescribir)r.omitidos=1;return r},
+ articulos_historial_ver:()=>[{at:new Date().toISOString(),articulo:'Tónica 200 ml',accion:'cambio',cambios:{formatos:{antes:[{nombre:'Caja',factor:null}],despues:[{nombre:'Caja',factor:24}]}},origen:'excel',por:'maestro'}],
+ admin_usuarios:()=>[{usuario:'maestro',tipo:'maestro',restaurantes:[],restaurante_ids:[],permisos:{},ultimo_acceso:new Date().toISOString(),bloqueado:false},
+   {usuario:'barra1',tipo:'restaurante',restaurantes:['Bar Uno'],restaurante_ids:['r1'],permisos:{pedidos:true},ultimo_acceso:null,bloqueado:!!window.__bloq}],
+ admin_bloquear_usuario:a=>{window.__bloq=a.p_bloquear;return null},
+ admin_registro_ver:()=>[{id:1,at:new Date().toISOString(),por:'maestro',accion:'editar',usuario:'barra1',detalle:{antes:{tipo:'restaurante',restaurantes:['Bar Uno'],permisos:{pedidos:true}},despues:{tipo:'restaurante',restaurantes:['Bar Uno'],permisos:{pedidos:true,mermas:true}}}}],
  mermas_exportadas:a=>{T.mermas.forEach(m=>{if(a.p_ids.includes(m.id))m.exportada_at=new Date().toISOString()});return a.p_ids.length},
 };
 window.supabase={createClient(){return{

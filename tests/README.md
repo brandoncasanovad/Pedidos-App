@@ -37,3 +37,11 @@ python3 tests/web/prueba_pedidos.py
 Recorre el módulo Pedidos (Resumen, Pedidos, 86, Albaranes, Ajustes, Administración), la vista Almacén,
 Caducidades y la edición de ubicaciones de inventario; comprueba que cargan todos los archivos de `web/js/`,
 que en móvil el nombre del restaurante se ve entero y que en escritorio la barra va en una fila.
+
+```
+python3 tests/web/prueba_seguridad.py
+```
+
+Importa un Excel real (necesita `openpyxl`) y comprueba la vista previa del catálogo maestro (no aplica hasta
+confirmar, columna Baja, aviso de Excel antiguo, «Sobrescribir»), el historial del catálogo, el bloqueo de usuarios,
+el historial de usuarios y «Cambiar mi contraseña». `tests/sql/prueba_v7.sql` prueba lo mismo en la base de datos.

@@ -127,8 +127,10 @@ function pintarMaestroAdmin(){
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn btn-borde btn-sm" onclick="$('maestro-excel').click()">${I('upload')} Importar Excel</button>
         <button class="btn btn-borde btn-sm" onclick="exportarMaestro()">${I('download')} Descargar catálogo en Excel</button>
+        <button class="btn btn-borde btn-sm" onclick="verHistorialCatalogo()">${I('clock')} Historial de cambios</button>
         <button class="btn btn-azul btn-sm" onclick="editarArticulo()">＋ Nuevo artículo</button>
-      </div></div>
+      </div>
+      <p class="muted" style="margin-top:10px">Antes de aplicar un Excel verás qué se crea, qué cambia y qué se rechaza. Para dar de baja un artículo, pon «Sí» en la columna <b>Baja</b>.</p></div>
     <input type="search" class="buscar" placeholder="Buscar por nombre, ID SAP o código…" value="${esc(UI.buscaMaestro||'')}" oninput="UI.buscaMaestro=this.value;pintarMaestroAdmin();this.focus();this.setSelectionRange(this.value.length,this.value.length)">
     <div class="card">${ver.map(a=>`<div class="lrow"><span class="nom"><b>${esc(a.nombre)}</b><br>
         <small class="muted">${a.id_sap?'SAP '+esc(a.id_sap):'<span class="rojo">sin ID SAP</span>'}${a.codigo?' · '+esc(a.codigo):''} · ${esc(a.unidad)}${a.formatos&&a.formatos.length?' · '+esc(textoFormatos(a.formatos)):''}</small></span>
@@ -154,25 +156,90 @@ async function editarArticulo(id){
 }
 async function importarMaestro(ev){
   const file=ev.target.files[0];ev.target.value='';if(!file)return;
+  let datos,descargado=null;
   try{
-    const filas=await leerExcel(file);if(!filas.length)return toast('Excel vacío',true);
+    if(typeof XLSX==='undefined')throw new Error('Cargando Excel… vuelve a intentarlo');
+    const wb=XLSX.read(await file.arrayBuffer());
+    const filas=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+    if(!filas.length)return toast('Excel vacío',true);
+    // Fecha de descarga que la app guarda en la hoja «Info» al exportar
+    const info=wb.Sheets.Info?XLSX.utils.sheet_to_json(wb.Sheets.Info,{header:1,defval:''}):[];
+    const fd=(info.find(r=>norm(r[0])==='descargado')||[])[1];
+    if(fd&&!isNaN(new Date(fd)))descargado=new Date(fd).toISOString();
     const c=n=>columnaExcel(filas,n);
     const cNom=c(['producto','nombre','articulo','descripcion','material descripcion']),cSap=c(['id sap','idsap','sap','material','material (id sap)','codigo sap']);
     const cCod=c(['codigo','codigo producto','cod','referencia']),cBar=c(['codigo barras','codigo de barras','ean','barras']);
-    const cUni=c(['unidad','ud','unidad de medida','medida']),cFmt=c(['formatos','formato']),cCat=c(['categoria','familia']);
+    const cUni=c(['unidad','ud','unidad de medida','medida']),cFmt=c(['formatos','formato']),cCat=c(['categoria','familia']),cBaja=c(['baja','dar de baja']);
     if(!cNom&&!cSap)return toast('No encuentro la columna Producto ni ID_SAP',true);
     const v=x=>x===undefined||x===null?'':String(x).trim();
-    const datos=filas.map(f=>({nombre:cNom?v(f[cNom]):'',id_sap:cSap?v(f[cSap]):'',codigo:cCod?v(f[cCod]):'',codigo_barras:cBar?v(f[cBar]):'',
-      unidad:cUni?v(f[cUni]):'',formatos:cFmt?leerFormatos(v(f[cFmt])):[],categoria:cCat?v(f[cCat]):''})).filter(f=>f.nombre||f.id_sap);
-    if(!await confirmar(`Se importarán ${datos.length} artículos al catálogo maestro. Los que ya existan (por ID SAP o nombre) se actualizan con lo que venga relleno.`,'Importar'))return;
-    const{data,error}=await sb.rpc('articulos_importar',{p_filas:datos});
+    datos=filas.map((f,i)=>({fila:i+2,nombre:cNom?v(f[cNom]):'',id_sap:cSap?v(f[cSap]):'',codigo:cCod?v(f[cCod]):'',codigo_barras:cBar?v(f[cBar]):'',
+      unidad:cUni?v(f[cUni]):'',formatos:cFmt?leerFormatos(v(f[cFmt])):[],categoria:cCat?v(f[cCat]):'',baja:cBaja?v(f[cBaja]):''})).filter(f=>f.nombre||f.id_sap);
+  }catch(e){return toast('Error: '+(e.message||e),true)}
+  let sobrescribir=false;
+  for(;;){
+    const{data:r,error}=await sb.rpc('articulos_importar_v2',{p_filas:datos,p_aplicar:false,p_sobrescribir:sobrescribir,p_descargado:descargado});
     if(error)return toast(error.message,true);
-    toast(`${I('check')} ${data.nuevos} nuevos · ${data.actualizados} actualizados`);cargarMaestroAdmin();
-  }catch(e){toast('Error: '+(e.message||e),true)}
+    const n=r.crear.length+r.cambiar.length+r.bajas.length;
+    const v=await dialogo({html:htmlVistaPrevia(r,sobrescribir,descargado),botones:[
+      {texto:'Cancelar',valor:null},
+      {texto:sobrescribir?'Solo rellenar vacíos':'Sobrescribir también lo que ya tiene valor',valor:'modo',clase:'btn-borde'},
+      ...(n?[{texto:'Aplicar '+n+(n===1?' cambio':' cambios'),valor:'ok',clase:'btn-azul'}]:[])]});
+    if(v==='modo'){sobrescribir=!sobrescribir;continue}
+    if(v!=='ok')return;
+    if(r.recientes.length&&!await confirmar(`${r.recientes.length} ${r.recientes.length===1?'artículo se ha cambiado':'artículos se han cambiado'} después de descargar este Excel. Si aplicas, se sustituye lo que se cambió. ¿Seguir?`,'Aplicar igualmente',true))return;
+    const{data:h,error:e2}=await sb.rpc('articulos_importar_v2',{p_filas:datos,p_aplicar:true,p_sobrescribir:sobrescribir,p_descargado:descargado});
+    if(e2)return toast(e2.message,true);
+    toast(`${I('check')} ${h.crear.length} nuevos · ${h.cambiar.length} actualizados · ${h.bajas.length} de baja`);
+    cargarMaestroAdmin();return;
+  }
+}
+// Valor legible de un campo del catálogo para la vista previa y el historial
+function valorCampo(k,x){
+  if(x===null||x===undefined||x==='')return '—';
+  if(k==='formatos')return textoFormatos(x)||'—';
+  return String(x);
+}
+const CAMPOS_ART={nombre:'Nombre',id_sap:'ID SAP',codigo:'Código',codigo_barras:'Código de barras',unidad:'Unidad',formatos:'Formatos',categoria:'Categoría'};
+function htmlCambios(c){
+  return Object.entries(c||{}).map(([k,x])=>`<div class="vp-cambio"><span>${esc(CAMPOS_ART[k]||k)}</span> ${x.antes!==undefined?`<s>${esc(valorCampo(k,x.antes))}</s> → `:''}<b>${esc(valorCampo(k,x.despues))}</b></div>`).join('');
+}
+function htmlVistaPrevia(r,sobrescribir,descargado){
+  const lim=40,mas=(L)=>L.length>lim?`<div class="muted vp-mas">y ${L.length-lim} más</div>`:'';
+  const sec=(t,L,fn,cl='')=>L.length?`<div class="vp-sec ${cl}"><h4>${t} · ${L.length}</h4>${L.slice(0,lim).map(fn).join('')}${mas(L)}</div>`:'';
+  return `<b>Vista previa de la importación</b>
+    <p class="muted" style="margin:6px 0 12px">Todavía no se ha cambiado nada. Modo: <b>${sobrescribir?'sobrescribir lo que ya tiene valor':'solo rellenar lo vacío'}</b>.${descargado?' Excel descargado el '+esc(new Date(descargado).toLocaleString('es-ES'))+'.':''}</p>
+    <div class="vp-cifras"><span class="badge b-v">${r.crear.length} nuevos</span><span class="badge b-az">${r.cambiar.length} cambian</span><span class="badge b-am">${r.bajas.length} de baja</span><span class="badge b-r">${r.rechazos.length} rechazados</span><span class="badge">${r.iguales} sin cambios</span></div>
+    ${r.recientes.length?`<div class="vp-aviso">${I('alert')} <b>Este Excel es antiguo para ${r.recientes.length} ${r.recientes.length===1?'artículo':'artículos'}</b>: se cambiaron después de descargarlo (${r.recientes.slice(0,5).map(x=>esc(x.nombre)+(x.por?' por '+esc(x.por):'')).join(', ')}${r.recientes.length>5?'…':''}). Si aplicas, se pisa ese cambio. Lo más seguro: descarga el catálogo otra vez.</div>`:''}
+    ${!sobrescribir&&r.omitidos?`<p class="muted vp-nota">${r.omitidos} ${r.omitidos===1?'dato no se cambia porque ya tiene':'datos no se cambian porque ya tienen'} valor. Para cambiarlos, pulsa «Sobrescribir».</p>`:''}
+    <div class="vp">
+    ${sec('Rechazados',r.rechazos,x=>`<div class="vp-fila"><b>Fila ${x.fila} · ${esc(x.nombre||'')}</b><span>${esc(x.motivo)}</span></div>`,'vp-rech')}
+    ${sec('Nuevos',r.crear,x=>`<div class="vp-fila"><b>${esc(x.nombre)}</b><span>${x.id_sap?'SAP '+esc(x.id_sap):'sin ID SAP'}</span></div>`)}
+    ${sec('Cambian',r.cambiar,x=>`<div class="vp-fila"><b>${esc(x.nombre)}</b>${htmlCambios(x.cambios)}</div>`)}
+    ${sec('Se dan de baja',r.bajas,x=>`<div class="vp-fila"><b>${esc(x.nombre)}</b><span>${x.id_sap?'SAP '+esc(x.id_sap):''}</span></div>`)}
+    </div>`;
+}
+async function verHistorialCatalogo(){
+  const{data,error}=await sb.rpc('articulos_historial_ver',{p_articulo:null,p_limite:200});
+  if(error)return toast(error.message,true);
+  const acc={alta:['Alta','b-v'],cambio:['Cambio','b-az'],baja:['Baja','b-r'],reactivado:['Reactivado','b-v']};
+  const filas=(data||[]).map(h=>{const[t,c]=acc[h.accion]||[h.accion,''];return `<div class="vp-fila">
+      <b>${esc(h.articulo)} <span class="badge ${c}">${t}</span>${h.origen==='excel'?' <span class="badge">Excel</span>':''}</b>
+      <span class="muted">${esc(new Date(h.at).toLocaleString('es-ES'))}${h.por?' · '+esc(h.por):''}</span>
+      ${h.accion==='cambio'?htmlCambios(h.cambios):''}</div>`}).join('');
+  dialogo({html:`<b>${I('clock')} Historial del catálogo</b><p class="muted" style="margin:6px 0 10px">Últimos 200 cambios, del más reciente al más antiguo.</p><div class="vp">${filas||'<p class="muted">Aún no hay cambios registrados.</p>'}</div>`,
+    botones:[{texto:'Cerrar',valor:null,clase:'btn-azul'}]});
 }
 function exportarMaestro(){
-  const filas=(DB.articulos||[]).map(a=>({Producto:a.nombre,ID_SAP:a.id_sap||'',Codigo:a.codigo||'',Codigo_barras:a.codigo_barras||'',Unidad:a.unidad||'',Formatos:textoFormatos(a.formatos),Categoria:a.categoria||''}));
-  descargarExcel('Catalogo_maestro_'+isoDe(new Date())+'.xlsx','Catálogo',filas,[34,14,14,16,10,24,16]);
+  if(typeof XLSX==='undefined')return toast('Cargando Excel… vuelve a intentarlo en un momento',true);
+  const filas=(DB.articulos||[]).map(a=>({Producto:a.nombre,ID_SAP:a.id_sap||'',Codigo:a.codigo||'',Codigo_barras:a.codigo_barras||'',Unidad:a.unidad||'',Formatos:textoFormatos(a.formatos),Categoria:a.categoria||'',Baja:''}));
+  const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(filas.length?filas:[{Producto:'',ID_SAP:'',Codigo:'',Codigo_barras:'',Unidad:'',Formatos:'',Categoria:'',Baja:''}]);
+  ws['!cols']=[34,14,14,16,10,24,16,8].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,ws,'Catálogo');
+  // La fecha de descarga permite avisar al importar si alguien cambió algo después
+  const info=XLSX.utils.aoa_to_sheet([['Descargado',new Date().toISOString()],['Uso','Edita la hoja Catálogo y vuelve a importarla. No borres esta hoja.'],['Baja','Pon «Sí» en la columna Baja para dar de baja un artículo.']]);
+  info['!cols']=[{wch:12},{wch:60}];
+  XLSX.utils.book_append_sheet(wb,info,'Info');
+  XLSX.writeFile(wb,'Catalogo_maestro_'+isoDe(new Date())+'.xlsx');
 }
 
 // ---------- Ajustes: ubicaciones de inventario y centro SAP ----------

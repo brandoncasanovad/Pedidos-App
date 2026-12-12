@@ -111,6 +111,7 @@ async function menuCuenta(){
   if(pushDisponible()&&(P.pedidos||P.almacen))ops.push({texto:(await pushActiva()?'<svg class="ic"><use href="#i-phone"/></svg> Notificaciones con la app cerrada: activadas':'<svg class="ic"><use href="#i-phone"/></svg> Activar notificaciones con la app cerrada'),valor:'push'});
   if(P.almacen&&R)ops.push({texto:I('maximize')+(document.body.classList.contains('grande')?' Vista grande (tablet): activada':' Vista grande (tablet)'),valor:'grande'});
   if(UI.rol?.superadmin)ops.push({texto:'<svg class="ic"><use href="#i-shield"/></svg> Panel de administración',valor:'admin'});
+  ops.push({texto:I('key')+' Cambiar mi contraseña',valor:'clave'});
   ops.push({texto:'<svg class="ic"><use href="#i-logout"/></svg> Cerrar sesión',valor:'salir',clase:'btn-rojo-b'});
   ops.push({texto:'Cancelar',valor:null});
   $('dlg-botones').classList.add('dlg-menu');
@@ -123,6 +124,7 @@ async function menuCuenta(){
   else if(v==='avisos')activarAvisos(!DEV.avisos);
   else if(v==='push')alternarPush();
   else if(v==='grande'){const on=!document.body.classList.contains('grande');document.body.classList.toggle('grande',on);lsSet('vista_grande',on);renderAlmacen()}
+  else if(v==='clave')cambiarMiClave();
   else if(v==='salir')cerrarSesion();
 }
 
@@ -381,6 +383,21 @@ function limpiarSesion(){
   if(UI.tab!==0)goTab(0);
   renderPedidoUI();renderAlmacen();renderAlbaranes();
   $('lista-mis').innerHTML='';$('dot-mis').style.display='none';$('cad-lista').innerHTML='';$('dot-cad').style.display='none';
+}
+// Cada usuario puede cambiar su propia contraseña (necesita la sesión abierta)
+async function cambiarMiClave(){
+  const prom=dialogo({html:`<b>${I('key')} Cambiar mi contraseña</b><div style="margin-top:12px;text-align:left">
+      <div class="cfg-row"><label for="mc-1">Nueva contraseña (mínimo 6 caracteres)</label><input type="password" id="mc-1" autocomplete="new-password"></div>
+      <div class="cfg-row"><label for="mc-2">Repítela</label><input type="password" id="mc-2" autocomplete="new-password"></div></div>`,
+    botones:[{texto:'Cancelar',valor:null},{texto:'Cambiar',valor:'ok',clase:'btn-azul'}]});
+  // Leer los campos antes de que el diálogo se cierre
+  let a='',b='';$('dlg-botones').addEventListener('click',()=>{a=$('mc-1').value;b=$('mc-2').value},{capture:true,once:true});
+  if(await prom!=='ok')return;
+  if(a.length<6)return toast('La contraseña necesita al menos 6 caracteres',true);
+  if(a!==b)return toast('Las dos contraseñas no coinciden',true);
+  const{error}=await sb.auth.updateUser({password:a});
+  if(error)return toast(/different|same/i.test(error.message)?'La nueva contraseña tiene que ser distinta de la actual':error.message,true);
+  toast(I('check')+' Contraseña cambiada');
 }
 async function cerrarSesion(){
   if(!await confirmar('¿Cerrar la sesión'+(R?' de '+R.nombre:'')+' en este dispositivo?','Cerrar sesión',true))return;

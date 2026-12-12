@@ -121,12 +121,14 @@ async function cargarUsuarios(){
   if(error)return toast(error.message,true);
   UI.usuarios=data||[];
   const et={maestro:'b-am',restaurante:'b-v',almacen:'b-az','sin acceso':'b-r'};
-  $('usuarios-lista').innerHTML=UI.usuarios.map((u,i)=>`<div class="lrow usr-row">
-      <span class="nom"><b>${ICONO_TIPO[u.tipo]||''} ${esc(u.usuario)}</b> <span class="badge ${et[u.tipo]||''}">${esc(u.tipo==='almacen'?'almacén':u.tipo)}</span><br>
-        <small class="muted">${u.tipo==='maestro'?'Todos los restaurantes':u.restaurantes.length?esc(u.restaurantes.join(', ')):'—'}${resumenPermisos(u)?' · '+esc(resumenPermisos(u)):''}${u.ultimo_acceso?' · último acceso '+new Date(u.ultimo_acceso).toLocaleDateString('es-ES'):''}</small></span>
-      ${u.tipo==='maestro'?'':`<button class="btn-link" onclick="editarUsuario(${i})">Editar</button>
+  $('usuarios-lista').innerHTML=`<div class="lrow usr-cab"><span class="muted">${UI.usuarios.length} ${UI.usuarios.length===1?'usuario':'usuarios'}</span><button class="btn-link" onclick="verRegistroAdmin()">${I('clock')} Historial de cambios</button></div>`+UI.usuarios.map((u,i)=>`<div class="lrow usr-row${u.bloqueado?' usr-bloq':''}">
+      <span class="nom"><b>${ICONO_TIPO[u.tipo]||''} ${esc(u.usuario)}</b> <span class="badge ${et[u.tipo]||''}">${esc(u.tipo==='almacen'?'almacén':u.tipo)}</span>${u.bloqueado?' <span class="badge b-r">bloqueado</span>':''}<br>
+        <small class="muted">${u.tipo==='maestro'?'Todos los restaurantes':u.restaurantes.length?esc(u.restaurantes.join(', ')):'—'}${resumenPermisos(u)?' · '+esc(resumenPermisos(u)):''}</small><br>
+        <small class="muted">${u.ultimo_acceso?'Último acceso '+haceCuanto(u.ultimo_acceso):'Nunca ha entrado'}</small></span>
+      ${u.tipo==='maestro'?'':`<span class="usr-acc"><button class="btn-link" onclick="editarUsuario(${i})">Editar</button>
       <button class="btn-link" data-u="${esc(u.usuario)}" onclick="cambiarClave(this.dataset.u)">Contraseña</button>
-      <button class="del" title="Borrar usuario" data-u="${esc(u.usuario)}" onclick="borrarUsuario(this.dataset.u)"><svg class="ic"><use href="#i-trash"/></svg></button>`}
+      <button class="btn-link" data-u="${esc(u.usuario)}" data-b="${u.bloqueado?1:0}" onclick="bloquearUsuario(this.dataset.u,this.dataset.b!=='1')">${u.bloqueado?'Desbloquear':'Bloquear'}</button>
+      <button class="del" title="Borrar usuario" aria-label="Borrar usuario" data-u="${esc(u.usuario)}" onclick="borrarUsuario(this.dataset.u)"><svg class="ic"><use href="#i-trash"/></svg></button></span>`}
     </div>`).join('')||'<div class="lrow muted">Sin usuarios</div>';
 }
 async function crearUsuario(){
@@ -163,8 +165,29 @@ async function cambiarClave(usuario){
   if(error)return toast(error.message,true);
   toast('<svg class="ic"><use href="#i-check"/></svg> Contraseña de '+usuario+' cambiada');
 }
+async function bloquearUsuario(usuario,bloquear){
+  if(bloquear&&!await confirmar('¿Bloquear a '+usuario+'? No podrá entrar hasta que lo desbloquees. No se borra nada; si ya tenía la app abierta, la sesión se cierra en menos de una hora.','Bloquear',true))return;
+  const{error}=await sb.rpc('admin_bloquear_usuario',{p_usuario:usuario,p_bloquear:bloquear});
+  if(error)return toast(error.message,true);
+  toast(I('check')+' '+usuario+(bloquear?' bloqueado':' desbloqueado'));cargarUsuarios();
+}
+const ACC_ADMIN={crear:['Alta','b-v'],editar:['Permisos','b-az'],'contraseña':['Contraseña','b-am'],bloquear:['Bloqueado','b-r'],desbloquear:['Desbloqueado','b-v'],borrar:['Borrado','b-r']};
+function textoAccesos(a){
+  if(!a||!a.tipo)return 'sin acceso';
+  const p=a.permisos?PERMISOS.filter(([k])=>a.permisos[k]).map(([,t])=>t.toLowerCase()).join(', '):'';
+  return (a.tipo==='almacen'?'Almacén':'Restaurante')+': '+(a.restaurantes||[]).join(', ')+(p?' · '+p:'');
+}
+async function verRegistroAdmin(){
+  const{data,error}=await sb.rpc('admin_registro_ver',{p_limite:200});
+  if(error)return toast(error.message,true);
+  const filas=(data||[]).map(r=>{const[t,c]=ACC_ADMIN[r.accion]||[r.accion,''];const d=r.detalle||{};
+    const det=r.accion==='editar'?`<div class="vp-cambio"><s>${esc(textoAccesos(d.antes))}</s> → <b>${esc(textoAccesos(d.despues))}</b></div>`:(r.accion==='crear'||r.accion==='borrar')&&d.tipo?`<div class="vp-cambio">${esc(textoAccesos(d))}</div>`:'';
+    return `<div class="vp-fila"><b>${esc(r.usuario||'')} <span class="badge ${c}">${t}</span></b><span class="muted">${esc(new Date(r.at).toLocaleString('es-ES'))}${r.por?' · por '+esc(r.por):''}</span>${det}</div>`}).join('');
+  dialogo({html:`<b>${I('clock')} Historial de usuarios</b><p class="muted" style="margin:6px 0 10px">Altas, cambios de permisos, contraseñas, bloqueos y bajas. Las contraseñas nunca se guardan.</p><div class="vp">${filas||'<p class="muted">Aún no hay cambios registrados.</p>'}</div>`,
+    botones:[{texto:'Cerrar',valor:null,clase:'btn-azul'}]});
+}
 async function borrarUsuario(usuario){
-  if(!await confirmar('¿Borrar el usuario '+usuario+'? Dejará de poder entrar. Los restaurantes y sus datos no se borran.'))return;
+  if(!await confirmar('¿Borrar el usuario '+usuario+' para siempre? No se puede deshacer. Si solo quieres que deje de entrar, usa «Bloquear», que se puede deshacer. Los restaurantes y sus datos no se borran.','Borrar para siempre',true))return;
   const{error}=await sb.rpc('admin_borrar_usuario',{p_usuario:usuario});
   if(error)return toast(error.message,true);
   toast('Usuario borrado');cargarAdmin();
