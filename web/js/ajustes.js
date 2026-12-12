@@ -1,0 +1,461 @@
+// =====================================================================
+//  Ajustes y Administración: personalización, usuarios, puntos de venta, áreas, catálogo y fotos.
+//  Parte de index.html; comparte sus variables y funciones globales.
+// =====================================================================
+
+// =====================================================================
+//  Ajustes: personalización (con PIN)
+// =====================================================================
+async function desbloquear(){
+  const pin=$('pin-entrada').value.trim();
+  const{data,error}=await sb.rpc('comprobar_pin',{p_restaurante:R.id,p_pin:pin});
+  if(error)return toast(error.message,true);
+  if(!data)return toast('PIN incorrecto',true);
+  UI.pin=pin;UI.pinOk=true;$('pin-entrada').value='';pintarAjustes();
+}
+function htmlDispositivo(){
+  return `<div class="switch"><span><svg class="ic"><use href="#i-pin"/></svg> Zona de este dispositivo: <b>${esc(DEV.origen||'—')}</b>${DEV.persona?' · '+esc(DEV.persona):''}</span><button class="btn-link" onclick="abrirOrigen()">Cambiar</button></div>
+    <label class="switch"><svg class="ic"><use href="#i-bell"/></svg> Avisarme de pedidos nuevos en este dispositivo <input type="checkbox" ${DEV.avisos?'checked':''} onchange="activarAvisos(this.checked)"></label>
+    ${puedeCambiar()?`<div class="switch"><span><svg class="ic"><use href="#i-swap"/></svg> Acceso de ${UI.acceso==='propio'?'propietario':UI.acceso==='admin'?'administrador':'maestro'}</span><button class="btn-link" onclick="mostrarSelector()">Cambiar de restaurante</button></div>`:''}
+    <div class="switch"><span><svg class="ic"><use href="#i-user"/></svg> ${esc(UI.cuenta||'')}</span><button class="btn-link" onclick="cerrarSesion()">Cerrar sesión</button></div>`;
+}
+function pintarAjustes(){
+  if(!R)return;
+  const bloq=!UI.pinOk;
+  $('ajustes-bloqueo').style.display=bloq?'block':'none';
+  $('ajustes-contenido').style.display=bloq?'none':'block';
+  if(bloq){$('dispositivo-card-bloq').innerHTML=htmlDispositivo();return}
+  const P=UI.P||{};
+  $('ajustes-personalizar').style.display=P.personalizar?'block':'none';
+  $('ajustes-catalogo').style.display=P.catalogo?'block':'none';
+  if(AJ._rid!==R.id)AJ={_rid:R.id,nombre:R.nombre,color:R.color,logo:R.logo_url,modulos:Object.assign({almacen:true,albaranes:true},R.modulos||{})};
+  $('aj-nombre').value=AJ.nombre;$('aj-nombre').oninput=e=>AJ.nombre=e.target.value;
+  $('aj-codigo').textContent=UI.cuenta||'';
+  $('aj-paleta').innerHTML=PALETA.map(c=>`<button style="background:${c}" class="${c.toLowerCase()===String(AJ.color).toLowerCase()?'sel':''}" onclick="AJ.color='${c}';aplicarTema('${c}');pintarAjustes()"></button>`).join('')+
+    `<input type="color" value="${esc(AJ.color)}" title="Otro color" onchange="AJ.color=this.value;aplicarTema(this.value);pintarAjustes()">`;
+  const img=$('aj-logo-img');if(AJ.logo){img.src=AJ.logo;img.style.display='block'}else img.style.display='none';
+  $('aj-mod-almacen').checked=AJ.modulos.almacen!==false;$('aj-mod-almacen').onchange=e=>AJ.modulos.almacen=e.target.checked;
+  $('aj-mod-albaranes').checked=AJ.modulos.albaranes!==false;$('aj-mod-albaranes').onchange=e=>AJ.modulos.albaranes=e.target.checked;
+  $('dispositivo-card').innerHTML=htmlDispositivo();
+  renderAdmin();
+}
+function cargarLogo(ev){
+  const f=ev.target.files[0];ev.target.value='';if(!f)return;
+  const img=new Image();
+  img.onload=()=>{
+    const s=Math.min(1,480/img.width,160/img.height);
+    const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    AJ.logo=c.toDataURL('image/png');URL.revokeObjectURL(img.src);pintarAjustes();
+  };
+  img.onerror=()=>toast('No se pudo leer la imagen',true);
+  img.src=URL.createObjectURL(f);
+}
+async function guardarAjustes(){
+  const pinNuevo=$('aj-pin-nuevo').value.trim();
+  const{data,error}=await sb.rpc('guardar_ajustes',{p_restaurante:R.id,p_pin:UI.pin||'',p_nombre:AJ.nombre,p_color:AJ.color,p_logo:AJ.logo||null,p_modulos:AJ.modulos,p_pin_nuevo:pinNuevo||null});
+  if(error)return toast(error.message,true);
+  R=data;AJ={};pintarMarca();
+  if(pinNuevo){UI.pin=pinNuevo;UI.tienePin=true;$('aj-pin-nuevo').value=''}
+  pintarAjustes();toast('<svg class="ic"><use href="#i-check"/></svg> Personalización guardada');
+}
+
+// =====================================================================
+//  Administración de la plataforma (solo administrador)
+// =====================================================================
+async function cargarAdmin(){
+  if(!UI.rol?.superadmin)return;
+  $('admin-lista').innerHTML='<div class="empty"><span class="loader oscuro"></span></div>';
+  const{data,error}=await sb.rpc('admin_restaurantes');
+  if(error){$('admin-lista').innerHTML='';return toast(error.message,true)}
+  UI.adminData=data||[];renderAdminPlataforma();pintarFormUsuario();cargarUsuarios();
+}
+function renderAdminPlataforma(){
+  const q=norm(UI.buscaPlat||'');
+  const L=(UI.adminData||[]).filter(r=>!q||norm(r.nombre).includes(q)||(r.usuarios||[]).some(u=>norm(u).includes(q)));
+  const act=(UI.adminData||[]).filter(r=>r.activo).length;
+  $('admin-resumen').textContent=`${(UI.adminData||[]).length} restaurantes · ${act} activos`;
+  $('admin-lista').innerHTML=L.map(r=>{
+    const ini=esc((r.nombre||'?').trim().charAt(0).toUpperCase());
+    return `<div class="card adm-card ${r.activo?'':'inactivo'}">
+      <div class="adm-head">
+        <span class="sel-logo ${r.logo_url?'img':''}" style="background:${esc(r.color||'#185FA5')}">${r.logo_url?`<img src="${esc(r.logo_url)}" alt="">`:ini}</span>
+        <div class="pinfo"><div class="ptitle">${esc(r.nombre)} ${r.activo?'<span class="badge b-v">Activo</span>':'<span class="badge b-r">Desactivado</span>'}</div>
+          <div class="pmeta">alta ${new Date(r.creado).toLocaleDateString('es-ES')}</div></div>
+      </div>
+      <div class="adm-stats"><span><b>${r.productos}</b> productos</span><span><b>${r.pendientes}</b> pedidos pendientes</span><span><b>${r.albaranes}</b> albaranes</span></div>
+      <div class="adm-maestros"><span class="muted">Usuarios:</span> ${(r.usuarios||[]).map(u=>`<span class="fmt-tag"><svg class="ic"><use href="#i-user"/></svg> ${esc(u)}</span>`).join('')||'<span class="badge b-am">Sin usuarios</span>'}</div>
+      <div class="acciones">
+        <button class="btn btn-azul btn-sm" onclick="entrarComoAdmin('${r.id}')">Entrar</button>
+        <button class="btn ${r.activo?'btn-rojo-b':'btn-borde'} btn-sm" onclick="activarRest('${r.id}',${!r.activo})">${r.activo?'Desactivar':'Reactivar'}</button>
+      </div></div>`;
+  }).join('')||'<div class="empty"><span class="ico"><svg class="ic"><use href="#i-store"/></svg></span>No hay restaurantes</div>';
+}
+function claveAleatoria(){const c='abcdefghjkmnpqrstuvwxyz23456789';let s='';const a=crypto.getRandomValues(new Uint32Array(10));for(const n of a)s+=c[n%c.length];return s.slice(0,5)+'-'+s.slice(5)}
+const PERMISOS=[['pedidos','Hacer pedidos'],['albaranes','Ver sus albaranes'],['caducidades','Caducidades'],['informes','Resumen e informes'],['catalogo','Gestionar catálogo y zonas'],['personalizar','Personalizar el restaurante'],['mermas','Mermas'],['inventarios','Inventarios']];
+// Pinta la elección de restaurantes y permisos según el tipo (pref = prefijo de ids, sel = valores actuales)
+function htmlAccesos(pref,tipo,sel={}){
+  const L=UI.adminData||[],ids=sel.restaurante_ids||[],per=sel.permisos||{pedidos:true};
+  const rests=`<span class="muted">${tipo==='almacen'?'Restaurantes de los que recibe pedidos:':'Restaurante:'}</span>`+
+    L.map(r=>`<label class="usr-rest"><input type="${tipo==='almacen'?'checkbox':'radio'}" name="${pref}-r" value="${r.id}" ${ids.includes(r.id)?'checked':''}> ${esc(r.nombre)}</label>`).join('');
+  const perms=tipo==='restaurante'?`<span class="muted">Permisos:</span>`+PERMISOS.map(([k,t])=>`<label class="usr-rest"><input type="checkbox" name="${pref}-p" value="${k}" ${per[k]?'checked':''}> ${t}</label>`).join(''):'<span class="muted">El almacén ve las pestañas Almacén y Albaranes de sus restaurantes.</span>';
+  return {rests,perms};
+}
+function leerAccesos(pref){
+  return {
+    restaurantes:[...document.querySelectorAll(`input[name="${pref}-r"]:checked`)].map(i=>i.value),
+    permisos:Object.fromEntries(PERMISOS.map(([k])=>[k,!!document.querySelector(`input[name="${pref}-p"][value="${k}"]:checked`)]))
+  };
+}
+function pintarFormUsuario(){
+  const h=htmlAccesos('nu',$('nu-tipo').value);
+  $('nu-rests').innerHTML=h.rests;$('nu-permisos').innerHTML=h.perms;
+}
+const ICONO_TIPO={maestro:'<svg class="ic"><use href="#i-crown"/></svg>',almacen:'<svg class="ic"><use href="#i-warehouse"/></svg>',restaurante:'<svg class="ic"><use href="#i-utensils"/></svg>','sin acceso':'<svg class="ic"><use href="#i-alert"/></svg>'};
+function resumenPermisos(u){
+  if(u.tipo!=='restaurante')return '';
+  const p=u.permisos||{};return PERMISOS.filter(([k])=>p[k]).map(([,t])=>t.toLowerCase()).join(', ')||'sin permisos';
+}
+async function cargarUsuarios(){
+  const{data,error}=await sb.rpc('admin_usuarios');
+  if(error)return toast(error.message,true);
+  UI.usuarios=data||[];
+  const et={maestro:'b-am',restaurante:'b-v',almacen:'b-az','sin acceso':'b-r'};
+  $('usuarios-lista').innerHTML=UI.usuarios.map((u,i)=>`<div class="lrow usr-row">
+      <span class="nom"><b>${ICONO_TIPO[u.tipo]||''} ${esc(u.usuario)}</b> <span class="badge ${et[u.tipo]||''}">${esc(u.tipo==='almacen'?'almacén':u.tipo)}</span><br>
+        <small class="muted">${u.tipo==='maestro'?'Todos los restaurantes':u.restaurantes.length?esc(u.restaurantes.join(', ')):'—'}${resumenPermisos(u)?' · '+esc(resumenPermisos(u)):''}${u.ultimo_acceso?' · último acceso '+new Date(u.ultimo_acceso).toLocaleDateString('es-ES'):''}</small></span>
+      ${u.tipo==='maestro'?'':`<button class="btn-link" onclick="editarUsuario(${i})">Editar</button>
+      <button class="btn-link" data-u="${esc(u.usuario)}" onclick="cambiarClave(this.dataset.u)">Contraseña</button>
+      <button class="del" title="Borrar usuario" data-u="${esc(u.usuario)}" onclick="borrarUsuario(this.dataset.u)"><svg class="ic"><use href="#i-trash"/></svg></button>`}
+    </div>`).join('')||'<div class="lrow muted">Sin usuarios</div>';
+}
+async function crearUsuario(){
+  const usuario=$('nu-usuario').value.trim(),clave=$('nu-clave').value,tipo=$('nu-tipo').value;
+  const{restaurantes,permisos}=leerAccesos('nu');
+  if(!usuario||!clave)return toast('Escribe usuario y contraseña',true);
+  if(usuario.includes('@'))return toast('El usuario no lleva @ (es un nombre, no un email)',true);
+  if(!restaurantes.length)return toast(tipo==='almacen'?'Elige al menos un restaurante':'Elige el restaurante',true);
+  const{error}=await sb.rpc('admin_crear_usuario',{p_usuario:usuario,p_clave:clave,p_tipo:tipo,p_restaurantes:restaurantes,p_permisos:permisos});
+  if(error)return toast(error.message,true);
+  $('nu-usuario').value='';$('nu-clave').value='';cargarAdmin();
+  await dialogo({html:`<b><svg class="ic"><use href="#i-check"/></svg> Usuario creado</b><br><br>Usuario: <b>${esc(usuario)}</b><br>Contraseña: <b>${esc(clave)}</b><br><br><span class="muted">Apúntala y dásela a quien vaya a usarlo: no se vuelve a mostrar.</span>`,botones:[{texto:'Entendido',valor:true,clase:'btn-azul'}]});
+}
+async function editarUsuario(i){
+  const u=UI.usuarios[i];if(!u)return;
+  let tipo=u.tipo==='almacen'?'almacen':'restaurante';
+  const pinta=()=>{const h=htmlAccesos('ed',tipo,u);return `<b>Editar ${esc(u.usuario)}</b>
+    <div style="margin-top:12px"><select id="ed-tipo" style="width:100%"><option value="restaurante" ${tipo==='restaurante'?'selected':''}>Restaurante: hace pedidos</option><option value="almacen" ${tipo==='almacen'?'selected':''}>Almacén: recibe pedidos</option></select></div>
+    <div class="usr-rests" id="ed-rests">${h.rests}</div><div class="usr-rests" id="ed-perms">${h.perms}</div>`};
+  const prom=dialogo({html:pinta(),botones:[{texto:'Cancelar',valor:false},{texto:'Guardar',valor:true,clase:'btn-azul'}]});
+  $('ed-tipo').onchange=e=>{tipo=e.target.value;const h=htmlAccesos('ed',tipo,{});$('ed-rests').innerHTML=h.rests;$('ed-perms').innerHTML=h.perms};
+  // Leer antes de que el diálogo se cierre
+  let datos=null;$('dlg-botones').addEventListener('click',()=>{datos=leerAccesos('ed')},{capture:true,once:true});
+  if(!await prom)return;
+  if(!datos||!datos.restaurantes.length)return toast('Elige al menos un restaurante',true);
+  const{error}=await sb.rpc('admin_editar_usuario',{p_usuario:u.usuario,p_tipo:tipo,p_restaurantes:datos.restaurantes,p_permisos:datos.permisos});
+  if(error)return toast(error.message,true);
+  toast('<svg class="ic"><use href="#i-check"/></svg> '+u.usuario+' actualizado');cargarAdmin();
+}
+async function cambiarClave(usuario){
+  const clave=await pedirTexto('Nueva contraseña para '+usuario+' (mínimo 6 caracteres):',claveAleatoria());
+  if(!clave)return;
+  const{error}=await sb.rpc('admin_cambiar_clave',{p_usuario:usuario,p_clave:clave});
+  if(error)return toast(error.message,true);
+  toast('<svg class="ic"><use href="#i-check"/></svg> Contraseña de '+usuario+' cambiada');
+}
+async function borrarUsuario(usuario){
+  if(!await confirmar('¿Borrar el usuario '+usuario+'? Dejará de poder entrar. Los restaurantes y sus datos no se borran.'))return;
+  const{error}=await sb.rpc('admin_borrar_usuario',{p_usuario:usuario});
+  if(error)return toast(error.message,true);
+  toast('Usuario borrado');cargarAdmin();
+}
+async function entrarComoAdmin(id){
+  let r=(UI.restaurantes||[]).find(x=>x.id===id);
+  if(!r){const{data}=await sb.from('restaurantes').select('*').eq('id',id).maybeSingle();r=data;if(r)UI.restaurantes.push(r)}
+  if(r)abrirRestaurante(r);
+}
+async function activarRest(id,activo){
+  const r=UI.adminData.find(x=>x.id===id);
+  if(!activo&&!await confirmar('¿Desactivar "'+r.nombre+'"? Su cuenta dejará de poder entrar hasta que lo reactives. No se borra ningún dato.'))return;
+  const{error}=await sb.rpc('admin_activar',{p_restaurante:id,p_activo:activo});
+  if(error)return toast(error.message,true);
+  toast(activo?'<svg class="ic"><use href="#i-check"/></svg> Reactivado':'Desactivado');cargarAdmin();
+}
+
+// =====================================================================
+//  Ajustes: puntos de venta, áreas y catálogo
+// =====================================================================
+const COLORES_ADMIN=Object.entries(COLORES).map(([k,v])=>({k,bg:v.bg}));
+function renderAdmin(){
+  if(!R)return;
+  $('admin-pvs').innerHTML=DB.pvs.map(pv=>
+    `<div class="lrow"><span class="nom"><svg class="ic"><use href="#i-store"/></svg> ${esc(pv.nombre)}</span><button class="del" onclick="borrarPV('${pv.id}')"><svg class="ic"><use href="#i-trash"/></svg></button></div>`
+  ).join('')||'<div class="lrow"><span class="nom muted">Sin puntos de venta</span></div>';
+  const opZonas=z=>DB.zonas.map(o=>`<option value="${o.id}" ${o.id===z?'selected':''}>${esc(o.nombre)}</option>`).join('');
+  $('admin-zonas').innerHTML=DB.zonas.map(z=>{
+    const secs=DB.areas.filter(a=>a.zona_id===z.id);
+    return `<div class="card zona-card">
+      <div class="zona-head"><b><svg class="ic"><use href="#i-pin"/></svg> ${esc(z.nombre)}</b><span class="muted">${DB.productos.filter(p=>mismaZona(p.zona,z.nombre)).length} productos</span><button class="del" title="Borrar zona" onclick="borrarZona('${z.id}')"><svg class="ic"><use href="#i-trash"/></svg></button></div>
+      <div class="secc-list">${secs.map(a=>`<span class="secc">${esc(a.nombre)} <small>${DB.productos.filter(p=>mismaZona(p.zona,z.nombre)&&p.area===a.nombre).length}</small>
+        <select title="Mover a otra zona" onchange="moverSeccion('${a.id}',this.value)">${opZonas(z.id)}</select>
+        <button title="Borrar sección" onclick="borrarArea('${a.id}')">×</button></span>`).join('')||'<span class="muted">Sin secciones</span>'}</div>
+      <div class="fmt-add-row"><input type="text" id="ns_${z.id}" placeholder="Nueva sección en ${esc(z.nombre)}" onkeydown="if(event.key==='Enter')agregarArea('${z.id}')"><button class="btn btn-azul btn-sm" onclick="agregarArea('${z.id}')">+</button></div>
+    </div>`;
+  }).join('')||'<div class="card card-pad muted">Sin zonas</div>';
+  $('np-area').innerHTML=DB.areas.map(a=>`<option value="${a.id}">${esc(a.zona?a.zona+' › ':'')}${esc(a.nombre)}</option>`).join('');
+  $('prod-count').textContent=DB.productos.length+' productos en el catálogo';
+  const q=norm(UI.buscaAdmin);
+  const lista=(q?DB.productos.filter(p=>norm(p.nombre).includes(q)||norm(p.area).includes(q)||norm(p.zona).includes(q)):DB.productos);
+  const vis=lista.slice(0,200);
+  $('admin-prods').innerHTML=vis.map(p=>{
+    const fmts=getFormatos(p);
+    const tags=fmts.map((f,i)=>`<span class="fmt-tag">${esc(f)}<button onclick="quitarFmt('${p.id}',${i})">×</button></span>`).join('');
+    const colActual=normColor(p.color);
+    const cpBtns=COLORES_ADMIN.map(c=>`<button class="cp-btn ${colActual===c.k?'sel':''}" style="background:${c.bg}" title="${c.k}" onclick="setColorProd('${p.id}','${c.k}')"></button>`).join('');
+    return `<div class="lrow" style="flex-direction:column;align-items:flex-start;gap:6px;${colorStyle(colActual)}">
+      <div style="display:flex;width:100%;align-items:center">
+        ${p.foto_url?`<img class="pfoto" src="${esc(p.foto_url)}" loading="lazy" alt="" onclick="verFoto('${p.id}')">`:''}<span class="nom"><b>${esc(p.nombre)}</b> <span class="muted">· ${esc(p.unidad)} · ${esc(p.zona?p.zona+' › ':'')}${esc(p.area)}</span>
+          <span class="prod-extra">${p.codigo_barras?`<span>${I('scan')} ${esc(p.codigo_barras)}</span>`:''}${p.ubicacion?`<span>${I('pin')} ${esc(p.ubicacion)}</span>`:''}${p.sin_stock?`<span class="rojo">${I('box-off')} Sin stock</span>`:''}</span></span>
+        <button class="del" title="Foto" onclick="elegirFoto('${p.id}')">${I('camera')}</button>
+        <button class="del" title="Código y ubicación" onclick="editarDetalles('${p.id}')">${I('pencil')}</button>
+        <button class="del" onclick="borrarProducto('${p.id}')"><svg class="ic"><use href="#i-trash"/></svg></button>
+      </div>
+      <div style="padding-left:2px">${tags}
+        <div class="fmt-add-row">
+          <input type="text" id="nf_${p.id}" placeholder="+ formato" onkeydown="if(event.key==='Enter')addFmt('${p.id}')">
+          <button class="btn btn-azul btn-sm" onclick="addFmt('${p.id}')">+</button>
+        </div>
+      </div>
+      <div class="color-picker">${cpBtns}
+        <button class="cp-btn cp-none ${!colActual?'sel':''}" title="Sin color" onclick="setColorProd('${p.id}','')"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+    </div>`;
+  }).join('')+(lista.length>vis.length?`<div class="lrow"><span class="nom muted">Se muestran 200 de ${lista.length}. Usa el buscador para encontrar el resto.</span></div>`:'')
+   ||'<div class="lrow"><span class="nom muted">Catálogo vacío</span></div>';
+}
+async function setColorProd(prodId,color){
+  const p=DB.productos.find(x=>x.id===prodId);if(!p)return;
+  const{error}=await sb.from('productos').update({color:color||null}).eq('id',prodId);
+  if(error)return toast('Error: '+error.message,true);
+  p.color=color||null;renderAdmin();renderPedidoUI();
+}
+async function agregarPV(){
+  const n=$('nuevo-pv').value.trim();if(!n)return;
+  const{error}=await sb.from('puntos_venta').insert({restaurante_id:R.id,nombre:n});
+  if(error)return toast('Error: '+error.message,true);
+  $('nuevo-pv').value='';toast('Punto de venta añadido');cargarCatalogo();
+}
+async function borrarPV(id){
+  if(!await confirmar('¿Desactivar este punto de venta?'))return;
+  const{error}=await sb.from('puntos_venta').update({activo:false}).eq('id',id);
+  if(error)return toast('Error: '+error.message,true);
+  toast('Desactivado');cargarCatalogo();
+}
+async function agregarZona(){
+  const n=$('nueva-zona').value.trim();if(!n)return;
+  if(DB.zonas.some(z=>norm(z.nombre)===norm(n)))return toast('Esa zona ya existe',true);
+  const{error}=await sb.from('zonas').insert({restaurante_id:R.id,nombre:n,orden:DB.zonas.length+1});
+  if(error)return toast('Error: '+error.message,true);
+  $('nueva-zona').value='';toast('Zona añadida');cargarCatalogo();
+}
+async function borrarZona(id){
+  const z=DB.zonas.find(x=>x.id===id);if(!z)return;
+  const prods=DB.productos.filter(p=>mismaZona(p.zona,z.nombre));
+  if(!await confirmar(`¿Borrar la zona "${z.nombre}" y sus secciones?`+(prods.length?`\nSus ${prods.length} productos se desactivarán.`:'')))return;
+  for(let i=0;i<prods.length;i+=200){
+    const{error}=await sb.from('productos').update({activo:false}).in('id',prods.slice(i,i+200).map(p=>p.id));
+    if(error)return toast('Error: '+error.message,true);
+  }
+  const{error}=await sb.from('zonas').delete().eq('id',id);
+  if(error)return toast('Error: '+error.message,true);
+  toast('Zona borrada');cargarCatalogo();
+}
+async function agregarArea(zonaId){
+  const inp=$('ns_'+zonaId),n=inp.value.trim();if(!n)return;
+  if(DB.areas.some(a=>a.zona_id===zonaId&&norm(a.nombre)===norm(n)))return toast('Esa sección ya existe en esta zona',true);
+  const{error}=await sb.from('areas').insert({restaurante_id:R.id,zona_id:zonaId,nombre:n});
+  if(error)return toast('Error: '+error.message,true);
+  inp.value='';toast('Sección añadida');cargarCatalogo();
+}
+async function moverSeccion(areaId,zonaId){
+  const a=DB.areas.find(x=>x.id===areaId),z=DB.zonas.find(x=>x.id===zonaId);if(!a||!z||a.zona_id===zonaId)return;
+  if(DB.areas.some(x=>x.zona_id===zonaId&&x.nombre===a.nombre))return toast('Ya hay una sección "'+a.nombre+'" en '+z.nombre,true),renderAdmin();
+  const e1=(await sb.from('areas').update({zona_id:zonaId}).eq('id',areaId)).error;
+  if(e1)return toast('Error: '+e1.message,true);
+  // Los productos de la sección pasan con ella
+  const e2=(await sb.from('productos').update({zona:z.nombre}).eq('restaurante_id',R.id).eq('area',a.nombre).eq('zona',a.zona)).error;
+  if(e2)return toast('Error: '+e2.message,true);
+  toast(`"${a.nombre}" movida a ${z.nombre}`);cargarCatalogo();
+}
+async function borrarArea(id){
+  const a=DB.areas.find(x=>x.id===id);if(!a)return;
+  const prods=DB.productos.filter(p=>mismaZona(p.zona,a.zona)&&p.area===a.nombre);
+  if(!await confirmar(`¿Borrar la sección "${a.nombre}" de ${a.zona}?`+(prods.length?`\nSus ${prods.length} productos se desactivarán.`:'')))return;
+  for(let i=0;i<prods.length;i+=200){
+    const{error}=await sb.from('productos').update({activo:false}).in('id',prods.slice(i,i+200).map(p=>p.id));
+    if(error)return toast('Error: '+error.message,true);
+  }
+  const{error}=await sb.from('areas').delete().eq('id',id);
+  if(error)return toast('Error: '+error.message,true);
+  toast('Sección borrada');cargarCatalogo();
+}
+async function agregarProducto(){
+  const n=$('np-nombre').value.trim(),u=$('np-unidad').value.trim()||'ud',a=DB.areas.find(x=>x.id===$('np-area').value);
+  if(!n||!a)return toast('Completa nombre y sección',true);
+  const{error}=await sb.from('productos').insert({restaurante_id:R.id,nombre:n,unidad:u,zona:a.zona||null,area:a.nombre,formatos:[u]});
+  if(error)return toast('Error: '+error.message,true);
+  $('np-nombre').value='';$('np-unidad').value='';toast('Producto añadido');cargarCatalogo();
+}
+async function borrarProducto(id){
+  const{error}=await sb.from('productos').update({activo:false}).eq('id',id);
+  if(error)return toast('Error: '+error.message,true);
+  toast('Producto eliminado');cargarCatalogo();
+}
+async function addFmt(prodId){
+  const inp=$('nf_'+prodId);const val=inp.value.trim();if(!val)return;
+  const p=DB.productos.find(x=>x.id===prodId);if(!p)return;
+  const fmts=[...getFormatos(p),val];
+  const{error}=await sb.from('productos').update({formatos:fmts}).eq('id',prodId);
+  if(error)return toast('Error: '+error.message,true);
+  p.formatos=fmts;renderAdmin();toast('Formato añadido');
+}
+async function quitarFmt(prodId,idx){
+  const p=DB.productos.find(x=>x.id===prodId);if(!p)return;
+  const fmts=getFormatos(p).filter((_,i)=>i!==idx);
+  const{error}=await sb.from('productos').update({formatos:fmts.length?fmts:null}).eq('id',prodId);
+  if(error)return toast('Error: '+error.message,true);
+  p.formatos=fmts;renderAdmin();
+}
+async function reemplazarCatalogo(){
+  if(!await confirmar('Esto desactivará todo el catálogo actual de '+R.nombre+'. ¿Continuar?'))return;
+  UI.modoReemplazo=true;$('excel-input').click();
+}
+async function importarExcel(ev){
+  const file=ev.target.files[0];if(!file||!R)return;ev.target.value='';
+  const reemplazar=UI.modoReemplazo;UI.modoReemplazo=false;
+  try{
+    const wb=XLSX.read(await file.arrayBuffer());
+    const filas=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+    if(!filas.length)return toast('El Excel está vacío',true);
+    const claves=Object.keys(filas[0]);
+    const col=ops=>claves.find(k=>ops.includes(norm(k)));
+    const cProd=col(['producto','nombre','articulo','descripcion','referencia']);
+    const cUni=col(['unidad','ud','medida']);
+    let cZona=col(['zona']);
+    let cArea=col(['seccion','subzona','sub zona','area','departamento','categoria']);
+    if(!cArea&&cZona){cArea=cZona;cZona=null}  // una sola columna: es la sección
+    const cFmts=col(['formatos','formatos_disponibles','opciones','formato']);
+    const cColor=col(['color','colour','color_fondo','fondo']);
+    const cCod=col(['codigo','codigo de barras','codigo_barras','cod barras','ean','barcode','codigo ean']);
+    const cUbi=col(['ubicacion','ubicacion almacen','pasillo','estanteria','hueco']);
+    const cFoto=col(['foto','imagen','foto_url','url foto','url imagen']);
+    if(!cProd)return toast('No encuentro la columna Producto/Nombre',true);
+    if(!cArea)return toast('No encuentro la columna Sección/Área',true);
+    // Zona de una sección: la que diga el Excel, la de una sección existente con ese nombre o, por nombre, Sala o Cocina
+    // "Beercode Cocina" → "Cocina" (quita el nombre del restaurante delante)
+    const limpiaZona=z=>{const r=norm(R.nombre);if(z&&norm(z).startsWith(r+' ')){const resto=z.trim().slice(R.nombre.trim().length).trim();return resto||z}return z};
+    const zonaDe=(sec,zonaExcel)=>{
+      if(zonaExcel)return limpiaZona(zonaExcel);
+      const ex=DB.areas.find(a=>norm(a.nombre)===norm(sec));if(ex&&ex.zona)return ex.zona;
+      const sala=DB.zonas.find(z=>norm(z.nombre)==='sala'),cocina=DB.zonas.find(z=>norm(z.nombre)==='cocina');
+      if(/barra|sala|cafeter|menaje/i.test(sec)&&sala)return sala.nombre;
+      return (cocina||DB.zonas[0]||{nombre:'Cocina'}).nombre;
+    };
+    const val=v=>{const s=String(v??'').trim();return s&&s!=='nan'?s:''};
+    const nuevos=filas.filter(f=>val(f[cProd])).map(f=>{
+      const unidad=(cUni&&val(f[cUni]))||'ud';
+      let formatos=cFmts&&val(f[cFmts])?val(f[cFmts]).split(',').map(x=>x.trim()).filter(Boolean):null;
+      if(!formatos||!formatos.length)formatos=[unidad];
+      const area=val(f[cArea]),zona=zonaDe(area,cZona?val(f[cZona]):'');
+      const o={restaurante_id:R.id,nombre:val(f[cProd]),unidad:formatos[0],zona,area,formatos,color:normColor(cColor?f[cColor]:'')||null};
+      if(cCod&&val(f[cCod]))o.codigo_barras=val(f[cCod]).replace(/\.0$/,'');
+      if(cUbi&&val(f[cUbi]))o.ubicacion=val(f[cUbi]);
+      if(cFoto&&/^https?:\/\//.test(val(f[cFoto])))o.foto_url=val(f[cFoto]);
+      return o;
+    });
+    toast('Importando '+nuevos.length+' productos…');
+    if(reemplazar){const{error}=await sb.from('productos').update({activo:false}).eq('restaurante_id',R.id).eq('activo',true);if(error)throw error}
+    // Crea las zonas y secciones que falten
+    const zonasExcel=[...new Set(nuevos.map(n=>n.zona))].filter(z=>z&&!DB.zonas.some(x=>norm(x.nombre)===norm(z)));
+    let zonasDB=[...DB.zonas];
+    if(zonasExcel.length){
+      const{data,error}=await sb.from('zonas').insert(zonasExcel.map((nombre,i)=>({restaurante_id:R.id,nombre,orden:zonasDB.length+i+1}))).select();
+      if(error)throw error;zonasDB=zonasDB.concat(data);
+    }
+    const idZona=n=>zonasDB.find(z=>norm(z.nombre)===norm(n))?.id;
+    nuevos.forEach(n=>{const z=zonasDB.find(x=>norm(x.nombre)===norm(n.zona));if(z)n.zona=z.nombre});
+    const pares=[...new Map(nuevos.filter(n=>n.area).map(n=>[norm(n.zona)+'|'+norm(n.area),n])).values()];
+    const faltan=pares.filter(n=>!DB.areas.some(a=>mismaZona(a.zona,n.zona)&&norm(a.nombre)===norm(n.area)));
+    // Usa el nombre exacto de la sección si ya existía (mayúsculas, tildes)
+    nuevos.forEach(n=>{const ex=DB.areas.find(a=>mismaZona(a.zona,n.zona)&&norm(a.nombre)===norm(n.area));if(ex)n.area=ex.nombre});
+    // Modo añadir: lo que ya existe (misma zona, sección y nombre) se actualiza en vez de duplicarse
+    let actualizados=0;
+    if(!reemplazar){
+      const clave=x=>norm(x.zona)+'|'+norm(x.area)+'|'+norm(x.nombre);
+      const existentes=new Map(DB.productos.map(p=>[clave(p),p]));
+      const nuevosDeVerdad=[];
+      for(const n of nuevos){
+        const ex=existentes.get(clave(n));
+        if(!ex){nuevosDeVerdad.push(n);continue}
+        const cambios={unidad:n.unidad,formatos:n.formatos,color:n.color??ex.color};
+        ['codigo_barras','ubicacion','foto_url'].forEach(c=>{if(n[c])cambios[c]=n[c]});
+        const{error}=await sb.from('productos').update(cambios).eq('id',ex.id);
+        if(error)throw error;actualizados++;
+      }
+      nuevos.length=0;nuevos.push(...nuevosDeVerdad);
+    }
+    if(faltan.length){const{error}=await sb.from('areas').insert(faltan.map(n=>({restaurante_id:R.id,zona_id:idZona(n.zona),nombre:n.area})));if(error)throw error}
+    for(let i=0;i<nuevos.length;i+=500){const{error}=await sb.from('productos').insert(nuevos.slice(i,i+500));if(error)throw error}
+    toast(`<svg class="ic"><use href="#i-check"/></svg> ${nuevos.length} productos nuevos`+(actualizados?`, ${actualizados} ya existían (actualizados)`:'')+(zonasExcel.length?` (+${zonasExcel.length} zonas)`:'')+(faltan.length?` (+${faltan.length} secciones)`:''));
+    cargarCatalogo();
+  }catch(e){toast('Error al importar: '+(e.message||e),true)}
+}
+
+// ---------- Catálogo: fotos, código y ubicación ----------
+function elegirFoto(pid){
+  const p=DB.productos.find(x=>x.id===pid);if(!p)return;
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  if(p.foto_url){
+    dialogo({html:`<img class="foto-grande" src="${esc(p.foto_url)}" alt=""><b>${esc(p.nombre)}</b>`,botones:[{texto:'Quitar foto',valor:'quitar',clase:'btn-rojo-b'},{texto:'Cambiar foto',valor:'cambiar',clase:'btn-azul'},{texto:'Cerrar',valor:null}]})
+      .then(async v=>{if(v==='cambiar')inp.click();if(v==='quitar'){const{error}=await sb.from('productos').update({foto_url:null}).eq('id',pid);if(error)return toast(error.message,true);toast('Foto quitada');cargarCatalogo()}});
+  }else inp.click();
+  inp.onchange=async()=>{
+    const f=inp.files[0];if(!f)return;
+    try{
+      toast('Subiendo foto…');
+      const blob=await reducirImagen(f,640);
+      const ruta=`${R.id}/${pid}-${Date.now()}.jpg`;
+      const up=await sb.storage.from('productos').upload(ruta,blob,{contentType:'image/jpeg',upsert:true});
+      if(up.error)throw up.error;
+      const url=sb.storage.from('productos').getPublicUrl(ruta).data.publicUrl;
+      const{error}=await sb.from('productos').update({foto_url:url}).eq('id',pid);
+      if(error)throw error;
+      toast('Foto guardada');cargarCatalogo();
+    }catch(e){toast('No se pudo subir la foto: '+(e.message||e),true)}
+  };
+}
+function reducirImagen(file,max){
+  return new Promise((ok,ko)=>{
+    const img=new Image();
+    img.onload=()=>{
+      const k=Math.min(1,max/Math.max(img.width,img.height));
+      const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+      c.toBlob(b=>b?ok(b):ko(new Error('No se pudo procesar la imagen')),'image/jpeg',0.82);
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror=()=>ko(new Error('Imagen no válida'));
+    img.src=URL.createObjectURL(file);
+  });
+}
+async function editarDetalles(pid){
+  const p=DB.productos.find(x=>x.id===pid);if(!p)return;
+  const v=await dialogo({html:`<b>${esc(p.nombre)}</b>
+    <label class="dlg-lbl">Código de barras<input id="dd-cod" class="dlg-campo" inputmode="numeric" value="${esc(p.codigo_barras||'')}" placeholder="EAN / código del producto"></label>
+    <label class="dlg-lbl">Ubicación en el almacén<input id="dd-ubi" class="dlg-campo" value="${esc(p.ubicacion||'')}" placeholder="p. ej. Pasillo 3 · Estante B"></label>
+    <label class="dlg-check"><input type="checkbox" id="dd-ss" ${p.sin_stock?'checked':''}> En la lista 86 (falta)</label>
+    <p class="muted" style="font-size:12px">Se aplica también al mismo producto en los demás restaurantes que gestionas.</p>`,
+    botones:[{texto:'Cancelar',valor:null},{texto:'Guardar',valor:'ok',clase:'btn-azul'}]});
+  if(!v)return;
+  cambiarProductoAlmacen(pid,{codigo_barras:$('dd-cod').value.trim(),ubicacion:$('dd-ubi').value.trim(),sin_stock:$('dd-ss').checked},'Guardado');
+}

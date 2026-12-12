@@ -29,3 +29,11 @@ Abre `web/index.html` en Chrome/Chromium con Playwright y sustituye `vendor/supa
 `tests/web/mock_supabase.js` (Supabase en memoria con datos genéricos). Comprueba la pantalla de inicio,
 Inventarios, Mermas, el catálogo maestro y los permisos por módulo, y falla si hay errores de JavaScript.
 Con `CAPTURAS=/carpeta` guarda capturas de cada pantalla.
+
+```
+python3 tests/web/prueba_pedidos.py
+```
+
+Recorre el módulo Pedidos (Resumen, Pedidos, 86, Albaranes, Ajustes, Administración), la vista Almacén,
+Caducidades y la edición de ubicaciones de inventario; comprueba que cargan todos los archivos de `web/js/`,
+que en móvil el nombre del restaurante se ve entero y que en escritorio la barra va en una fila.

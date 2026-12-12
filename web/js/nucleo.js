@@ -1,0 +1,584 @@
+// =====================================================================
+//  Núcleo: estado, utilidades, diálogos, push, sesión, carga de datos, tiempo real y navegación.
+//  Parte de index.html; comparte sus variables y funciones globales.
+// =====================================================================
+
+// =====================================================================
+//  Estado
+// =====================================================================
+let sb=null, canal=null, R=null;            // R = restaurante actual
+let DB={pvs:[],zonas:[],areas:[],productos:[],pedidos:[],albaranes:[],caducidades:[],faltantes:[]};
+let UI={tab:0,pv:null,area:null,cant:{},fmt:{},fmtLibre:{},abiertos:new Set(),albAbiertos:new Set(),
+        modoReemplazo:false,busca:'',buscaAdmin:'',limite:150,origenAlm:'',pin:null,pinOk:false,tienePin:false,nuevos:new Set(),propios:new Set()};
+let AJ={};                                  // borrador de personalización
+let DEV={origen:'',persona:'',avisos:true}; // ajustes de este dispositivo
+let pollTimer=null, recargas={};
+
+const FORMATOS_DEFAULT=['Unidad','Caja','Saco','Palet','Bolsa','Botella','Garrafa','Paquete','Rollo','Barril'];
+const PALETA=['#185FA5','#0F766E','#3B6D11','#B45309','#C2410C','#B91C1C','#BE185D','#7C3AED','#334155','#111827'];
+const COLORES={
+  amarillo:{bg:'#FFF9C4',txt:'#5D4037'},verde:{bg:'#DCEDC8',txt:'#1B5E20'},azul:{bg:'#BBDEFB',txt:'#0D47A1'},
+  rojo:{bg:'#FFCDD2',txt:'#7F0000'},naranja:{bg:'#FFE0B2',txt:'#7f3100'},morado:{bg:'#E1BEE7',txt:'#4A148C'},
+  rosa:{bg:'#FCE4EC',txt:'#880E4F'},negro:{bg:'#263238',txt:'#ECEFF1'},gris:{bg:'#ECEFF1',txt:'#37474F'},
+};
+const ES_TAURI=!!window.__TAURI__;
+const ES_ANDROID=/Android/i.test(navigator.userAgent);
+
+// =====================================================================
+//  Utilidades
+// =====================================================================
+function $(id){return document.getElementById(id)}
+function toast(msg,err){
+  // Los fallos de red llegan como "Failed to fetch" / "NetworkError": se traducen
+  if(/failed to fetch|networkerror|load failed|network request failed/i.test(String(msg)))msg=navigator.onLine?'No se puede conectar con el servidor. Revisa la conexión y vuelve a intentarlo.':'Sin conexión a internet. Revisa la red y vuelve a intentarlo.';
+  msg=String(msg).replace(/<svg[^]*?<\/svg>\s*/g,'').replace(/^[^\p{L}\p{N}"(¿¡«]+/u,'');const t=$('toast');t.textContent=msg;t.classList.toggle('error',!!err);t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3200)}
+function I(n){return `<svg class="ic"><use href="#i-${n}"/></svg>`}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function norm(s){return String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim()}
+function fechaES(iso){const d=new Date(iso);return d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'})+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
+function horaES(iso){return new Date(iso).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
+function normColor(s){
+  const m={amarillo:'amarillo',yellow:'amarillo',verde:'verde',green:'verde',azul:'azul',blue:'azul',rojo:'rojo',red:'rojo',naranja:'naranja',orange:'naranja',morado:'morado',purple:'morado',rosa:'rosa',pink:'rosa',negro:'negro',black:'negro',gris:'gris',grey:'gris',gray:'gris'};
+  return m[norm(s)]||null;
+}
+function colorStyle(c){const col=COLORES[c];return col?`background:${col.bg};color:${col.txt};`:''}
+function lsGet(k,def){try{const v=localStorage.getItem(k);return v===null?def:JSON.parse(v)}catch(e){return def}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+
+// Mezcla un color hex con blanco/negro (t entre -1 y 1)
+function tono(hex,t){
+  const n=parseInt(String(hex).replace('#',''),16);if(isNaN(n))return hex;
+  let r=n>>16&255,g=n>>8&255,b=n&255;
+  const f=t<0?0:255,a=Math.abs(t);
+  r=Math.round(r+(f-r)*a);g=Math.round(g+(f-g)*a);b=Math.round(b+(f-b)*a);
+  return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function aplicarTema(color){
+  const c=/^#[0-9a-f]{6}$/i.test(color||'')?color:'#185FA5';
+  const s=document.documentElement.style;
+  s.setProperty('--azul',c);s.setProperty('--azul-o',tono(c,-0.35));s.setProperty('--azul-c',tono(c,0.88));
+  document.querySelector('meta[name=theme-color]').setAttribute('content',c);
+}
+
+// Carga TODAS las filas, de 1000 en 1000 (Supabase devuelve 1000 como máximo por consulta)
+async function cargarTodasLasFilas(construir){
+  const out=[],T=1000;
+  for(let desde=0;;desde+=T){
+    const{data,error}=await construir().range(desde,desde+T-1);
+    if(error)throw error;
+    out.push(...data);
+    if(data.length<T)break;
+  }
+  return out;
+}
+
+// =====================================================================
+//  Diálogos propios (las ventanas del sistema no funcionan en todas las apps)
+// =====================================================================
+function dialogo({html,input,botones}){
+  return new Promise(res=>{
+    const ov=$('overlay-dialogo'),inp=$('dlg-input');
+    $('dlg-cuerpo').innerHTML=html;
+    inp.style.display=input!==undefined?'block':'none';inp.value=input||'';
+    inp.placeholder=input!==undefined&&/recepci/i.test(html)?'Nota general (opcional)':'';
+    $('dlg-botones').innerHTML='';
+    const fin=v=>{ov.classList.remove('show');document.removeEventListener('keydown',tecla);res(v)};
+    const tecla=e=>{if(e.key==='Escape')fin(null);if(e.key==='Enter'&&input!==undefined)fin(inp.value)};
+    botones.forEach(b=>{const el=document.createElement('button');el.className='btn '+(b.clase||'btn-borde');{const m=/^(<svg[^]*?<\/svg>)\s*/.exec(b.texto||'');el.innerHTML=(m?m[1]+' ':'')+esc(m?b.texto.slice(m[0].length):b.texto)}el.onclick=()=>fin(b.valor==='__input__'?inp.value:b.valor);$('dlg-botones').appendChild(el)});
+    ov.onclick=e=>{if(e.target===ov)fin(null)};
+    document.addEventListener('keydown',tecla);
+    ov.classList.add('show');if(input!==undefined)setTimeout(()=>inp.focus(),30);
+  });
+}
+async function confirmar(msg,ok='Aceptar',peligro=false){
+  return !!(await dialogo({html:esc(msg),botones:[{texto:'Cancelar',valor:false},{texto:ok,valor:true,clase:peligro?'btn-rojo':'btn-azul'}]}));
+}
+async function pedirTexto(msg,def=''){
+  const v=await dialogo({html:esc(msg),input:def,botones:[{texto:'Cancelar',valor:null},{texto:'Aceptar',valor:'__input__',clase:'btn-azul'}]});
+  return v===null?null:String(v);
+}
+async function menuCuenta(){
+  if(!UI.sesionLista){toast('Aún no has iniciado sesión');return}
+  const tc=tipoCuenta(),rol=tc==='maestro'?'Maestro':tc==='almacen'?'Almacén':'Restaurante';
+  const donde=R&&tc!=='almacen'?' · '+esc(UI.enAlmacen?'Almacén':R.nombre):'';
+  const P=UI.P||{};
+  const html=`<div class="dlg-cuenta"><b><svg class="ic"><use href="#i-user"/></svg> ${esc(UI.cuenta||'')}</b><span class="muted">${rol}${donde}</span></div>`;
+  const ops=[];
+  if(puedeCambiar()&&tc!=='almacen')ops.push({texto:'<svg class="ic"><use href="#i-swap"/></svg> '+(tc==='maestro'?'Cambiar de restaurante o almacén':'Cambiar de restaurante'),valor:'cambiar'});
+  if(R&&modulosDisponibles().length>1)ops.push({texto:I('grid')+' Cambiar de función (Pedidos, Mermas, Inventarios)',valor:'modulo'});
+  if(P.pedidos&&R)ops.push({texto:'<svg class="ic"><use href="#i-pin"/></svg> Zona de este dispositivo: '+(DEV.origen||'—'),valor:'zona'});
+  if(P.almacen&&R)ops.push({texto:(DEV.avisos?'<svg class="ic"><use href="#i-bell"/></svg> Avisos de pedidos: activados':'<svg class="ic"><use href="#i-bell-off"/></svg> Avisos de pedidos: desactivados'),valor:'avisos'});
+  if(pushDisponible()&&(P.pedidos||P.almacen))ops.push({texto:(await pushActiva()?'<svg class="ic"><use href="#i-phone"/></svg> Notificaciones con la app cerrada: activadas':'<svg class="ic"><use href="#i-phone"/></svg> Activar notificaciones con la app cerrada'),valor:'push'});
+  if(P.almacen&&R)ops.push({texto:I('maximize')+(document.body.classList.contains('grande')?' Vista grande (tablet): activada':' Vista grande (tablet)'),valor:'grande'});
+  if(UI.rol?.superadmin)ops.push({texto:'<svg class="ic"><use href="#i-shield"/></svg> Panel de administración',valor:'admin'});
+  ops.push({texto:'<svg class="ic"><use href="#i-logout"/></svg> Cerrar sesión',valor:'salir',clase:'btn-rojo-b'});
+  ops.push({texto:'Cancelar',valor:null});
+  $('dlg-botones').classList.add('dlg-menu');
+  const v=await dialogo({html,botones:ops});
+  $('dlg-botones').classList.remove('dlg-menu');
+  if(v==='cambiar')mostrarSelector();
+  else if(v==='admin')goTab(4);
+  else if(v==='modulo')mostrarLanzador();
+  else if(v==='zona')abrirOrigen();
+  else if(v==='avisos')activarAvisos(!DEV.avisos);
+  else if(v==='push')alternarPush();
+  else if(v==='grande'){const on=!document.body.classList.contains('grande');document.body.classList.toggle('grande',on);lsSet('vista_grande',on);renderAlmacen()}
+  else if(v==='salir')cerrarSesion();
+}
+
+
+// ---------- Notificaciones push (web / PWA instalada) ----------
+function pushDisponible(){return !ES_TAURI&&'serviceWorker' in navigator&&'PushManager' in window&&!!(window.APP_CONFIG||{}).VAPID_PUBLICA}
+async function subPush(){try{const reg=await navigator.serviceWorker.ready;return await reg.pushManager.getSubscription()}catch(e){return null}}
+async function pushActiva(){return Notification.permission==='granted'&&!!(await subPush())}
+function claveVapid(b64){const p='='.repeat((4-b64.length%4)%4),r=atob((b64+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))}
+async function guardarSubPush(sub){
+  const j=sub.toJSON();
+  const{error}=await sb.from('push_suscripciones').upsert({endpoint:j.endpoint,user_id:UI.user.id,p256dh:j.keys.p256dh,auth:j.keys.auth});
+  if(error)throw error;
+}
+async function alternarPush(){
+  if(!pushDisponible()){toast('Este dispositivo no admite notificaciones');return}
+  const actual=await subPush();
+  if(actual&&Notification.permission==='granted'){
+    if(!await confirmar('¿Dejar de recibir notificaciones en este dispositivo?'))return;
+    await sb.from('push_suscripciones').delete().eq('endpoint',actual.endpoint);await actual.unsubscribe();
+    toast('Notificaciones desactivadas en este dispositivo');return;
+  }
+  if(/iPhone|iPad/.test(navigator.userAgent)&&!matchMedia('(display-mode: standalone)').matches){
+    await dialogo({html:'<b>Primero instala la app</b><p class="muted">En iPhone/iPad las notificaciones solo funcionan con la app añadida a la pantalla de inicio: botón Compartir → «Añadir a pantalla de inicio». Ábrela desde ahí y vuelve a activarlas.</p>',botones:[{texto:'Entendido',valor:1}]});return;
+  }
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted'){toast('Has bloqueado las notificaciones. Actívalas en los ajustes del navegador.');return}
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    const sub=actual||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:claveVapid(window.APP_CONFIG.VAPID_PUBLICA)});
+    await guardarSubPush(sub);
+    toast('Listo: te llegarán avisos aunque la app esté cerrada');
+  }catch(e){toast('No se pudieron activar: '+(e.message||e))}
+}
+// Si el dispositivo ya estaba suscrito, la suscripción queda a nombre de quien ha iniciado sesión
+async function refrescarPush(){if(!pushDisponible()||Notification.permission!=='granted')return;const s=await subPush();if(s)guardarSubPush(s).catch(()=>{})}
+async function quitarPushSesion(){if(!pushDisponible())return;const s=await subPush();if(s){try{await sb.from('push_suscripciones').delete().eq('endpoint',s.endpoint)}catch(e){}}}
+
+// =====================================================================
+//  Conexión y restaurante
+// =====================================================================
+function iniciar(){
+  const C=window.APP_CONFIG||{};
+  const url=C.SUPABASE_URL||lsGet('sb_url',''), key=C.SUPABASE_ANON_KEY||lsGet('sb_key','');
+  if(!url||!key){$('overlay-conexion').classList.add('show');return}
+  UI.recuperando=/type=recovery/.test(location.hash+location.search);
+  sb=supabase.createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  sb.auth.onAuthStateChange((evento,sesion)=>{
+    // Las llamadas a Supabase se hacen fuera del aviso para no bloquearlo
+    setTimeout(()=>{
+      if(evento==='PASSWORD_RECOVERY'||(UI.recuperando&&sesion)){UI.recuperando=true;mostrarAuth('nueva');return}
+      if(evento==='SIGNED_OUT'||!sesion){limpiarSesion();mostrarAuth('entrar');return}
+      if(!UI.sesionLista&&(evento==='INITIAL_SESSION'||evento==='SIGNED_IN'))abrirMiRestaurante(sesion.user);
+    },0);
+  });
+}
+function conectarManual(){
+  const u=$('m-url').value.trim(),k=$('m-key').value.trim();
+  if(!u||!k)return toast('Completa URL y clave',true);
+  lsSet('sb_url',u);lsSet('sb_key',k);$('overlay-conexion').classList.remove('show');iniciar();
+}
+function urlRetorno(){
+  const C=window.APP_CONFIG||{};
+  return location.protocol==='https:'?location.origin+location.pathname:(C.WEB_URL||undefined);
+}
+function vistaAuth(v){
+  document.querySelectorAll('.vista-auth').forEach(d=>d.style.display=d.id==='v-'+v?'block':'none');
+  const tabs=$('auth-tabs');tabs.style.display=(v==='entrar'||v==='registro')?'flex':'none';
+  tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  const foco={entrar:'l-email',registro:'g-nombre',olvide:'o-email',nueva:'n-pass',nombre:'x-nombre'}[v];
+  if(foco&&matchMedia('(pointer:fine)').matches)setTimeout(()=>{const el=$(foco);if(el&&!el.value)el.focus()},30);
+  if(v==='olvide'&&!$('o-email').value)$('o-email').value=$('l-email').value;
+  if(v==='sinacceso')$('sinacceso-email').textContent=UI.cuenta||'';
+}
+function verPass(id,btn){const i=$(id);const ver=i.type==='password';i.type=ver?'text':'password';btn.innerHTML=I(ver?'eye-off':'eye')}
+function fuerza(p){
+  let n=0;if(p.length>=8)n++;if(p.length>=12)n++;if(/[A-Z]/.test(p)&&/[a-z]/.test(p))n++;if(/\d/.test(p))n++;if(/[^A-Za-z0-9]/.test(p))n++;
+  const niv=!p?null:p.length<8?['#E24B4A','Demasiado corta (mínimo 8)',15]:n<=2?['#EF9F27','Aceptable',45]:n<=3?['#8BB33A','Buena',72]:['#3B6D11','Muy segura',100];
+  $('fuerza-barra').style.width=niv?niv[2]+'%':'0';$('fuerza-barra').style.background=niv?niv[0]:'';$('fuerza-txt').textContent=niv?niv[1]:'';
+}
+function mostrarAuth(v){vistaAuth(v);$('overlay-rest').classList.add('show')}
+function aviso(titulo,texto){$('aviso-btn').style.display=UI.sesionLista||!/desactivado/i.test(titulo)?'':'none';$('aviso-titulo').textContent=titulo;$('aviso-texto').textContent=texto;mostrarAuth('aviso')}
+function errorAuth(e){
+  const m=String(e?.message||e);
+  if(/invalid login credentials/i.test(m))return 'Email o contraseña incorrectos';
+  if(/email not confirmed/i.test(m))return 'Falta confirmar el email: abre el enlace que te enviamos al registrarte';
+  if(/already registered|already been registered|user already exists/i.test(m))return 'Ya existe una cuenta con ese email. Inicia sesión o recupera la contraseña';
+  if(/rate limit|too many/i.test(m))return 'Demasiados intentos. Espera unos minutos y vuelve a probar';
+  if(/password/i.test(m)&&/(short|least|weak)/i.test(m))return 'La contraseña es demasiado corta o débil (mínimo 8 caracteres)';
+  if(/valid email|invalid email/i.test(m))return 'El email no es válido';
+  return m;
+}
+async function conBoton(id,texto,fn){
+  const b=$(id),orig=b?b.innerHTML:'';if(b){b.disabled=true;b.innerHTML='<span class="loader"></span> '+texto}
+  try{await fn()}finally{if(b){b.disabled=false;b.innerHTML=orig}}
+}
+// "almacen.aeropuerto" → almacen.aeropuerto@usuarios.pedidos.local (usuarios creados desde el panel)
+const DOMINIO_USUARIOS='usuarios.pedidos.local';
+function emailDe(u){u=String(u||'').trim();return u.includes('@')?u.toLowerCase():u.toLowerCase().replace(/\s+/g,'.')+'@'+DOMINIO_USUARIOS}
+function nombreCuenta(user){return user?.user_metadata?.usuario||String(user?.email||'').replace('@'+DOMINIO_USUARIOS,'')}
+async function entrar(){
+  const email=emailDe($('l-email').value),password=$('l-pass').value;
+  if(!email||!password)return toast('Escribe email y contraseña',true);
+  await conBoton('b-entrar','Entrando…',async()=>{
+    const{error}=await sb.auth.signInWithPassword({email,password});
+    if(error)return toast(/invalid login/i.test(error.message)?'Usuario o contraseña incorrectos':errorAuth(error),true);
+    $('l-pass').value='';
+  });
+}
+async function registrar(){
+  const maestro=$('g-maestro').checked;
+  const nombre=$('g-nombre').value.trim(),email=$('g-email').value.trim(),p1=$('g-pass').value,p2=$('g-pass2').value;
+  if((!nombre&&!maestro)||!email||!p1)return toast('Completa todos los campos',true);
+  if(p1.length<8)return toast('La contraseña debe tener al menos 8 caracteres',true);
+  if(p1!==p2)return toast('Las contraseñas no coinciden',true);
+  await conBoton('b-registro','Creando…',async()=>{
+    const{data,error}=await sb.auth.signUp({email,password:p1,options:{data:maestro?{maestro:true}:{restaurante:nombre},emailRedirectTo:urlRetorno()}});
+    if(error)return toast(errorAuth(error),true);
+    $('g-pass').value='';$('g-pass2').value='';
+    if(!data.session){
+      $('l-email').value=email;
+      aviso('Revisa tu correo','Te hemos enviado un email a '+email+' para confirmar la cuenta. Ábrelo y después inicia sesión aquí con tu email y contraseña. Si no llega, mira en la carpeta de spam.');
+    }
+    // Si no hace falta confirmar, la sesión se abre sola y se crea el restaurante
+  });
+}
+async function olvide(){
+  const email=$('o-email').value.trim();if(!email)return toast('Escribe el email',true);
+  if(!email.includes('@'))return aviso('Pide una contraseña nueva','Los usuarios sin email no pueden recuperar la contraseña solos. Pide al administrador que te ponga una nueva desde su panel.');
+  const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:urlRetorno()});
+  if(error)return toast(errorAuth(error),true);
+  aviso('Revisa tu correo','Si existe una cuenta con '+email+', te llegará un enlace para crear una contraseña nueva. Ábrelo en este dispositivo o en la versión web.');
+}
+async function nuevaPass(){
+  const p=$('n-pass').value;if(p.length<8)return toast('Mínimo 8 caracteres',true);
+  const{data,error}=await sb.auth.updateUser({password:p});
+  if(error)return toast(errorAuth(error),true);
+  $('n-pass').value='';UI.recuperando=false;toast('<svg class="ic"><use href="#i-check"/></svg> Contraseña cambiada');
+  history.replaceState(null,'',location.pathname);
+  $('overlay-rest').classList.remove('show');
+  if(!UI.sesionLista&&data.user)abrirMiRestaurante(data.user);
+}
+// Tras iniciar sesión: decide qué restaurante abrir según el rol de la cuenta
+async function abrirMiRestaurante(user){
+  try{
+    if(user)UI.user=user;UI.yaAbierto=false;
+    UI.cuenta=nombreCuenta(UI.user);
+    let[rol,lista]=await Promise.all([sb.rpc('mi_rol'),sb.from('restaurantes').select('*').order('nombre')]);
+    const cs='sesion_'+UI.user.id;
+    if((rol.error&&esRed(rol.error))||(lista.error&&esRed(lista.error))){const c=lsGet(cs,null);if(c){rol={data:c.rol};lista={data:c.restaurantes};UI.sinRed=true;toast('Sin conexión: trabajando con los datos guardados',true)}}
+    if(rol.error)throw rol.error;if(lista.error)throw lista.error;
+    lsSet(cs,{rol:rol.data,restaurantes:lista.data});
+    UI.rol=rol.data||{};UI.restaurantes=lista.data||[];UI.sesionLista=true;refrescarPush();
+    $('tab-admin').classList.toggle('oculto',!UI.rol.superadmin);
+    document.body.classList.toggle('multi',puedeCambiar()&&tipoCuenta()!=='almacen');
+    const meta=UI.user?.user_metadata||{};
+    if(!UI.restaurantes.length){
+      if(UI.rol.superadmin){$('overlay-rest').classList.remove('show');goTab(4);return}
+      if(UI.rol.propio&&!UI.rol.propio.activo)return aviso('Restaurante desactivado','Tu restaurante está desactivado. Contacta con el administrador de la plataforma para reactivarlo.');
+      if(meta.restaurante&&!meta.maestro){
+        const r=await sb.rpc('crear_mi_restaurante',{p_nombre:meta.restaurante});
+        if(r.error)throw r.error;
+        toast('<svg class="ic"><use href="#i-check"/></svg> Restaurante creado');UI.restaurantes=[r.data];
+      }else{mostrarAuth(meta.restaurante?'nombre':'sinacceso');return}
+    }
+    const ultimo=lsGet('ultimo_rest_'+UI.user.id,'');
+    if(ultimo===ALMACEN&&UI.rol.superadmin)return abrirAlmacen();
+    const elegido=UI.restaurantes.find(r=>r.id===ultimo)||((UI.restaurantes.length===1&&!UI.rol.superadmin)||tipoCuenta()==='almacen'?UI.restaurantes[0]:null);
+    if(elegido)abrirRestaurante(elegido);else mostrarSelector();
+  }catch(e){toast('Error: '+(e.message||e),true);mostrarAuth('entrar')}
+}
+// Tipo de la cuenta: maestro (todo), almacen (recibe pedidos) o restaurante (hace pedidos)
+function tipoCuenta(){
+  if(UI.rol?.superadmin)return 'maestro';
+  if((UI.rol?.accesos||[]).some(a=>a.tipo==='almacen'))return 'almacen';
+  return 'restaurante';
+}
+// Vista de almacén: la cuenta de almacén siempre; el maestro cuando la elige en el selector
+const ALMACEN='__almacen__';
+function vistaAlmacen(){return tipoCuenta()==='almacen'||(tipoCuenta()==='maestro'&&!!UI.enAlmacen)}
+function abrirAlmacen(){if(UI.restaurantes?.length)abrirRestaurante(UI.restaurantes[0],true)}
+function tipoAcceso(r){
+  if(UI.rol?.superadmin)return 'admin';
+  if(r.owner_id===UI.user?.id)return 'propio';
+  return (UI.rol?.accesos||[]).find(a=>a.restaurante_id===r.id)?.tipo||'restaurante';
+}
+// Permisos en un restaurante (el servidor los comprueba también)
+function permisosDe(r){
+  const todo={pedidos:true,albaranes:true,catalogo:true,personalizar:true,almacen:true,caducidades:true,informes:true,mermas:true,inventarios:true};
+  if(!r)return {};
+  if(UI.rol?.superadmin&&UI.enAlmacen)return {almacen:true,albaranes:true,caducidades:true};   // el maestro viendo el almacén
+  if(UI.rol?.superadmin||r.owner_id===UI.user?.id)return todo;
+  const a=(UI.rol?.accesos||[]).find(x=>x.restaurante_id===r.id);
+  if(!a)return {};
+  if(a.tipo==='almacen')return {almacen:true,albaranes:true,caducidades:true};
+  const p=a.permisos||{};
+  return {pedidos:p.pedidos!==false,albaranes:!!p.albaranes,catalogo:!!p.catalogo,personalizar:!!p.personalizar,caducidades:!!p.caducidades,informes:!!p.informes,mermas:!!p.mermas,inventarios:!!p.inventarios};
+}
+function puedeCambiar(){return UI.rol?.superadmin||(UI.restaurantes||[]).length>1}
+function mostrarSelector(){
+  const L=UI.restaurantes||[];
+  $('selector-lista').innerHTML=L.map((r,i)=>{
+    const t=tipoAcceso(r);
+    const et=t==='propio'?'<span class="badge b-v">Tuyo</span>':t==='almacen'?'<span class="badge b-az">Almacén</span>':t==='admin'?'<span class="badge b-am">Maestro</span>':'';
+    const ini=esc((r.nombre||'?').trim().charAt(0).toUpperCase());
+    return `<button class="sel-rest ${R&&R.id===r.id&&!UI.enAlmacen?'actual':''}" onclick="abrirRestaurante(UI.restaurantes[${i}])">
+      <span class="sel-logo ${r.logo_url?'img':''}" style="background:${esc(r.color||'#185FA5')}">${r.logo_url?`<img src="${esc(r.logo_url)}" alt="">`:ini}</span>
+      <span class="sel-nom">${esc(r.nombre)}${r.activo===false?' <span class="badge b-r">Desactivado</span>':''}</span>${et}</button>`;
+  }).join('')||'<p class="auth-txt">No hay restaurantes todavía.</p>';
+  if(UI.rol?.superadmin&&L.length)$('selector-lista').innerHTML+=`<button class="sel-rest ${R&&UI.enAlmacen?'actual':''}" onclick="abrirAlmacen()">
+      <span class="sel-logo" style="background:#334155">${I('truck')}</span>
+      <span class="sel-nom">Almacén<br><small class="muted">Pedidos de todos los restaurantes</small></span><span class="badge b-az">Almacén</span></button>`;
+  $('selector-admin').style.display=UI.rol?.superadmin?'flex':'none';
+  $('selector-cerrar').style.display=R?'inline':'none';
+  mostrarAuth('elegir');
+}
+async function abrirRestaurante(r,almacen=false){
+  const antes=UI.enAlmacen;UI.enAlmacen=!!almacen&&!!UI.rol?.superadmin;
+  if(canal&&sb)sb.removeChannel(canal);canal=null;
+  R=r;AJ={};UI.cant={};UI.fmt={};UI.fmtLibre={};UI.notas={};UI.editando=null;UI.mis=[];$('aviso-editando').style.display='none';$('nota-pedido').value='';UI.abiertos=new Set();UI.albAbiertos=new Set();UI.nuevos=new Set();UI.busca='';
+  $('buscar-prod').value='';
+  lsSet('ultimo_rest_'+UI.user.id,UI.enAlmacen?ALMACEN:R.id);
+  $('overlay-rest').classList.remove('show');
+  DEV=Object.assign({origen:'',persona:'',avisos:true},lsGet('dev_'+(UI.enAlmacen?ALMACEN:R.id),{}));
+  UI.acceso=tipoAcceso(R);UI.P=permisosDe(R);
+  UI.todos=vistaAlmacen()?true:lsGet('vista_todos_'+UI.user.id,false);
+  if(UI.acceso==='propio'){const tp=await sb.rpc('tiene_pin',{p_restaurante:R.id});UI.tienePin=!!tp.data}else UI.tienePin=false;
+  UI.pinOk=!UI.tienePin;UI.pin=null;
+  document.body.classList.toggle('multi',puedeCambiar()&&tipoCuenta()!=='almacen');document.body.classList.remove('sin-rest');
+  const modAntes=UI.modulo;decidirModulo();
+  pintarMarca();
+  // Primera pestaña permitida: el almacén empieza en Almacén
+  if(UI.tab===4||!pestanaVisible(UI.tab)||(!UI.yaAbierto&&tipoCuenta()==='maestro')||antes!==UI.enAlmacen||modAntes!==UI.modulo)goTab(primeraPestana());
+  UI.yaAbierto=true;
+  await cargarTodo();
+  suscribir();
+  if(UI.tab===3)pintarAjustes();
+  if(!DEV.origen&&UI.P.pedidos&&tipoCuenta()!=='maestro'&&UI.modulo==='pedidos')abrirOrigen();
+}
+function clicMarca(){if(UI.sesionLista&&puedeCambiar()&&tipoCuenta()!=='almacen')mostrarSelector()}
+async function crearConNombre(){
+  const n=$('x-nombre').value.trim();if(!n)return toast('Escribe el nombre',true);
+  const r=await sb.rpc('crear_mi_restaurante',{p_nombre:n});
+  if(r.error)return toast(r.error.message,true);
+  lsSet('ultimo_rest_'+UI.user.id,r.data.id);
+  abrirMiRestaurante();
+}
+function limpiarSesion(){
+  if(canal&&sb)sb.removeChannel(canal);canal=null;
+  UI.sesionLista=false;UI.enAlmacen=false;UI.modulo=null;document.body.classList.remove('lanzador-on');UI.rol={};UI.restaurantes=[];UI.user=null;$('tab-admin').classList.add('oculto');
+  R=null;AJ={};UI.cant={};UI.notas={};UI.editando=null;UI.mis=[];UI.pinOk=false;UI.pin=null;DB={pvs:[],zonas:[],areas:[],productos:[],pedidos:[],albaranes:[],caducidades:[],faltantes:[]};
+  aplicarTema('#185FA5');document.title='Pedidos';
+  $('brand-nombre').textContent='Pedidos';$('brand-logo').style.display='none';$('live').classList.remove('on');
+  document.querySelector('.brand').classList.remove('con-logo');
+  $('overlay-origen').classList.remove('show');
+  if(UI.tab!==0)goTab(0);
+  renderPedidoUI();renderAlmacen();renderAlbaranes();
+  $('lista-mis').innerHTML='';$('dot-mis').style.display='none';$('cad-lista').innerHTML='';$('dot-cad').style.display='none';
+}
+async function cerrarSesion(){
+  if(!await confirmar('¿Cerrar la sesión'+(R?' de '+R.nombre:'')+' en este dispositivo?','Cerrar sesión',true))return;
+  await quitarPushSesion();
+  sb.auth.signOut();
+}
+function pintarMarca(){
+  aplicarTema(R.color);
+  $('brand-nombre').textContent=R.nombre;document.title=R.nombre+' · Pedidos';
+  const img=$('brand-logo');
+  if(R.logo_url){img.src=R.logo_url;img.style.display='block'}else img.style.display='none';
+  document.querySelector('.brand').classList.toggle('con-logo',!!R.logo_url);
+  if(vistaAlmacen()){$('brand-nombre').textContent=tipoCuenta()==='almacen'?(UI.cuenta||'Almacén'):'Almacén';img.style.display='none';document.querySelector('.brand').classList.remove('con-logo');aplicarTema('#334155');document.title='Almacén · Pedidos'}
+  document.querySelectorAll('.tabs .tab[data-t]').forEach(t=>t.classList.toggle('oculto',!pestanaVisible(+t.dataset.t)));
+  if(!pestanaVisible(UI.tab))goTab(primeraPestana());
+}
+function pestanaPermitida(n){
+  const P=UI.P||{},m=(R&&R.modulos)||{};
+  if(n===0)return !!P.pedidos;
+  if(n===1)return vistaAlmacen()&&!!P.almacen;   // dentro de un restaurante no se ve Almacén (el maestro lo abre desde el selector)
+  if(n===2)return (!!P.albaranes||!!P.almacen)&&m.albaranes!==false;
+  if(n===3)return !!P.catalogo||!!P.personalizar;
+  if(n===4)return !!UI.rol?.superadmin;
+  if(n===5)return !!P.caducidades;
+  if(n===6)return !!P.informes;
+  if(n===7)return !!R&&!!(P.pedidos||P.almacen||P.informes||P.catalogo);
+  if(n===8)return !!R&&!!P.mermas;
+  if(n===9)return !!R&&!!P.inventarios;
+  return false;
+}
+function pestanaVisible(n){return pestanaPermitida(n)&&(typeof enModulo!=='function'||enModulo(n))}
+function primeraPestana(){
+  const orden=UI.modulo==='mermas'?[8,5,3,4]:UI.modulo==='inventarios'?[9,3,4]:tipoCuenta()==='maestro'&&!UI.enAlmacen?[6,1,0,2,5,7,3,4]:[1,0,2,5,6,7,3,4];
+  return orden.find(pestanaVisible)??0;
+}
+
+// =====================================================================
+//  Carga de datos
+// =====================================================================
+async function cargarTodo(){await Promise.all([cargarFaltantes(),cargarCatalogo(),cargarPedidos(),cargarAlbaranes(),cargarMisPedidos(),typeof cargarCaducidades==='function'?cargarCaducidades():null])}
+async function cargarCatalogo(){
+  if(!R)return;
+  try{
+    let zonas,pvs,areas,prods;
+    try{
+      [zonas,pvs,areas,prods]=await Promise.all([
+        cargarTodasLasFilas(()=>sb.from('zonas').select('*').eq('restaurante_id',R.id).order('orden').order('nombre')),
+        cargarTodasLasFilas(()=>sb.from('puntos_venta').select('*').eq('restaurante_id',R.id).eq('activo',true).order('nombre')),
+        cargarTodasLasFilas(()=>sb.from('areas').select('*').eq('restaurante_id',R.id).order('nombre')),
+        cargarTodasLasFilas(()=>sb.from('productos').select('*').eq('restaurante_id',R.id).eq('activo',true).order('nombre').order('id')),
+      ]);
+      lsSet('cat_'+R.id,{zonas,pvs,areas,prods});
+    }catch(e){
+      const c=lsGet('cat_'+R.id,null);if(!c||!esRed(e))throw e;
+      ({zonas,pvs,areas,prods}=c);toast('Sin conexión: usando el catálogo guardado en este dispositivo',true);
+    }
+    DB.pvs=pvs;DB.zonas=zonas;DB.productos=prods;
+    // Secciones con el nombre de su zona; ordenadas por zona y nombre
+    const zn=Object.fromEntries(zonas.map(z=>[z.id,z.nombre]));
+    DB.areas=areas.map(a=>({...a,zona:zn[a.zona_id]||''})).sort((x,y)=>(zonas.findIndex(z=>z.id===x.zona_id)-zonas.findIndex(z=>z.id===y.zona_id))||x.nombre.localeCompare(y.nombre,'es'));
+    if(DEV.origen&&!zonas.some(z=>z.nombre===DEV.origen)&&zonas.length){DEV.origen='';guardarDev()}
+    if(!DB.pvs.some(p=>p.id===UI.pv))UI.pv=DB.pvs[0]?.id||null;
+    if(UI.area!=='__frec__'&&!seccionesZona().some(a=>a.nombre===UI.area))UI.area=seccionesZona()[0]?.nombre||null;
+    renderPedidoUI();renderAdmin();pintarQuien();pintarCola();
+    cargarHabitualZona();
+  }catch(e){toast('Error cargando: '+(e.message||e),true)}
+}
+// Vista conjunta para cuentas con varios restaurantes (p. ej. el almacén)
+function verTodos(){return !!UI.todos&&puedeCambiar()}
+function idsVista(){return verTodos()?(UI.restaurantes||[]).map(r=>r.id):[R.id]}
+function restDe(id){return (UI.restaurantes||[]).find(r=>r.id===id)||R}
+function cambiarVista(todos){
+  UI.todos=todos;lsSet('vista_todos_'+UI.user.id,todos);
+  suscribir();cargarPedidos();cargarAlbaranes();
+}
+function chipRest(id){
+  if(!verTodos())return '';
+  const r=restDe(id);
+  return r.logo_url?`<span class="rest-tag"><img src="${esc(r.logo_url)}" alt="${esc(r.nombre)}"></span>`:`<span class="badge b-az">${esc(r.nombre)}</span>`;
+}
+function pintarVista(){
+  const html=puedeCambiar()&&!vistaAlmacen()?`<div class="vista-sw">
+      <button class="${verTodos()?'':'on'}" onclick="cambiarVista(false)"><svg class="ic"><use href="#i-store"/></svg> ${esc(R?R.nombre:'')}</button>
+      <button class="${verTodos()?'on':''}" onclick="cambiarVista(true)"><svg class="ic"><use href="#i-layers"/></svg> Todos los restaurantes</button></div>`:'';
+  $('vista-alm').innerHTML=html;$('vista-alb').innerHTML=html;
+}
+async function cargarPedidos(manual){
+  if(!R)return;
+  try{
+    const ids=idsVista();
+    DB.pedidos=await cargarTodasLasFilas(()=>sb.from('pedidos').select('*').in('restaurante_id',ids).eq('estado','pendiente').order('creado',{ascending:true}));
+    if((UI.P||{}).almacen)await cargarExtrasAlmacen(ids);
+    renderAlmacen();
+    if(manual)toast('Pedidos actualizados');
+  }catch(e){if(manual)toast('Error: '+(e.message||e),true)}
+}
+async function cargarAlbaranes(manual){
+  if(!R)return;
+  try{
+    const{data,error}=await sb.from('albaranes').select('*').in('restaurante_id',idsVista()).order('creado',{ascending:false}).limit(verTodos()?600:300);
+    if(error)throw error;
+    DB.albaranes=data;renderAlbaranes();
+    if(manual)toast('Albaranes actualizados');
+  }catch(e){if(manual)toast('Error: '+(e.message||e),true)}
+}
+
+// =====================================================================
+//  Tiempo real y avisos
+// =====================================================================
+function recargarEnBreve(que){
+  clearTimeout(recargas[que]);
+  recargas[que]=setTimeout(()=>{
+    if(que==='pedidos'){if((UI.P||{}).almacen)cargarPedidos();if((UI.P||{}).pedidos)cargarMisPedidos()}
+    else if(que==='albaranes')cargarAlbaranes();
+    else if(que==='caducidades'&&typeof cargarCaducidades==='function')cargarCaducidades();
+    else if(que==='faltantes')cargarFaltantes();
+    else if(que==='mermas'&&UI.tab===8&&MER.sub==='historial')cargarMermas();
+    else if(que==='productos'){if((UI.P||{}).pedidos||(UI.P||{}).catalogo)cargarCatalogo();if((UI.P||{}).almacen){UI.extrasT=0;cargarPedidos()}}
+    if(UI.tab===6&&que!=='productos')cargarResumen();
+  },250);
+}
+function suscribir(){
+  if(canal)sb.removeChannel(canal);
+  pintarVista();
+  // En la vista conjunta no se filtra: la seguridad por filas ya limita a los restaurantes de la cuenta
+  const ff=t=>verTodos()?{event:'*',schema:'public',table:t}:{event:'*',schema:'public',table:t,filter:'restaurante_id=eq.'+R.id};
+  canal=sb.channel('rest-'+R.id+(verTodos()?'-todos':''))
+    .on('postgres_changes',ff('pedidos'),p=>{
+      if(p.eventType==='INSERT'&&p.new&&!UI.propios.has(p.new.id)&&(UI.P||{}).almacen&&(tipoCuenta()!=='maestro'||UI.enAlmacen)){UI.nuevos.add(p.new.id);avisarPedido(p.new)}
+      // Restaurante: aviso cuando el almacén sirve uno de sus pedidos
+      if(p.eventType==='UPDATE'&&p.new&&p.new.estado==='completado'&&(UI.P||{}).pedidos&&!(UI.P||{}).almacen){toast('<svg class="ic"><use href="#i-truck"/></svg> Tu pedido está servido: confírmalo al recibirlo');pitido()}
+      recargarEnBreve('pedidos');
+    })
+    .on('postgres_changes',ff('albaranes'),()=>recargarEnBreve('albaranes'))
+    .on('postgres_changes',ff('caducidades'),()=>recargarEnBreve('caducidades'))
+    .on('postgres_changes',{event:'*',schema:'public',table:'mermas',filter:'restaurante_id=eq.'+R.id},()=>recargarEnBreve('mermas'))
+    .on('postgres_changes',ff('faltantes'),p=>{
+      if(p.eventType==='INSERT'&&p.new&&!p.new.resuelto_at&&p.new.creado_por!==UI.cuenta)toast(I('box-off')+' Lista 86: falta «'+esc(p.new.nombre)+'»'+(verTodos()?' · '+esc(restDe(p.new.restaurante_id).nombre):''),true);
+      recargarEnBreve('faltantes');
+    })
+    .on('postgres_changes',ff('productos'),()=>recargarEnBreve('productos'))
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'restaurantes',filter:'id=eq.'+R.id},p=>{if(p.new){R=p.new;pintarMarca()}})
+    .subscribe(st=>{$('live').classList.toggle('on',st==='SUBSCRIBED')});
+}
+async function avisarPedido(p){
+  if(!DEV.avisos||(R.modulos||{}).almacen===false)return;
+  const titulo='Nuevo pedido · '+(verTodos()?restDe(p.restaurante_id).nombre:(p.pv_nombre||''));
+  const cuerpo=[p.origen,p.persona].filter(Boolean).join(' · ')+' — '+(p.items||[]).length+' artículos';
+  toast(titulo);pitido();
+  try{
+    const N=window.__TAURI__?.notification;
+    if(N){
+      let ok=await N.isPermissionGranted();
+      if(!ok)ok=(await N.requestPermission())==='granted';
+      if(ok)N.sendNotification({title:titulo,body:cuerpo});
+    }else if('Notification' in window&&Notification.permission==='granted'&&document.hidden){
+      new Notification(titulo,{body:cuerpo,icon:'icon-192.png'});
+    }
+  }catch(e){}
+}
+function pitido(){
+  try{
+    const a=new (window.AudioContext||window.webkitAudioContext)();
+    [0,0.18].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);
+      g.gain.setValueAtTime(0.15,a.currentTime+t);g.gain.exponentialRampToValueAtTime(0.001,a.currentTime+t+0.15);o.start(a.currentTime+t);o.stop(a.currentTime+t+0.16)});
+  }catch(e){}
+}
+async function activarAvisos(on){
+  DEV.avisos=on;guardarDev();
+  if(on&&!ES_TAURI&&'Notification' in window&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(e){}}
+  if(on&&ES_TAURI){try{const N=window.__TAURI__.notification;if(!(await N.isPermissionGranted()))await N.requestPermission()}catch(e){}}
+  toast(on?'<svg class="ic"><use href="#i-bell"/></svg> Avisos activados en este dispositivo':'<svg class="ic"><use href="#i-bell-off"/></svg> Avisos desactivados');
+}
+
+// =====================================================================
+//  Navegación
+// =====================================================================
+function goTab(n){
+  UI.tab=n;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.t==n));
+  document.querySelectorAll('.screen').forEach((s,i)=>s.classList.toggle('active',i===n));
+  clearInterval(pollTimer);
+  // Respaldo por si se corta el tiempo real
+  if(n===1){cargarPedidos();pollTimer=setInterval(cargarPedidos,60000)}
+  if(n===2){cargarAlbaranes();pollTimer=setInterval(cargarAlbaranes,90000)}
+  if(n===0&&R)cargarCatalogo();
+  document.body.classList.toggle('sin-rest',!R);
+  if(n===3){pintarAjustes();pintarUbicacionesAjustes()}
+  if(n===4){cargarAdmin();cargarMaestroAdmin()}
+  if(n===8)cargarMermas();
+  if(n===9){if(INV.sub==='historico')cargarHistoricoInv();else cargarInventario()}
+  if(n===5)cargarCaducidades();
+  if(n===7)cargarFaltantes();
+  if(n===6){cargarResumen();pollTimer=setInterval(cargarResumen,120000)}
+  if(n===0)subPedidos(UI.subPed||'nuevo');
+}
+
+// ---------- Utilidades de red, ids y números (usadas por Pedidos, Mermas e Inventarios) ----------
+function esRed(e){return !navigator.onLine||/failed to fetch|networkerror|load failed|network request failed|fetch failed/i.test(String(e?.message||e))}
+function nuevoId(){try{return crypto.randomUUID()}catch(e){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}}
+function fmtNum(n){n=Number(n)||0;return Number.isInteger(n)?String(n):n.toLocaleString('es-ES',{maximumFractionDigits:1})}

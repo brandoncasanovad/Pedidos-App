@@ -199,7 +199,7 @@ async function pintarUbicacionesAjustes(){
     <div class="card">${DB.ubicaciones.map(x=>`<div class="lrow"><span class="nom"><b>${esc(x.nombre)}</b><br><small class="muted">${n(x.id)} artículos${x.centro_sap?' · centro '+esc(x.centro_sap):''}</small></span>
         <button class="btn-link" onclick="verUbicacion('${x.id}')">Artículos</button>
         <button class="btn-link" onclick="importarEnUbicacion('${x.id}',false)">Importar</button>
-        <button class="btn-link" onclick="editarUbicacion('${x.id}')">Editar</button></div>`).join('')||'<div class="lrow muted">Sin ubicaciones todavía</div>'}
+        <button class="btn-link" onclick="editarUbicacionInv('${x.id}')">Editar</button></div>`).join('')||'<div class="lrow muted">Sin ubicaciones todavía</div>'}
       <div class="add-row"><input type="text" id="nueva-ubic" placeholder="Nueva ubicación (p. ej. Barra)" onkeydown="if(event.key==='Enter')crearUbicacion()">
         <button class="btn btn-azul btn-sm" onclick="crearUbicacion()">+ Añadir</button></div></div>`:''}`;
 }
@@ -215,7 +215,7 @@ async function crearUbicacion(){
   if(error)return toast(error.message.includes('duplicate')?'Ya existe esa ubicación':error.message,true);
   toast('Ubicación creada');pintarUbicacionesAjustes();
 }
-async function editarUbicacion(id){
+async function editarUbicacionInv(id){
   const u=(DB.ubicaciones||[]).find(x=>x.id===id);if(!u)return;
   const v=await dialogo({html:`<b>Ubicación</b><div style="margin-top:12px;text-align:left">
     <div class="cfg-row"><label>Nombre</label><input type="text" id="eu-nom" value="${esc(u.nombre)}"></div>

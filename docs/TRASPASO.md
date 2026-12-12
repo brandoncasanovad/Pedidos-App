@@ -1,6 +1,6 @@
 # Guía de traspaso · Pedidos PDV
 
-Documento para continuar el proyecto en un chat nuevo. Última actualización: 12/12/2026 (tarde).
+Documento para continuar el proyecto en un chat nuevo. Última actualización: 12/12/2026 (noche).
 
 ## 1. Qué es
 
@@ -32,8 +32,8 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 | Parte | Detalle |
 |---|---|
-| Frontend | `web/index.html` (núcleo + Pedidos: HTML, CSS y JS, sin framework) y módulos en `web/js/`: `modulos.js` (pantalla de inicio, catálogo maestro, ubicaciones, Excel), `inventarios.js`, `mermas.js`. Se cargan antes del script principal; usan sus funciones globales. Librerías en `web/vendor/`: supabase.js, xlsx (SheetJS) y zxing-browser (escáner, se carga solo cuando se necesita). |
-| PWA | `web/manifest.webmanifest` y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación**: ahora es `pedidos-v28`. |
+| Frontend | HTML y CSS en `web/index.html` (sin framework); el JS está en `web/js/`, cargado en este orden: `modulos.js` (pantalla de inicio, catálogo maestro, ubicaciones, Excel), `inventarios.js`, `mermas.js`, `nucleo.js` (estado, utilidades, diálogos, push, sesión, carga de datos, tiempo real, navegación), `pedidos.js` (pantalla de pedidos, frecuentes, sin conexión, Mis pedidos), `faltantes.js` (lista 86), `almacen.js` (almacén, preparación por ubicación, albaranes), `caducidades.js`, `ajustes.js` (Ajustes y Administración), `escaner.js` y `resumen.js`. Al final, un `<script>` corto de arranque en `index.html` llama a `iniciar()`. Todo son scripts clásicos que comparten funciones y variables globales: **no repetir nombres de función entre archivos** (el último que carga pisa al anterior). Librerías en `web/vendor/`: supabase.js, xlsx (SheetJS) y zxing-browser (escáner, se carga solo cuando se necesita). |
+| PWA | `web/manifest.webmanifest` y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación**: ahora es `pedidos-v29`. Si se añade un archivo JS, añadirlo también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac, Android), versión 1.0.10. Cargan la misma carpeta `web/`. |
 | Backend | Supabase: Postgres + Auth + RLS + Realtime + Storage (bucket `productos` para fotos) + Edge Function `enviar-push` + Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**`. |
@@ -142,6 +142,7 @@ Cada pestaña pertenece a un módulo (`enModulo()` en `js/modulos.js`): Pedidos 
   - Cuando algo entra en la lista 86 (ver arriba).
   - Al responsable, cuando una recepción llega con incidencias.
   - Cómo funciona: triggers → `avisar_push()` con pg_net → Edge Function `enviar-push`. Las claves VAPID y el secreto están en Vault; la clave pública está en `config.js`.
+- Barra superior: en pantallas de hasta 860 px va en dos filas (nombre del restaurante, botón de función y cuenta arriba; pestañas debajo). En escritorio, una fila.
 - Diseño: iconos SVG lineales (sprite `<symbol id="i-…">` y helper `I('nombre')`). No se usan emojis.
 - Diálogos propios (`dialogo`, `confirmar`, `pedirTexto`), porque los nativos fallan en Tauri/Android.
 
@@ -160,7 +161,7 @@ Cada pestaña pertenece a un módulo (`enModulo()` en `js/modulos.js`): Pedidos 
 - Frontend:
   - Comprobación de sintaxis con `node` (`new Function` sobre los `<script>`).
   - Pruebas con Playwright + Chromium usando un Supabase simulado en memoria que interceptaba `vendor/supabase.js`.
-  - Desde la v6 las pruebas **están en el repositorio**: `tests/sql/ejecutar.sh` y `tests/web/prueba_modulos.py` (ver `tests/README.md`). Los datos de prueba son genéricos (no usar nombres ni correos reales).
+  - Desde la v6 las pruebas **están en el repositorio**: `tests/sql/ejecutar.sh`, `tests/web/prueba_modulos.py` y `tests/web/prueba_pedidos.py` (ver `tests/README.md`). Los datos de prueba son genéricos (no usar nombres ni correos reales).
 - Publicación: subir la caché en `web/sw.js`, commit y push a `main`; el workflow publica la web en unos 20 s.
 
 ## 8. Ideas pendientes (no hechas)
@@ -169,11 +170,9 @@ Cada pestaña pertenece a un módulo (`enModulo()` en `js/modulos.js`): Pedidos 
 - Crear las ubicaciones de inventario de cada restaurante e importar su surtido.
 - Dar permisos de Mermas e Inventarios a los usuarios que los necesiten (Administración → Editar).
 - Informes de mermas e inventarios descartados por ahora: se usan en Power BI.
-- Seguir dividiendo `index.html` (Pedidos todavía está dentro).
 
 - Sugeridas y descartadas por ahora: informes avanzados más allá del consumo, firma fija para Android y copias de seguridad automáticas.
 - Idioma inglés.
 - Compilar las apps con todo lo nuevo, cuando Brandon dé el OK. La última versión de apps es la 1.0.10.
 - Probar el escáner por cámara en los dispositivos reales.
-- En móvil la barra superior va justa con muchas pestañas: el nombre del restaurante se corta.
 - Visión a futuro si se lanza a más clientes: nivel «Empresa» por encima de restaurantes, usuarios por empresa, alta controlada, RGPD y publicación en tiendas.
