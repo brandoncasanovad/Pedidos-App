@@ -1,5 +1,5 @@
 // Guarda la app para que abra rápido; siempre intenta la versión más nueva primero.
-const CACHE = 'pedidos-v14';
+const CACHE = 'pedidos-v15';
 const BASE = ['./', 'index.html', 'config.js', 'vendor/supabase.js', 'vendor/xlsx.full.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -16,4 +16,21 @@ self.addEventListener('fetch', e => {
       .then(r => { const copia = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copia)); return r; })
       .catch(() => caches.match(e.request))
   );
+});
+
+// Notificaciones push (llegan aunque la app esté cerrada)
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { cuerpo: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.titulo || 'Pedidos', {
+    body: d.cuerpo || '', tag: d.tag || undefined, renotify: !!d.tag,
+    icon: 'icon-192.png', badge: 'icon-192.png', vibrate: [120, 60, 120]
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const c = cs.find(x => x.url.startsWith(self.registration.scope));
+    return c ? c.focus() : self.clients.openWindow('./');
+  }));
 });

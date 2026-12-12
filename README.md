@@ -72,3 +72,12 @@ Después añade en GitHub → Settings → Secrets → Actions: `ANDROID_KEYSTOR
 npm install
 npm run dev        # abre la app de escritorio
 ```
+
+## Notificaciones con la app cerrada (web / PWA)
+
+- Cada usuario las activa en su dispositivo desde el menú de cuenta → «Activar notificaciones con la app cerrada».
+- El almacén recibe una notificación con cada pedido nuevo; quien hizo el pedido recibe otra cuando se sirve.
+- En iPhone/iPad hace falta tener la web añadida a la pantalla de inicio (iOS 16.4 o posterior).
+- Funcionamiento: triggers en `pedidos` → `avisar_push()` (pg_net) → Edge Function `enviar-push` (`supabase/functions/enviar-push`).
+  Las claves VAPID privadas y el secreto compartido están en Supabase Vault (`push_vapid_privada`, `push_secreto`); en `web/config.js` solo va la clave pública.
+- Las apps de escritorio/Android usan sus propios avisos mientras están abiertas.

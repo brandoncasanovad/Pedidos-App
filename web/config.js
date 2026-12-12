@@ -7,3 +7,5 @@ window.APP_CONFIG = {
   // Dirección de la versión web: los enlaces de confirmación y de nueva contraseña llevan aquí
   WEB_URL: 'https://brandoncasanovad.github.io/Pedidos-App/'
 };
+// Clave pública para notificaciones push (es pública por diseño; la privada está en Supabase Vault)
+window.APP_CONFIG.VAPID_PUBLICA = 'BLAAYFTBBk7uCscFBm4cP34QiP80aRCoWITwO6x_M66jqvOuerg15nXo4btUKJ868dFlENyZlJZxn_HFebmXSRE';

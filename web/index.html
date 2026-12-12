@@ -336,20 +336,35 @@ body.sin-rest #s0 .quien{display:none}
   #print-area .pill{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   @page{margin:14mm}
 }
+
+/* Iconos lineales */
+.ic{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em;flex-shrink:0}
+.tab .ic{width:19px;height:19px}
+.tab-cuenta .ic,.tab-admin .ic{width:18px;height:18px}
+.pavatar .ic{width:20px;height:20px;color:var(--azul)}
+.empty .ico .ic{width:44px;height:44px;stroke-width:1.5;color:#94a3b8}
+.auth-aviso-ico .ic{width:26px;height:26px;color:var(--azul)}
+.input i .ic{width:17px;height:17px}
+.btn .ic{width:17px;height:17px}
+.inota .ic,.nota-alm .ic,.badge .ic,.fmt-tag .ic{width:13px;height:13px;vertical-align:-.15em}
+.dlg-menu .btn .ic{color:var(--gris)}
+.dlg-menu .btn.btn-rojo-b .ic{color:inherit}
+input.buscar{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E") no-repeat 12px center/17px;padding-left:38px!important}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="m7.5 4.27 9 5.15"/></symbol><symbol id="i-package-check" viewBox="0 0 24 24"><path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="m7.5 4.27 9 5.15"/><path d="M3.29 7 12 12l8.71-5"/><path d="M12 22V12"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M11.53 2.3a.53.53 0 0 1 .94 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.76a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.14a2.12 2.12 0 0 0-.61-1.88L2.16 9.8a.53.53 0 0 1 .3-.9l5.16-.76a2.12 2.12 0 0 0 1.6-1.16z"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.79a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 8H7"/><path d="M17 12H7"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M14.54 21.69a.5.5 0 0 0 .94-.03l6.5-19a.5.5 0 0 0-.64-.64l-19 6.5a.5.5 0 0 0-.03.94l7.93 3.18a2 2 0 0 1 1.11 1.11z"/><path d="m21.85 2.15-10.94 10.94"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r="1"/></symbol><symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></symbol><symbol id="i-store" viewBox="0 0 24 24"><path d="M3 9.5 5 4h14l2 5.5"/><path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7.5"/><path d="M10 21v-5h4v5"/></symbol><symbol id="i-warehouse" viewBox="0 0 24 24"><path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 18h12"/><path d="M6 14h12"/><rect width="12" height="12" x="6" y="10"/></symbol><symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></symbol><symbol id="i-crown" viewBox="0 0 24 24"><path d="M11.56 3.27a.5.5 0 0 1 .88 0l2.95 5.6a1 1 0 0 0 1.52.3l4.27-3.67a.5.5 0 0 1 .8.52l-2.83 10.25a1 1 0 0 1-.96.73H5.81a1 1 0 0 1-.96-.73L2.02 6.02a.5.5 0 0 1 .8-.52l4.27 3.67a1 1 0 0 0 1.52-.3z"/><path d="M5 21h14"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.73 5.08a10.74 10.74 0 0 1 11.2 6.57 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-1.44 2.49"/><path d="M14.08 14.16a3 3 0 0 1-4.24-4.24"/><path d="M17.48 17.5a10.75 10.75 0 0 1-15.42-5.15 1 1 0 0 1 0-.7 10.75 10.75 0 0 1 4.45-5.14"/><path d="m2 2 20 20"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/></symbol><symbol id="i-bell-off" viewBox="0 0 24 24"><path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M17 17H4a1 1 0 0 1-.74-1.67C4.59 13.96 6 12.5 6 8a6 6 0 0 1 .26-1.74"/><path d="m2 2 20 20"/><path d="M8.67 3.01A6 6 0 0 1 18 8c0 2.69.77 4.65 1.71 6.05"/></symbol><symbol id="i-truck" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol><symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol><symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol><symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol></defs></svg>
 
 <div class="topbar"><div class="topbar-inner">
   <div class="brand" onclick="clicMarca()" title="Cambiar de restaurante"><span class="live" id="live" title="Tiempo real"></span><img id="brand-logo" alt="" style="display:none"><span id="brand-nombre">Pedidos</span><span class="brand-flecha" id="brand-flecha">▾</span></div>
   <div class="tabs">
-    <button class="tab active" data-t="0" onclick="goTab(0)">🛒<span class="tl"> Pedidos</span></button>
-    <button class="tab" data-t="1" id="tab-almacen" onclick="goTab(1)">📦<span class="tl"> Almacén</span> <span class="dot" id="dot-alm" style="display:none">0</span></button>
-    <button class="tab" data-t="2" id="tab-albaranes" onclick="goTab(2)">📄<span class="tl"> Albaranes</span></button>
-    <button class="tab" data-t="5" id="tab-cad" onclick="goTab(5)">📅<span class="tl"> Caducidades</span> <span class="dot" id="dot-cad" style="display:none">0</span></button>
-    <button class="tab" data-t="3" onclick="goTab(3)">⚙️</button>
-    <button class="tab oculto" data-t="4" id="tab-admin" onclick="goTab(4)" title="Administración">🛡️</button>
-    <button class="tab-cuenta" id="btn-cuenta" onclick="menuCuenta()" title="Mi cuenta">👤</button>
+    <button class="tab active" data-t="0" onclick="goTab(0)"><svg class="ic"><use href="#i-cart"/></svg><span class="tl"> Pedidos</span></button>
+    <button class="tab" data-t="1" id="tab-almacen" onclick="goTab(1)"><svg class="ic"><use href="#i-package"/></svg><span class="tl"> Almacén</span> <span class="dot" id="dot-alm" style="display:none">0</span></button>
+    <button class="tab" data-t="2" id="tab-albaranes" onclick="goTab(2)"><svg class="ic"><use href="#i-file"/></svg><span class="tl"> Albaranes</span></button>
+    <button class="tab" data-t="5" id="tab-cad" onclick="goTab(5)"><svg class="ic"><use href="#i-calendar"/></svg><span class="tl"> Caducidades</span> <span class="dot" id="dot-cad" style="display:none">0</span></button>
+    <button class="tab" data-t="3" onclick="goTab(3)"><svg class="ic"><use href="#i-sliders"/></svg></button>
+    <button class="tab oculto" data-t="4" id="tab-admin" onclick="goTab(4)" title="Administración"><svg class="ic"><use href="#i-shield"/></svg></button>
+    <button class="tab-cuenta" id="btn-cuenta" onclick="menuCuenta()" title="Mi cuenta"><svg class="ic"><use href="#i-user"/></svg></button>
   </div>
 </div></div>
 
@@ -358,35 +373,35 @@ body.sin-rest #s0 .quien{display:none}
 <!-- ============ PEDIDOS ============ -->
 <div class="screen active" id="s0">
   <div class="subtabs">
-    <button id="st-nuevo" class="on" onclick="subPedidos('nuevo')">🛒 Nuevo pedido</button>
-    <button id="st-mis" onclick="subPedidos('mis')">📋 Mis pedidos <span class="dot" id="dot-mis" style="display:none">0</span></button>
+    <button id="st-nuevo" class="on" onclick="subPedidos('nuevo')"><svg class="ic"><use href="#i-cart"/></svg> Nuevo pedido</button>
+    <button id="st-mis" onclick="subPedidos('mis')"><svg class="ic"><use href="#i-list"/></svg> Mis pedidos <span class="dot" id="dot-mis" style="display:none">0</span></button>
   </div>
   <div id="ped-mis" style="display:none">
-    <div class="refresh-bar"><h2 style="margin:0">Mis pedidos</h2><button class="btn-refresh" onclick="cargarMisPedidos(true)">🔄 Actualizar</button></div>
+    <div class="refresh-bar"><h2 style="margin:0">Mis pedidos</h2><button class="btn-refresh" onclick="cargarMisPedidos(true)"><svg class="ic"><use href="#i-refresh"/></svg> Actualizar</button></div>
     <div class="chips" id="f-mis"></div>
     <div id="lista-mis"></div>
   </div>
   <div id="ped-nuevo">
-  <div class="editando" id="aviso-editando" style="display:none">✏️ Estás corrigiendo un pedido enviado. <button class="btn-link" onclick="salirEdicion()">Descartar cambios</button></div>
+  <div class="editando" id="aviso-editando" style="display:none"><svg class="ic"><use href="#i-pencil"/></svg> Estás corrigiendo un pedido enviado. <button class="btn-link" onclick="salirEdicion()">Descartar cambios</button></div>
   <div class="habituales">
-    <button class="btn btn-borde btn-sm" onclick="cargarHabitual()">📋 Pedidos habituales</button>
-    <button class="btn btn-borde btn-sm" id="btn-guardar-hab" onclick="guardarHabitual()" disabled>⭐ Guardar como habitual</button>
+    <button class="btn btn-borde btn-sm" onclick="cargarHabitual()"><svg class="ic"><use href="#i-list"/></svg> Pedidos habituales</button>
+    <button class="btn btn-borde btn-sm" id="btn-guardar-hab" onclick="guardarHabitual()" disabled><svg class="ic"><use href="#i-star"/></svg> Guardar como habitual</button>
   </div>
   <div class="quien" onclick="abrirOrigen()">
-    <span>📍 Pides desde</span><b id="quien-txt">—</b><span class="cambiar">Cambiar</span>
+    <span><svg class="ic"><use href="#i-pin"/></svg> Pides desde</span><b id="quien-txt">—</b><span class="cambiar">Cambiar</span>
   </div>
   <div id="pv-bloque"><h2>Punto de venta</h2>
   <div class="chips" id="pv-chips"></div></div>
   <h2>Sección</h2>
   <div class="chips" id="area-chips"></div>
-  <input type="search" class="buscar" id="buscar-prod" placeholder="🔍 Buscar producto…" oninput="UI.busca=this.value;UI.limite=150;renderPedidoUI()">
+  <input type="search" class="buscar" id="buscar-prod" placeholder="Buscar producto…" oninput="UI.busca=this.value;UI.limite=150;renderPedidoUI()">
   <div class="card" id="prod-card">
     <div class="empty" id="prod-empty">Cargando…</div>
     <div id="prod-list"></div>
   </div>
   <div class="resumen" id="resumen" style="display:none"></div>
-  <textarea id="nota-pedido" class="nota-pedido" rows="2" placeholder="📝 Nota para el almacén (opcional): urgente, para el turno de tarde…"></textarea>
-  <button class="btn btn-azul" id="btn-enviar" onclick="enviarPedido()" disabled>📤 Enviar pedido a almacén</button>
+  <textarea id="nota-pedido" class="nota-pedido" rows="2" placeholder="Nota para el almacén (opcional): urgente, para el turno de tarde…"></textarea>
+  <button class="btn btn-azul" id="btn-enviar" onclick="enviarPedido()" disabled><svg class="ic"><use href="#i-send"/></svg> Enviar pedido a almacén</button>
   </div>
 </div>
 
@@ -394,7 +409,7 @@ body.sin-rest #s0 .quien{display:none}
 <div class="screen" id="s1">
   <div class="refresh-bar">
     <h2 style="margin:0">Pedidos pendientes</h2>
-    <button class="btn-refresh" onclick="cargarPedidos(true)">🔄 Actualizar</button>
+    <button class="btn-refresh" onclick="cargarPedidos(true)"><svg class="ic"><use href="#i-refresh"/></svg> Actualizar</button>
   </div>
   <div id="vista-alm"></div>
   <div class="chips" id="f-origen-alm"></div>
@@ -410,7 +425,7 @@ body.sin-rest #s0 .quien{display:none}
 <div class="screen" id="s2">
   <div class="refresh-bar">
     <h2 style="margin:0">Histórico de albaranes</h2>
-    <button class="btn-refresh" onclick="cargarAlbaranes(true)">🔄 Actualizar</button>
+    <button class="btn-refresh" onclick="cargarAlbaranes(true)"><svg class="ic"><use href="#i-refresh"/></svg> Actualizar</button>
   </div>
   <div id="vista-alb"></div>
   <div class="filtros">
@@ -430,7 +445,7 @@ body.sin-rest #s0 .quien{display:none}
 <div class="screen" id="s3">
   <div id="ajustes-bloqueo" style="display:none">
     <div class="card card-pad">
-      <h2>🔒 Ajustes protegidos</h2>
+      <h2><svg class="ic"><use href="#i-lock"/></svg> Ajustes protegidos</h2>
       <p class="muted" style="margin-bottom:12px">Introduce el PIN de administración del restaurante.</p>
       <div class="cfg-row"><input type="password" id="pin-entrada" inputmode="numeric" placeholder="PIN" onkeydown="if(event.key==='Enter')desbloquear()"></div>
       <button class="btn btn-azul" onclick="desbloquear()">Desbloquear</button>
@@ -441,7 +456,7 @@ body.sin-rest #s0 .quien{display:none}
 
   <div id="ajustes-contenido">
     <div id="ajustes-personalizar">
-    <h2>🎨 Personalización del restaurante</h2>
+    <h2><svg class="ic"><use href="#i-palette"/></svg> Personalización del restaurante</h2>
     <div class="card card-pad">
       <div class="cfg-row"><label>Nombre del restaurante</label><input type="text" id="aj-nombre"></div>
       <div class="cfg-row"><label>Color principal</label>
@@ -451,23 +466,23 @@ body.sin-rest #s0 .quien{display:none}
         <div class="logo-prev">
           <img id="aj-logo-img" alt="" style="display:none">
           <input type="file" id="aj-logo-file" accept="image/*" style="display:none" onchange="cargarLogo(event)">
-          <button class="btn btn-borde btn-sm" onclick="$('aj-logo-file').click()">📷 Subir logo</button>
+          <button class="btn btn-borde btn-sm" onclick="$('aj-logo-file').click()"><svg class="ic"><use href="#i-image"/></svg> Subir logo</button>
           <button class="btn-link" onclick="AJ.logo=null;pintarAjustes()">Quitar</button>
         </div>
       </div>
       <div class="cfg-row"><label>Módulos activos</label>
         <div>
-          <label class="switch">📦 Almacén (preparar pedidos) <input type="checkbox" id="aj-mod-almacen"></label>
-          <label class="switch">📄 Albaranes (histórico e impresión) <input type="checkbox" id="aj-mod-albaranes"></label>
+          <label class="switch" style="display:none"><svg class="ic"><use href="#i-package"/></svg> Almacén (preparar pedidos) <input type="checkbox" id="aj-mod-almacen"></label>
+          <label class="switch"><svg class="ic"><use href="#i-file"/></svg> Albaranes (histórico e impresión) <input type="checkbox" id="aj-mod-albaranes"></label>
         </div>
       </div>
       <div class="cfg-row"><label>PIN de ajustes (déjalo vacío para no cambiarlo)</label><input type="password" id="aj-pin-nuevo" inputmode="numeric" placeholder="Nuevo PIN"></div>
-      <button class="btn btn-azul" onclick="guardarAjustes()">💾 Guardar personalización</button>
+      <button class="btn btn-azul" onclick="guardarAjustes()"><svg class="ic"><use href="#i-save"/></svg> Guardar personalización</button>
       <p class="muted" style="margin-top:10px">Cuenta del restaurante: <b id="aj-codigo"></b> · con ella se inicia sesión en todos los dispositivos.</p>
     </div>
 
     </div>
-    <h2>📱 Este dispositivo</h2>
+    <h2><svg class="ic"><use href="#i-phone"/></svg> Este dispositivo</h2>
     <div class="card card-pad" id="dispositivo-card"></div>
     <div id="ajustes-catalogo">
 
@@ -491,12 +506,12 @@ body.sin-rest #s0 .quien{display:none}
       <p class="muted" style="margin-bottom:12px">Columnas Excel: <b>Producto, Zona, Sección, Formatos</b> (opcional: <b>Unidad, Color</b>). Si solo hay una columna de zona o sección, se toma como sección y se coloca en su zona. Colores: amarillo, verde, azul, rojo, naranja, morado, rosa, negro, gris.</p>
       <input type="file" id="excel-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarExcel(event)">
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn btn-borde btn-sm" onclick="$('excel-input').click()">📥 Importar Excel (añadir)</button>
-        <button class="btn btn-rojo-b btn-sm" onclick="reemplazarCatalogo()">🔄 Importar Excel (reemplazar)</button>
+        <button class="btn btn-borde btn-sm" onclick="$('excel-input').click()"><svg class="ic"><use href="#i-upload"/></svg> Importar Excel (añadir)</button>
+        <button class="btn btn-rojo-b btn-sm" onclick="reemplazarCatalogo()"><svg class="ic"><use href="#i-upload"/></svg> Importar Excel (reemplazar)</button>
       </div>
       <p class="muted" style="margin-top:10px" id="prod-count"></p>
     </div>
-    <input type="search" class="buscar" id="buscar-admin" placeholder="🔍 Buscar en el catálogo…" oninput="UI.buscaAdmin=this.value;renderAdmin()">
+    <input type="search" class="buscar" id="buscar-admin" placeholder="Buscar en el catálogo…" oninput="UI.buscaAdmin=this.value;renderAdmin()">
     <div class="card">
       <div class="lista-admin" id="admin-prods"></div>
       <div class="add-row">
@@ -512,17 +527,17 @@ body.sin-rest #s0 .quien{display:none}
 <!-- ============ ADMINISTRACIÓN ============ -->
 <div class="screen" id="s4">
   <div class="refresh-bar">
-    <div><h2 style="margin:0">🛡️ Administración</h2><p class="muted" id="admin-resumen"></p></div>
-    <button class="btn-refresh" onclick="cargarAdmin()">🔄 Actualizar</button>
+    <div><h2 style="margin:0"><svg class="ic"><use href="#i-shield"/></svg> Administración</h2><p class="muted" id="admin-resumen"></p></div>
+    <button class="btn-refresh" onclick="cargarAdmin()"><svg class="ic"><use href="#i-refresh"/></svg> Actualizar</button>
   </div>
-  <h2>👥 Usuarios</h2>
+  <h2><svg class="ic"><use href="#i-users"/></svg> Usuarios</h2>
   <div class="card card-pad">
     <div class="usr-form">
       <input type="text" id="nu-usuario" autocapitalize="none" spellcheck="false" placeholder="Usuario (p. ej. almacen.aeropuerto)">
       <div class="input-clave"><input type="text" id="nu-clave" autocomplete="new-password" placeholder="Contraseña (mín. 6)"><button class="btn-link" onclick="$('nu-clave').value=claveAleatoria()">Generar</button></div>
       <select id="nu-tipo" onchange="pintarFormUsuario()">
-        <option value="restaurante">🍽️ Restaurante: hace pedidos</option>
-        <option value="almacen">🏭 Almacén: recibe pedidos de varios restaurantes</option>
+        <option value="restaurante">Restaurante: hace pedidos</option>
+        <option value="almacen">Almacén: recibe pedidos de varios restaurantes</option>
       </select>
     </div>
     <div id="nu-rests" class="usr-rests"></div>
@@ -531,16 +546,16 @@ body.sin-rest #s0 .quien{display:none}
   </div>
   <div class="card" id="usuarios-lista"></div>
 
-  <h2>🏪 Restaurantes</h2>
+  <h2><svg class="ic"><use href="#i-store"/></svg> Restaurantes</h2>
   <p class="muted" style="margin-bottom:12px">Los usuarios de cada restaurante se crean y editan arriba, en Usuarios.</p>
-  <input type="search" class="buscar" placeholder="🔍 Buscar restaurante o email…" oninput="UI.buscaPlat=this.value;renderAdminPlataforma()">
+  <input type="search" class="buscar" placeholder="Buscar restaurante o email…" oninput="UI.buscaPlat=this.value;renderAdminPlataforma()">
   <div id="admin-lista"></div>
 </div>
 
 <!-- ============ CADUCIDADES ============ -->
 <div class="screen" id="s5">
   <div class="refresh-bar">
-    <h2 style="margin:0">📅 Caducidades</h2>
+    <h2 style="margin:0"><svg class="ic"><use href="#i-calendar"/></svg> Caducidades</h2>
     <button class="btn btn-azul btn-sm" onclick="editarCaducidad()">＋ Registrar</button>
   </div>
   <div class="cad-resumen" id="cad-resumen"></div>
@@ -564,7 +579,7 @@ body.sin-rest #s0 .quien{display:none}
 <!-- Conexión (solo si config.js está vacío) -->
 <div class="overlay" id="overlay-conexion">
   <div class="modal">
-    <h3>🔌 Conexión a la base de datos</h3>
+    <h3><svg class="ic"><use href="#i-database"/></svg> Conexión a la base de datos</h3>
     <p class="muted" style="margin-bottom:14px">Esta copia de la app no trae la conexión configurada. Introduce los datos de Supabase.</p>
     <div class="cfg-row"><label>URL del proyecto</label><input type="url" id="m-url" placeholder="https://xxxxx.supabase.co"></div>
     <div class="cfg-row"><label>Clave anon (public)</label><input type="text" id="m-key" placeholder="eyJhbGciOi..."></div>
@@ -580,9 +595,9 @@ body.sin-rest #s0 .quien{display:none}
       <h1>Los pedidos de sala y cocina, directos al almacén.</h1>
       <p class="auth-sub">Cada área pide desde su dispositivo, el almacén lo prepara al momento y el albarán sale solo.</p>
       <ul class="auth-ventajas">
-        <li><span>⚡</span><div><b>En tiempo real</b><small>Avisos al almacén en cuanto entra un pedido</small></div></li>
-        <li><span>🔒</span><div><b>Solo tus datos</b><small>Cada restaurante ve únicamente lo suyo</small></div></li>
-        <li><span>📱</span><div><b>En cualquier dispositivo</b><small>Windows, Mac, Android, iPhone y web</small></div></li>
+        <li><span><svg class="ic"><use href="#i-zap"/></svg></span><div><b>En tiempo real</b><small>Avisos al almacén en cuanto entra un pedido</small></div></li>
+        <li><span><svg class="ic"><use href="#i-lock"/></svg></span><div><b>Solo tus datos</b><small>Cada restaurante ve únicamente lo suyo</small></div></li>
+        <li><span><svg class="ic"><use href="#i-phone"/></svg></span><div><b>En cualquier dispositivo</b><small>Windows, Mac, Android, iPhone y web</small></div></li>
       </ul>
     </div>
   </aside>
@@ -604,9 +619,9 @@ body.sin-rest #s0 .quien{display:none}
         <h2>Bienvenido de nuevo</h2>
         <p class="auth-txt">Entra con el usuario de tu restaurante.</p>
         <label class="campo"><span>Usuario o email</span>
-          <div class="input"><i>👤</i><input type="text" id="l-email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="p. ej. almacen.aeropuerto" required></div></label>
+          <div class="input"><i><svg class="ic"><use href="#i-user"/></svg></i><input type="text" id="l-email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="p. ej. almacen.aeropuerto" required></div></label>
         <label class="campo"><span>Contraseña <button type="button" class="link-mini" onclick="vistaAuth('olvide')">¿La has olvidado?</button></span>
-          <div class="input"><i>🔑</i><input type="password" id="l-pass" autocomplete="current-password" placeholder="Tu contraseña" required><button type="button" class="ojo" onclick="verPass('l-pass',this)" aria-label="Mostrar contraseña">👁</button></div></label>
+          <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="l-pass" autocomplete="current-password" placeholder="Tu contraseña" required><button type="button" class="ojo" onclick="verPass('l-pass',this)" aria-label="Mostrar contraseña"><svg class="ic"><use href="#i-eye"/></svg></button></div></label>
         <button class="btn btn-azul auth-btn" id="b-entrar" type="submit">Entrar</button>
         <p class="auth-pie">¿Restaurante nuevo? <button type="button" class="btn-link" onclick="vistaAuth('registro')">Crea una cuenta</button></p>
       </form>
@@ -615,25 +630,25 @@ body.sin-rest #s0 .quien{display:none}
         <h2>Registra tu restaurante</h2>
         <p class="auth-txt">Empiezas con una estructura estándar (áreas Cocina, Sala, Barra y Limpieza) que luego adaptas a tu gusto.</p>
         <label class="campo" id="g-nombre-campo"><span>Nombre del restaurante</span>
-          <div class="input"><i>🏪</i><input type="text" id="g-nombre" placeholder="Ej. Natoo Aeropuerto"></div></label>
+          <div class="input"><i><svg class="ic"><use href="#i-store"/></svg></i><input type="text" id="g-nombre" placeholder="Ej. Natoo Aeropuerto"></div></label>
         <label class="campo"><span>Email de la cuenta</span>
-          <div class="input"><i>✉️</i><input type="email" id="g-email" autocomplete="username" placeholder="restaurante@ejemplo.com" required></div></label>
+          <div class="input"><i><svg class="ic"><use href="#i-mail"/></svg></i><input type="email" id="g-email" autocomplete="username" placeholder="restaurante@ejemplo.com" required></div></label>
         <label class="campo"><span>Contraseña</span>
-          <div class="input"><i>🔑</i><input type="password" id="g-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres" oninput="fuerza(this.value)" required><button type="button" class="ojo" onclick="verPass('g-pass',this)" aria-label="Mostrar contraseña">👁</button></div>
+          <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="g-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres" oninput="fuerza(this.value)" required><button type="button" class="ojo" onclick="verPass('g-pass',this)" aria-label="Mostrar contraseña"><svg class="ic"><use href="#i-eye"/></svg></button></div>
           <div class="fuerza"><div id="fuerza-barra"></div></div><small class="fuerza-txt" id="fuerza-txt"></small></label>
         <label class="campo"><span>Repite la contraseña</span>
-          <div class="input"><i>🔑</i><input type="password" id="g-pass2" autocomplete="new-password" placeholder="Repite la contraseña" required></div></label>
+          <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="g-pass2" autocomplete="new-password" placeholder="Repite la contraseña" required></div></label>
         <label class="check-maestro"><input type="checkbox" id="g-maestro" onchange="$('g-nombre-campo').style.display=this.checked?'none':'block'"> <span><b>Soy usuario maestro</b><small>Gestiono restaurantes que me asigna el administrador; no creo uno propio.</small></span></label>
         <button class="btn btn-azul auth-btn" id="b-registro" type="submit">Crear cuenta</button>
         <p class="auth-pie">¿Ya tienes cuenta? <button type="button" class="btn-link" onclick="vistaAuth('entrar')">Inicia sesión</button></p>
       </form>
 
       <form class="vista-auth" id="v-olvide" style="display:none" onsubmit="event.preventDefault();olvide()">
-        <button type="button" class="volver" onclick="vistaAuth('entrar')">← Volver</button>
+        <button type="button" class="volver" onclick="vistaAuth('entrar')"><svg class="ic"><use href="#i-chevron-left"/></svg> Volver</button>
         <h2>Recuperar contraseña</h2>
         <p class="auth-txt">Escribe el email de la cuenta y te enviaremos un enlace para crear una contraseña nueva.</p>
         <label class="campo"><span>Email</span>
-          <div class="input"><i>✉️</i><input type="email" id="o-email" placeholder="restaurante@ejemplo.com" required></div></label>
+          <div class="input"><i><svg class="ic"><use href="#i-mail"/></svg></i><input type="email" id="o-email" placeholder="restaurante@ejemplo.com" required></div></label>
         <button class="btn btn-azul auth-btn" type="submit">Enviar enlace</button>
       </form>
 
@@ -641,7 +656,7 @@ body.sin-rest #s0 .quien{display:none}
         <h2>Contraseña nueva</h2>
         <p class="auth-txt">Elige la nueva contraseña de la cuenta.</p>
         <label class="campo"><span>Contraseña nueva</span>
-          <div class="input"><i>🔑</i><input type="password" id="n-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres" required><button type="button" class="ojo" onclick="verPass('n-pass',this)" aria-label="Mostrar contraseña">👁</button></div></label>
+          <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="n-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres" required><button type="button" class="ojo" onclick="verPass('n-pass',this)" aria-label="Mostrar contraseña"><svg class="ic"><use href="#i-eye"/></svg></button></div></label>
         <button class="btn btn-azul auth-btn" type="submit">Guardar contraseña</button>
       </form>
 
@@ -649,7 +664,7 @@ body.sin-rest #s0 .quien{display:none}
         <h2>¿Cómo se llama tu restaurante?</h2>
         <p class="auth-txt">Tu cuenta aún no tiene restaurante. Lo creamos ahora con la estructura estándar.</p>
         <label class="campo"><span>Nombre del restaurante</span>
-          <div class="input"><i>🏪</i><input type="text" id="x-nombre" placeholder="Ej. Natoo Aeropuerto" required></div></label>
+          <div class="input"><i><svg class="ic"><use href="#i-store"/></svg></i><input type="text" id="x-nombre" placeholder="Ej. Natoo Aeropuerto" required></div></label>
         <button class="btn btn-azul auth-btn" type="submit">Crear restaurante</button>
         <p class="auth-pie"><button type="button" class="btn-link" onclick="sb.auth.signOut()">Cerrar sesión</button></p>
       </form>
@@ -658,12 +673,12 @@ body.sin-rest #s0 .quien{display:none}
         <h2>Elige restaurante</h2>
         <p class="auth-txt">Tu cuenta tiene acceso a varios restaurantes.</p>
         <div id="selector-lista" class="selector-lista"></div>
-        <button class="btn btn-borde auth-btn" id="selector-admin" style="display:none" onclick="$('overlay-rest').classList.remove('show');goTab(4)">🛡️ Panel de administración</button>
-        <p class="auth-pie"><button type="button" class="btn-link" id="selector-cerrar" onclick="$('overlay-rest').classList.remove('show')">← Volver</button> · <button type="button" class="btn-link" onclick="cerrarSesion()">Cerrar sesión</button></p>
+        <button class="btn btn-borde auth-btn" id="selector-admin" style="display:none" onclick="$('overlay-rest').classList.remove('show');goTab(4)"><svg class="ic"><use href="#i-shield"/></svg> Panel de administración</button>
+        <p class="auth-pie"><button type="button" class="btn-link" id="selector-cerrar" onclick="$('overlay-rest').classList.remove('show')"><svg class="ic"><use href="#i-chevron-left"/></svg> Volver</button> · <button type="button" class="btn-link" onclick="cerrarSesion()">Cerrar sesión</button></p>
       </div>
 
       <div class="vista-auth" id="v-sinacceso" style="display:none">
-        <div class="auth-aviso-ico">🔑</div>
+        <div class="auth-aviso-ico"><svg class="ic"><use href="#i-lock"/></svg></div>
         <h2>Sin restaurantes asignados</h2>
         <p class="auth-txt">Tu cuenta de maestro aún no tiene acceso a ningún restaurante. Pide al administrador que te lo asigne con el email <b id="sinacceso-email"></b>.</p>
         <button class="btn btn-azul auth-btn" onclick="UI.sesionLista=false;abrirMiRestaurante()">Comprobar de nuevo</button>
@@ -671,7 +686,7 @@ body.sin-rest #s0 .quien{display:none}
       </div>
 
       <div class="vista-auth" id="v-aviso" style="display:none">
-        <div class="auth-aviso-ico">📧</div>
+        <div class="auth-aviso-ico"><svg class="ic"><use href="#i-mail"/></svg></div>
         <h2 id="aviso-titulo">Revisa tu correo</h2>
         <p class="auth-txt" id="aviso-texto"></p>
         <button class="btn btn-azul auth-btn" id="aviso-btn" onclick="vistaAuth('entrar')">Ir a iniciar sesión</button>
@@ -685,7 +700,7 @@ body.sin-rest #s0 .quien{display:none}
 <!-- Origen -->
 <div class="overlay" id="overlay-origen">
   <div class="modal">
-    <h3>📍 ¿Desde qué zona pides con este dispositivo?</h3>
+    <h3><svg class="ic"><use href="#i-pin"/></svg> ¿Desde qué zona pides con este dispositivo?</h3>
     <p class="muted" style="margin-bottom:14px">Así el almacén sabe de quién es cada pedido aunque se hagan a la vez.</p>
     <div class="chips" id="origen-chips"></div>
     <div class="cfg-row"><label>Tu nombre (opcional)</label><input type="text" id="o-persona" placeholder="Ej. Laura"></div>
@@ -731,8 +746,9 @@ const ES_ANDROID=/Android/i.test(navigator.userAgent);
 function $(id){return document.getElementById(id)}
 function toast(msg,err){
   // Los fallos de red llegan como "Failed to fetch" / "NetworkError": se traducen
-  if(/failed to fetch|networkerror|load failed|network request failed/i.test(String(msg)))msg=navigator.onLine?'⚠️ No se puede conectar con el servidor. Revisa la conexión y vuelve a intentarlo.':'📡 Sin conexión a internet. Revisa la red y vuelve a intentarlo.';
-  const t=$('toast');t.textContent=msg;t.classList.toggle('error',!!err);t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3200)}
+  if(/failed to fetch|networkerror|load failed|network request failed/i.test(String(msg)))msg=navigator.onLine?'No se puede conectar con el servidor. Revisa la conexión y vuelve a intentarlo.':'Sin conexión a internet. Revisa la red y vuelve a intentarlo.';
+  msg=String(msg).replace(/<svg[^]*?<\/svg>\s*/g,'').replace(/^[^\p{L}\p{N}"(¿¡]+/u,'');const t=$('toast');t.textContent=msg;t.classList.toggle('error',!!err);t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3200)}
+function I(n){return `<svg class="ic"><use href="#i-${n}"/></svg>`}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function norm(s){return String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim()}
 function fechaES(iso){const d=new Date(iso);return d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'})+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
@@ -784,7 +800,7 @@ function dialogo({html,input,botones}){
     $('dlg-botones').innerHTML='';
     const fin=v=>{ov.classList.remove('show');document.removeEventListener('keydown',tecla);res(v)};
     const tecla=e=>{if(e.key==='Escape')fin(null);if(e.key==='Enter'&&input!==undefined)fin(inp.value)};
-    botones.forEach(b=>{const el=document.createElement('button');el.className='btn '+(b.clase||'btn-borde');el.textContent=b.texto;el.onclick=()=>fin(b.valor==='__input__'?inp.value:b.valor);$('dlg-botones').appendChild(el)});
+    botones.forEach(b=>{const el=document.createElement('button');el.className='btn '+(b.clase||'btn-borde');{const m=/^(<svg[^]*?<\/svg>)\s*/.exec(b.texto||'');el.innerHTML=(m?m[1]+' ':'')+esc(m?b.texto.slice(m[0].length):b.texto)}el.onclick=()=>fin(b.valor==='__input__'?inp.value:b.valor);$('dlg-botones').appendChild(el)});
     ov.onclick=e=>{if(e.target===ov)fin(null)};
     document.addEventListener('keydown',tecla);
     ov.classList.add('show');if(input!==undefined)setTimeout(()=>inp.focus(),30);
@@ -801,13 +817,14 @@ async function menuCuenta(){
   if(!UI.sesionLista){toast('Aún no has iniciado sesión');return}
   const tc=tipoCuenta(),rol=tc==='maestro'?'Maestro':tc==='almacen'?'Almacén':'Restaurante';
   const P=UI.P||{};
-  const html=`<div class="dlg-cuenta"><b>👤 ${esc(UI.cuenta||'')}</b><span class="muted">${rol}${R&&tc!=='almacen'?' · '+esc(R.nombre):''}</span></div>`;
+  const html=`<div class="dlg-cuenta"><b><svg class="ic"><use href="#i-user"/></svg> ${esc(UI.cuenta||'')}</b><span class="muted">${rol}${R&&tc!=='almacen'?' · '+esc(R.nombre):''}</span></div>`;
   const ops=[];
-  if(puedeCambiar()&&tc!=='almacen')ops.push({texto:'🔁 Cambiar de restaurante',valor:'cambiar'});
-  if(P.pedidos&&R)ops.push({texto:'📍 Zona de este dispositivo: '+(DEV.origen||'—'),valor:'zona'});
-  if(P.almacen&&R)ops.push({texto:(DEV.avisos?'🔔 Avisos de pedidos: activados':'🔕 Avisos de pedidos: desactivados'),valor:'avisos'});
-  if(UI.rol?.superadmin)ops.push({texto:'🛡️ Panel de administración',valor:'admin'});
-  ops.push({texto:'🚪 Cerrar sesión',valor:'salir',clase:'btn-rojo-b'});
+  if(puedeCambiar()&&tc!=='almacen')ops.push({texto:'<svg class="ic"><use href="#i-swap"/></svg> Cambiar de restaurante',valor:'cambiar'});
+  if(P.pedidos&&R)ops.push({texto:'<svg class="ic"><use href="#i-pin"/></svg> Zona de este dispositivo: '+(DEV.origen||'—'),valor:'zona'});
+  if(P.almacen&&R)ops.push({texto:(DEV.avisos?'<svg class="ic"><use href="#i-bell"/></svg> Avisos de pedidos: activados':'<svg class="ic"><use href="#i-bell-off"/></svg> Avisos de pedidos: desactivados'),valor:'avisos'});
+  if(pushDisponible()&&(P.pedidos||P.almacen))ops.push({texto:(await pushActiva()?'<svg class="ic"><use href="#i-phone"/></svg> Notificaciones con la app cerrada: activadas':'<svg class="ic"><use href="#i-phone"/></svg> Activar notificaciones con la app cerrada'),valor:'push'});
+  if(UI.rol?.superadmin)ops.push({texto:'<svg class="ic"><use href="#i-shield"/></svg> Panel de administración',valor:'admin'});
+  ops.push({texto:'<svg class="ic"><use href="#i-logout"/></svg> Cerrar sesión',valor:'salir',clase:'btn-rojo-b'});
   ops.push({texto:'Cancelar',valor:null});
   $('dlg-botones').classList.add('dlg-menu');
   const v=await dialogo({html,botones:ops});
@@ -816,8 +833,44 @@ async function menuCuenta(){
   else if(v==='admin')goTab(4);
   else if(v==='zona')abrirOrigen();
   else if(v==='avisos')activarAvisos(!DEV.avisos);
+  else if(v==='push')alternarPush();
   else if(v==='salir')cerrarSesion();
 }
+
+
+// ---------- Notificaciones push (web / PWA instalada) ----------
+function pushDisponible(){return !ES_TAURI&&'serviceWorker' in navigator&&'PushManager' in window&&!!(window.APP_CONFIG||{}).VAPID_PUBLICA}
+async function subPush(){try{const reg=await navigator.serviceWorker.ready;return await reg.pushManager.getSubscription()}catch(e){return null}}
+async function pushActiva(){return Notification.permission==='granted'&&!!(await subPush())}
+function claveVapid(b64){const p='='.repeat((4-b64.length%4)%4),r=atob((b64+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))}
+async function guardarSubPush(sub){
+  const j=sub.toJSON();
+  const{error}=await sb.from('push_suscripciones').upsert({endpoint:j.endpoint,user_id:UI.user.id,p256dh:j.keys.p256dh,auth:j.keys.auth});
+  if(error)throw error;
+}
+async function alternarPush(){
+  if(!pushDisponible()){toast('Este dispositivo no admite notificaciones');return}
+  const actual=await subPush();
+  if(actual&&Notification.permission==='granted'){
+    if(!await confirmar('¿Dejar de recibir notificaciones en este dispositivo?'))return;
+    await sb.from('push_suscripciones').delete().eq('endpoint',actual.endpoint);await actual.unsubscribe();
+    toast('Notificaciones desactivadas en este dispositivo');return;
+  }
+  if(/iPhone|iPad/.test(navigator.userAgent)&&!matchMedia('(display-mode: standalone)').matches){
+    await dialogo({html:'<b>Primero instala la app</b><p class="muted">En iPhone/iPad las notificaciones solo funcionan con la app añadida a la pantalla de inicio: botón Compartir → «Añadir a pantalla de inicio». Ábrela desde ahí y vuelve a activarlas.</p>',botones:[{texto:'Entendido',valor:1}]});return;
+  }
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted'){toast('Has bloqueado las notificaciones. Actívalas en los ajustes del navegador.');return}
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    const sub=actual||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:claveVapid(window.APP_CONFIG.VAPID_PUBLICA)});
+    await guardarSubPush(sub);
+    toast('Listo: te llegarán avisos aunque la app esté cerrada');
+  }catch(e){toast('No se pudieron activar: '+(e.message||e))}
+}
+// Si el dispositivo ya estaba suscrito, la suscripción queda a nombre de quien ha iniciado sesión
+async function refrescarPush(){if(!pushDisponible()||Notification.permission!=='granted')return;const s=await subPush();if(s)guardarSubPush(s).catch(()=>{})}
+async function quitarPushSesion(){if(!pushDisponible())return;const s=await subPush();if(s){try{await sb.from('push_suscripciones').delete().eq('endpoint',s.endpoint)}catch(e){}}}
 
 // =====================================================================
 //  Conexión y restaurante
@@ -855,14 +908,14 @@ function vistaAuth(v){
   if(v==='olvide'&&!$('o-email').value)$('o-email').value=$('l-email').value;
   if(v==='sinacceso')$('sinacceso-email').textContent=UI.cuenta||'';
 }
-function verPass(id,btn){const i=$(id);const ver=i.type==='password';i.type=ver?'text':'password';btn.textContent=ver?'🙈':'👁'}
+function verPass(id,btn){const i=$(id);const ver=i.type==='password';i.type=ver?'text':'password';btn.innerHTML=I(ver?'eye-off':'eye')}
 function fuerza(p){
   let n=0;if(p.length>=8)n++;if(p.length>=12)n++;if(/[A-Z]/.test(p)&&/[a-z]/.test(p))n++;if(/\d/.test(p))n++;if(/[^A-Za-z0-9]/.test(p))n++;
   const niv=!p?null:p.length<8?['#E24B4A','Demasiado corta (mínimo 8)',15]:n<=2?['#EF9F27','Aceptable',45]:n<=3?['#8BB33A','Buena',72]:['#3B6D11','Muy segura',100];
   $('fuerza-barra').style.width=niv?niv[2]+'%':'0';$('fuerza-barra').style.background=niv?niv[0]:'';$('fuerza-txt').textContent=niv?niv[1]:'';
 }
 function mostrarAuth(v){vistaAuth(v);$('overlay-rest').classList.add('show')}
-function aviso(titulo,texto){$('aviso-btn').style.display=UI.sesionLista||!/desactivado/i.test(titulo)?'':'none';$('aviso-titulo').textContent=titulo.replace(/^\S+\s/,'');$('aviso-texto').textContent=texto;mostrarAuth('aviso')}
+function aviso(titulo,texto){$('aviso-btn').style.display=UI.sesionLista||!/desactivado/i.test(titulo)?'':'none';$('aviso-titulo').textContent=titulo;$('aviso-texto').textContent=texto;mostrarAuth('aviso')}
 function errorAuth(e){
   const m=String(e?.message||e);
   if(/invalid login credentials/i.test(m))return 'Email o contraseña incorrectos';
@@ -902,23 +955,23 @@ async function registrar(){
     $('g-pass').value='';$('g-pass2').value='';
     if(!data.session){
       $('l-email').value=email;
-      aviso('📧 Revisa tu correo','Te hemos enviado un email a '+email+' para confirmar la cuenta. Ábrelo y después inicia sesión aquí con tu email y contraseña. Si no llega, mira en la carpeta de spam.');
+      aviso('Revisa tu correo','Te hemos enviado un email a '+email+' para confirmar la cuenta. Ábrelo y después inicia sesión aquí con tu email y contraseña. Si no llega, mira en la carpeta de spam.');
     }
     // Si no hace falta confirmar, la sesión se abre sola y se crea el restaurante
   });
 }
 async function olvide(){
   const email=$('o-email').value.trim();if(!email)return toast('Escribe el email',true);
-  if(!email.includes('@'))return aviso('🔑 Pide una contraseña nueva','Los usuarios sin email no pueden recuperar la contraseña solos. Pide al administrador que te ponga una nueva desde su panel.');
+  if(!email.includes('@'))return aviso('Pide una contraseña nueva','Los usuarios sin email no pueden recuperar la contraseña solos. Pide al administrador que te ponga una nueva desde su panel.');
   const{error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:urlRetorno()});
   if(error)return toast(errorAuth(error),true);
-  aviso('📧 Revisa tu correo','Si existe una cuenta con '+email+', te llegará un enlace para crear una contraseña nueva. Ábrelo en este dispositivo o en la versión web.');
+  aviso('Revisa tu correo','Si existe una cuenta con '+email+', te llegará un enlace para crear una contraseña nueva. Ábrelo en este dispositivo o en la versión web.');
 }
 async function nuevaPass(){
   const p=$('n-pass').value;if(p.length<8)return toast('Mínimo 8 caracteres',true);
   const{data,error}=await sb.auth.updateUser({password:p});
   if(error)return toast(errorAuth(error),true);
-  $('n-pass').value='';UI.recuperando=false;toast('✅ Contraseña cambiada');
+  $('n-pass').value='';UI.recuperando=false;toast('<svg class="ic"><use href="#i-check"/></svg> Contraseña cambiada');
   history.replaceState(null,'',location.pathname);
   $('overlay-rest').classList.remove('show');
   if(!UI.sesionLista&&data.user)abrirMiRestaurante(data.user);
@@ -930,17 +983,17 @@ async function abrirMiRestaurante(user){
     UI.cuenta=nombreCuenta(UI.user);
     const[rol,lista]=await Promise.all([sb.rpc('mi_rol'),sb.from('restaurantes').select('*').order('nombre')]);
     if(rol.error)throw rol.error;if(lista.error)throw lista.error;
-    UI.rol=rol.data||{};UI.restaurantes=lista.data||[];UI.sesionLista=true;
+    UI.rol=rol.data||{};UI.restaurantes=lista.data||[];UI.sesionLista=true;refrescarPush();
     $('tab-admin').classList.toggle('oculto',!UI.rol.superadmin);
     document.body.classList.toggle('multi',puedeCambiar()&&tipoCuenta()!=='almacen');
     const meta=UI.user?.user_metadata||{};
     if(!UI.restaurantes.length){
       if(UI.rol.superadmin){$('overlay-rest').classList.remove('show');goTab(4);return}
-      if(UI.rol.propio&&!UI.rol.propio.activo)return aviso('⛔ Restaurante desactivado','Tu restaurante está desactivado. Contacta con el administrador de la plataforma para reactivarlo.');
+      if(UI.rol.propio&&!UI.rol.propio.activo)return aviso('Restaurante desactivado','Tu restaurante está desactivado. Contacta con el administrador de la plataforma para reactivarlo.');
       if(meta.restaurante&&!meta.maestro){
         const r=await sb.rpc('crear_mi_restaurante',{p_nombre:meta.restaurante});
         if(r.error)throw r.error;
-        toast('✅ Restaurante creado');UI.restaurantes=[r.data];
+        toast('<svg class="ic"><use href="#i-check"/></svg> Restaurante creado');UI.restaurantes=[r.data];
       }else{mostrarAuth(meta.restaurante?'nombre':'sinacceso');return}
     }
     const ultimo=lsGet('ultimo_rest_'+UI.user.id,'');
@@ -1027,6 +1080,7 @@ function limpiarSesion(){
 }
 async function cerrarSesion(){
   if(!await confirmar('¿Cerrar la sesión'+(R?' de '+R.nombre:'')+' en este dispositivo?','Cerrar sesión',true))return;
+  await quitarPushSesion();
   sb.auth.signOut();
 }
 function pintarMarca(){
@@ -1035,14 +1089,14 @@ function pintarMarca(){
   const img=$('brand-logo');
   if(R.logo_url){img.src=R.logo_url;img.style.display='block'}else img.style.display='none';
   document.querySelector('.brand').classList.toggle('con-logo',!!R.logo_url);
-  if(tipoCuenta()==='almacen'){$('brand-nombre').textContent='🏭 '+(UI.cuenta||'Almacén');img.style.display='none';document.querySelector('.brand').classList.remove('con-logo');aplicarTema('#334155');document.title='Almacén · Pedidos'}
+  if(tipoCuenta()==='almacen'){$('brand-nombre').textContent=(UI.cuenta||'Almacén');img.style.display='none';document.querySelector('.brand').classList.remove('con-logo');aplicarTema('#334155');document.title='Almacén · Pedidos'}
   document.querySelectorAll('.tabs .tab[data-t]').forEach(t=>t.classList.toggle('oculto',!pestanaVisible(+t.dataset.t)));
   if(!pestanaVisible(UI.tab))goTab(primeraPestana());
 }
 function pestanaVisible(n){
   const P=UI.P||{},m=(R&&R.modulos)||{};
   if(n===0)return !!P.pedidos;
-  if(n===1)return !!P.almacen&&m.almacen!==false;
+  if(n===1)return tipoCuenta()==='almacen'&&!!P.almacen;   // los restaurantes (y el maestro dentro de uno) no ven Almacén
   if(n===2)return (!!P.albaranes||!!P.almacen)&&m.albaranes!==false;
   if(n===3)return !!P.catalogo||!!P.personalizar;
   if(n===4)return !!UI.rol?.superadmin;
@@ -1089,8 +1143,8 @@ function chipRest(id){
 }
 function pintarVista(){
   const html=puedeCambiar()&&tipoCuenta()!=='almacen'?`<div class="vista-sw">
-      <button class="${verTodos()?'':'on'}" onclick="cambiarVista(false)">🏪 ${esc(R?R.nombre:'')}</button>
-      <button class="${verTodos()?'on':''}" onclick="cambiarVista(true)">🌐 Todos los restaurantes</button></div>`:'';
+      <button class="${verTodos()?'':'on'}" onclick="cambiarVista(false)"><svg class="ic"><use href="#i-store"/></svg> ${esc(R?R.nombre:'')}</button>
+      <button class="${verTodos()?'on':''}" onclick="cambiarVista(true)"><svg class="ic"><use href="#i-layers"/></svg> Todos los restaurantes</button></div>`:'';
   $('vista-alm').innerHTML=html;$('vista-alb').innerHTML=html;
 }
 async function cargarPedidos(manual){
@@ -1132,7 +1186,7 @@ function suscribir(){
     .on('postgres_changes',ff('pedidos'),p=>{
       if(p.eventType==='INSERT'&&p.new&&!UI.propios.has(p.new.id)&&(UI.P||{}).almacen){UI.nuevos.add(p.new.id);avisarPedido(p.new)}
       // Restaurante: aviso cuando el almacén sirve uno de sus pedidos
-      if(p.eventType==='UPDATE'&&p.new&&p.new.estado==='completado'&&(UI.P||{}).pedidos&&!(UI.P||{}).almacen){toast('🚚 Tu pedido está servido: confírmalo al recibirlo');pitido()}
+      if(p.eventType==='UPDATE'&&p.new&&p.new.estado==='completado'&&(UI.P||{}).pedidos&&!(UI.P||{}).almacen){toast('<svg class="ic"><use href="#i-truck"/></svg> Tu pedido está servido: confírmalo al recibirlo');pitido()}
       recargarEnBreve('pedidos');
     })
     .on('postgres_changes',ff('albaranes'),()=>recargarEnBreve('albaranes'))
@@ -1142,7 +1196,7 @@ function suscribir(){
 }
 async function avisarPedido(p){
   if(!DEV.avisos||(R.modulos||{}).almacen===false)return;
-  const titulo='🛒 Nuevo pedido · '+(verTodos()?restDe(p.restaurante_id).nombre:(p.pv_nombre||''));
+  const titulo='Nuevo pedido · '+(verTodos()?restDe(p.restaurante_id).nombre:(p.pv_nombre||''));
   const cuerpo=[p.origen,p.persona].filter(Boolean).join(' · ')+' — '+(p.items||[]).length+' artículos';
   toast(titulo);pitido();
   try{
@@ -1167,7 +1221,7 @@ async function activarAvisos(on){
   DEV.avisos=on;guardarDev();
   if(on&&!ES_TAURI&&'Notification' in window&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(e){}}
   if(on&&ES_TAURI){try{const N=window.__TAURI__.notification;if(!(await N.isPermissionGranted()))await N.requestPermission()}catch(e){}}
-  toast(on?'🔔 Avisos activados en este dispositivo':'🔕 Avisos desactivados');
+  toast(on?'<svg class="ic"><use href="#i-bell"/></svg> Avisos activados en este dispositivo':'<svg class="ic"><use href="#i-bell-off"/></svg> Avisos desactivados');
 }
 
 // =====================================================================
@@ -1197,7 +1251,7 @@ function pintarQuien(){$('quien-txt').textContent=DEV.origen?(DEV.origen+(DEV.pe
 function abrirOrigen(){
   if(!R)return;
   const ops=DB.zonas.map(z=>z.nombre);
-  if(!ops.length){toast('Este restaurante no tiene zonas: créalas en ⚙️ Ajustes',true);return}
+  if(!ops.length){toast('Este restaurante no tiene zonas: créalas en Ajustes',true);return}
   UI._origenSel=DEV.origen||'';
   $('origen-chips').innerHTML=ops.map((o,i)=>`<button class="chip ${o===UI._origenSel?'active':''}" data-o="${esc(o)}" onclick="selOrigen(this)">${esc(o)}</button>`).join('');
   $('o-persona').value=DEV.persona||'';
@@ -1228,17 +1282,17 @@ function renderPedidoUI(){
   $('pv-bloque').style.display=DB.pvs.length===1?'none':'block';
   $('pv-chips').innerHTML=DB.pvs.map((pv,i)=>
     `<button class="chip ${pv.id===UI.pv?'active':''}" onclick="selPV(${i})">${esc(pv.nombre)}</button>`
-  ).join('')||'<p class="muted">Añade un punto de venta en ⚙️ Ajustes</p>';
+  ).join('')||'<p class="muted">Añade un punto de venta en Ajustes</p>';
   $('area-chips').innerHTML=seccionesZona().map((a,i)=>
     `<button class="chip area ${a.nombre===UI.area?'active':''}" onclick="selArea(${i})">${esc(a.nombre)}</button>`
-  ).join('')||`<p class="muted">${!DB.zonas.length?'⚠️ Este restaurante no tiene zonas: créalas en ⚙️ Ajustes → Zonas y secciones':DEV.origen?'Esta zona no tiene secciones: añádelas en ⚙️ Ajustes':'Elige desde qué zona pides'}</p>`;
+  ).join('')||`<p class="muted">${!DB.zonas.length?'<svg class="ic"><use href="#i-alert"/></svg> Este restaurante no tiene zonas: créalas en Ajustes → Zonas y secciones':DEV.origen?'Esta zona no tiene secciones: añádelas en Ajustes':'Elige desde qué zona pides'}</p>`;
   const q=norm(UI.busca);
   // Con búsqueda, se busca en todo el catálogo; sin ella, solo en el área elegida
   const pz=productosZona();
   let prods=q?pz.filter(p=>norm(p.nombre).includes(q)):pz.filter(p=>p.area===UI.area);
   const total=prods.length;prods=prods.slice(0,UI.limite);
   $('prod-empty').style.display=total?'none':'block';
-  $('prod-empty').textContent=!DB.productos.length?'Importa tu catálogo en ⚙️ Ajustes':q?'Ningún producto de tu zona coincide con la búsqueda':'No hay productos en esta sección';
+  $('prod-empty').textContent=!DB.productos.length?'Importa tu catálogo en Ajustes':q?'Ningún producto de tu zona coincide con la búsqueda':'No hay productos en esta sección';
   $('prod-list').innerHTML=prods.map(p=>{
     const k=UI.pv+'|'+p.id;
     const cant=UI.cant[k]||0;
@@ -1253,7 +1307,7 @@ function renderPedidoUI(){
         <div class="fmt-wrap">
           <select class="fmt-select" onchange="cambFmt('${k}',this.value)" style="${st?'background:rgba(255,255,255,0.5)':''}">
             ${options}
-            <option value="__libre__" ${isLibre?'selected':''}>✏️ Otro…</option>
+            <option value="__libre__" ${isLibre?'selected':''}>Otro…</option>
           </select>
           <input class="fmt-libre ${isLibre?'show':''}" id="fl_${k}" type="text" placeholder="Escribe formato" value="${isLibre?esc(UI.fmtLibre[k]||''):''}" oninput="UI.fmtLibre['${k}']=this.value;renderResumen()">
         </div>
@@ -1288,13 +1342,13 @@ function itemsCarrito(){
 function renderResumen(){
   const items=itemsCarrito(),r=$('resumen'),b=$('btn-enviar');
   $('btn-guardar-hab').disabled=!items.length;
-  b.innerHTML=UI.editando?'💾 Guardar cambios del pedido':'📤 Enviar pedido a almacén';
+  b.innerHTML=UI.editando?'<svg class="ic"><use href="#i-save"/></svg> Guardar cambios del pedido':'<svg class="ic"><use href="#i-send"/></svg> Enviar pedido a almacén';
   if(!items.length){r.style.display='none';b.disabled=true;return}
   r.style.display='block';b.disabled=false;
   const porArea={};items.forEach(i=>{(porArea[i.area]=porArea[i.area]||[]).push(i)});
   r.innerHTML=Object.entries(porArea).map(([a,its])=>
-    `<div class="rarea">${esc(a)}</div>`+its.map(i=>`<div class="rrow"><span>${esc(i.nombre)}${i.nota?`<span class="inota">📝 ${esc(i.nota)}</span>`:''}</span>
-      <b>${i.cantidad} × ${esc(i.formato)} <button class="bnota" title="Nota para este artículo" onclick="notaArticulo('${UI.pv}|${i.producto_id}')">✏️</button></b></div>`).join('')
+    `<div class="rarea">${esc(a)}</div>`+its.map(i=>`<div class="rrow"><span>${esc(i.nombre)}${i.nota?`<span class="inota"><svg class="ic"><use href="#i-note"/></svg> ${esc(i.nota)}</span>`:''}</span>
+      <b>${i.cantidad} × ${esc(i.formato)} <button class="bnota" title="Nota para este artículo" onclick="notaArticulo('${UI.pv}|${i.producto_id}')"><svg class="ic"><use href="#i-pencil"/></svg></button></b></div>`).join('')
   ).join('');
 }
 async function notaArticulo(k){
@@ -1324,14 +1378,14 @@ async function cargarHabitual(){
   const{data,error}=await sb.from('plantillas').select('*').eq('restaurante_id',R.id).order('nombre');
   if(error)return toast(error.message,true);
   const L=(data||[]).filter(t=>!t.zona||mismaZona(t.zona,DEV.origen));
-  if(!L.length)return dialogo({html:'<b>📋 Pedidos habituales</b><br><br><span class="muted">Aún no hay pedidos habituales'+(DEV.origen?' para '+esc(DEV.origen):'')+'. Prepara un carrito y pulsa "⭐ Guardar como habitual".</span>',botones:[{texto:'Entendido',valor:null,clase:'btn-azul'}]});
+  if(!L.length)return dialogo({html:'<b><svg class="ic"><use href="#i-list"/></svg> Pedidos habituales</b><br><br><span class="muted">Aún no hay pedidos habituales'+(DEV.origen?' para '+esc(DEV.origen):'')+'. Prepara un carrito y pulsa "<svg class="ic"><use href="#i-star"/></svg> Guardar como habitual".</span>',botones:[{texto:'Entendido',valor:null,clase:'btn-azul'}]});
   $('dlg-botones').classList.add('dlg-menu');
-  const v=await dialogo({html:'<b>📋 Pedidos habituales</b><br><span class="muted">Se añaden al carrito; luego puedes ajustar cantidades.</span>',
-    botones:[...L.map((t,i)=>({texto:`${t.nombre} · ${t.items.length} art.`,valor:'c'+i})),{texto:'🗑️ Borrar uno…',valor:'borrar',clase:'btn-rojo-b'},{texto:'Cancelar',valor:null}]});
+  const v=await dialogo({html:'<b><svg class="ic"><use href="#i-list"/></svg> Pedidos habituales</b><br><span class="muted">Se añaden al carrito; luego puedes ajustar cantidades.</span>',
+    botones:[...L.map((t,i)=>({texto:`${t.nombre} · ${t.items.length} art.`,valor:'c'+i})),{texto:'<svg class="ic"><use href="#i-trash"/></svg> Borrar uno…',valor:'borrar',clase:'btn-rojo-b'},{texto:'Cancelar',valor:null}]});
   $('dlg-botones').classList.remove('dlg-menu');
   if(v==='borrar'){
     $('dlg-botones').classList.add('dlg-menu');
-    const b=await dialogo({html:'<b>¿Qué pedido habitual borras?</b>',botones:[...L.map((t,i)=>({texto:'🗑️ '+t.nombre,valor:i,clase:'btn-rojo-b'})),{texto:'Cancelar',valor:null}]});
+    const b=await dialogo({html:'<b>¿Qué pedido habitual borras?</b>',botones:[...L.map((t,i)=>({texto:'<svg class="ic"><use href="#i-trash"/></svg> '+t.nombre,valor:i,clase:'btn-rojo-b'})),{texto:'Cancelar',valor:null}]});
     $('dlg-botones').classList.remove('dlg-menu');
     if(b===null||b===undefined)return;
     const{error:e}=await sb.from('plantillas').delete().eq('id',L[b].id);
@@ -1341,7 +1395,7 @@ async function cargarHabitual(){
   const t=L[+v.slice(1)];
   const faltan=cargarEnCarrito(t.items);
   renderPedidoUI();
-  toast(`📋 "${t.nombre}" cargado`+(faltan?` (${faltan} productos ya no están en el catálogo)`:''));
+  toast(`<svg class="ic"><use href="#i-list"/></svg> "${t.nombre}" cargado`+(faltan?` (${faltan} productos ya no están en el catálogo)`:''));
 }
 async function guardarHabitual(){
   const items=itemsCarrito();if(!items.length)return;
@@ -1350,7 +1404,7 @@ async function guardarHabitual(){
   const{error}=await sb.from('plantillas').insert({restaurante_id:R.id,nombre:nombre.trim(),zona:DEV.origen||null,
     items:items.map(i=>({producto_id:i.producto_id,cantidad:i.cantidad,formato:i.formato,nota:i.nota||null}))});
   if(error)return toast(error.message,true);
-  toast('⭐ Guardado como habitual');
+  toast('<svg class="ic"><use href="#i-star"/></svg> Guardado como habitual');
 }
 async function enviarPedido(){
   const items=itemsCarrito();
@@ -1360,7 +1414,7 @@ async function enviarPedido(){
     const{error}=await sb.rpc('editar_pedido',{p_pedido:UI.editando,p_items:items,p_nota:nota});
     if(error)return toast(error.message,true);
     UI.editando=null;vaciarCarrito();$('aviso-editando').style.display='none';
-    renderPedidoUI();toast('✅ Pedido corregido');subPedidos('mis');return;
+    renderPedidoUI();toast('<svg class="ic"><use href="#i-check"/></svg> Pedido corregido');subPedidos('mis');return;
   }
   if(!DEV.origen){abrirOrigen();return toast('Indica desde qué zona pides',true)}
   const pv=DB.pvs.find(p=>p.id===UI.pv);if(!pv)return toast('Elige un punto de venta',true);
@@ -1370,7 +1424,7 @@ async function enviarPedido(){
     if(error)throw error;
     UI.propios.add(data.id);
     vaciarCarrito();
-    renderPedidoUI();toast('✅ Pedido enviado a almacén');cargarMisPedidos();
+    renderPedidoUI();toast('<svg class="ic"><use href="#i-check"/></svg> Pedido enviado a almacén');cargarMisPedidos();
   }catch(e){toast('Error al enviar: '+(e.message||e),true)}
   renderResumen();
 }
@@ -1409,15 +1463,15 @@ function renderMisPedidos(){
   UI.fMis=UI.fMis||'activos';
   $('f-mis').innerHTML=filtros.map(([k,t])=>`<button class="chip ${UI.fMis===k?'active':''}" onclick="UI.fMis='${k}';renderMisPedidos()">${t}</button>`).join('');
   const L=UI.fMis==='activos'?L0.filter(p=>['enviado','prep','servido'].includes(estadoPedido(p).k)):L0;
-  if(!L.length){$('lista-mis').innerHTML=`<div class="empty"><span class="ico">📭</span>${UI.fMis==='activos'?'No tienes pedidos en curso':'Aún no hay pedidos'}</div>`;return}
+  if(!L.length){$('lista-mis').innerHTML=`<div class="empty"><span class="ico"><svg class="ic"><use href="#i-inbox"/></svg></span>${UI.fMis==='activos'?'No tienes pedidos en curso':'Aún no hay pedidos'}</div>`;return}
   $('lista-mis').innerHTML=L.map(p=>{
     const e=estadoPedido(p),a=p.albaran,open=(UI.misAbiertos||new Set()).has(p.id);
     // Lo que ha faltado según el almacén
     const falt=(a?a.items:p.items).map((it,ix)=>({it,ix})).filter(x=>x.it.color==='red'||x.it.color==='amber');
     const filas=(a?a.items:p.items).map((it,ix)=>{
       const rec=a&&a.recepcion?(a.recepcion.find(r=>r.idx===ix)):null;
-      const alm=it.color==='red'?'<span class="falta">sin stock</span>':it.color==='amber'?'<span class="falta">parcial</span>':it.color==='green'?'✅':'';
-      return `<div class="irow"><span class="iname">${esc(it.nombre)}${it.nota?`<span class="inota">📝 ${esc(it.nota)}</span>`:''}${rec&&rec.ok===false?`<span class="inota">⚠️ Recepción: ${esc(rec.nota||'no llegó bien')}</span>`:''}</span>
+      const alm=it.color==='red'?'<span class="falta">sin stock</span>':it.color==='amber'?'<span class="falta">parcial</span>':it.color==='green'?'<svg class="ic"><use href="#i-check"/></svg>':'';
+      return `<div class="irow"><span class="iname">${esc(it.nombre)}${it.nota?`<span class="inota"><svg class="ic"><use href="#i-note"/></svg> ${esc(it.nota)}</span>`:''}${rec&&rec.ok===false?`<span class="inota"><svg class="ic"><use href="#i-alert"/></svg> Recepción: ${esc(rec.nota||'no llegó bien')}</span>`:''}</span>
         <span class="ifmt">${it.cantidad} × ${esc(it.formato||it.unidad||'ud')}</span><span style="min-width:70px;text-align:right;font-size:12px">${alm}</span></div>`;
     }).join('');
     const autores=[`Pedido por <b>${esc(p.creado_por_nombre||'—')}</b> · ${fechaES(p.creado)}${p.editado_at?' (corregido)':''}`,
@@ -1426,18 +1480,18 @@ function renderMisPedidos(){
       a&&a.recibido_at?`Recibido por <b>${esc(a.recibido_por_nombre||'—')}</b> · ${fechaES(a.recibido_at)}${a.recepcion_nota?' — '+esc(a.recepcion_nota):''}`:'',
       p.cancelado_at?`Cancelado por <b>${esc(p.cancelado_por_nombre||'—')}</b> · ${fechaES(p.cancelado_at)}`:''].filter(Boolean).join('<br>');
     const acciones=[
-      e.k==='enviado'?`<button class="btn btn-borde btn-sm" onclick="corregirPedido('${p.id}')">✏️ Corregir</button><button class="btn btn-rojo-b btn-sm" onclick="cancelarPedido('${p.id}')">Cancelar pedido</button>`:'',
-      e.k==='servido'?`<button class="btn btn-verde btn-sm" onclick="confirmarRecepcion('${p.id}')">📥 Confirmar recepción</button>`:''].join('');
+      e.k==='enviado'?`<button class="btn btn-borde btn-sm" onclick="corregirPedido('${p.id}')"><svg class="ic"><use href="#i-pencil"/></svg> Corregir</button><button class="btn btn-rojo-b btn-sm" onclick="cancelarPedido('${p.id}')">Cancelar pedido</button>`:'',
+      e.k==='servido'?`<button class="btn btn-verde btn-sm" onclick="confirmarRecepcion('${p.id}')"><svg class="ic"><use href="#i-package-check"/></svg> Confirmar recepción</button>`:''].join('');
     return `<div class="card">
       <div class="phead" onclick="toggleMis('${p.id}')">
-        <div class="pavatar">${e.k==='recibido'?'✅':e.k==='servido'?'🚚':e.k==='prep'?'📦':e.k==='cancelado'?'✖️':'📤'}</div>
+        <div class="pavatar">${e.k==='recibido'?'<svg class="ic"><use href="#i-check-circle"/></svg>':e.k==='servido'?'<svg class="ic"><use href="#i-truck"/></svg>':e.k==='prep'?'<svg class="ic"><use href="#i-package"/></svg>':e.k==='cancelado'?'<svg class="ic"><use href="#i-x"/></svg>':'<svg class="ic"><use href="#i-send"/></svg>'}</div>
         <div class="pinfo"><div class="ptitle"><span class="estado ${e.c}">${e.t}</span>${p.origen?` <span class="badge b-origen">${esc(p.origen)}</span>`:''}</div>
           <div class="pmeta">${fechaES(p.creado)} · ${p.items.length} art.${falt.length?` · <span class="falta">${falt.length} con falta</span>`:''}</div>
           ${e.k!=='cancelado'?`<div class="linea-tiempo">${[1,2,3,4].map(n=>`<span class="${e.paso>=n?'ok':''}"></span>`).join('')}</div>`:''}</div>
         <span class="chev">${open?'▲':'▼'}</span>
       </div>
       <div class="pbody ${open?'open':''}">
-        ${p.nota?`<div class="nota-alm">📝 ${esc(p.nota)}</div>`:''}
+        ${p.nota?`<div class="nota-alm"><svg class="ic"><use href="#i-note"/></svg> ${esc(p.nota)}</div>`:''}
         ${filas}
         <div class="autores">${autores}</div>
         ${acciones?`<div class="acciones">${acciones}</div>`:''}
@@ -1459,23 +1513,23 @@ function corregirPedido(id){
   $('nota-pedido').value=p.nota||'';
   UI.editando=id;$('aviso-editando').style.display='block';
   subPedidos('nuevo');renderPedidoUI();
-  toast('✏️ Ajusta el pedido y pulsa "Guardar cambios"'+(faltan?` (${faltan} productos ya no están en el catálogo)`:''));
+  toast('<svg class="ic"><use href="#i-pencil"/></svg> Ajusta el pedido y pulsa "Guardar cambios"'+(faltan?` (${faltan} productos ya no están en el catálogo)`:''));
 }
 function salirEdicion(){UI.editando=null;vaciarCarrito();$('aviso-editando').style.display='none';renderPedidoUI()}
 async function confirmarRecepcion(id){
   const p=(UI.mis||[]).find(x=>x.id===id);if(!p||!p.albaran)return;
   const a=p.albaran;
-  const html=`<b>📥 Confirmar recepción · ${esc(a.numero)}</b><br><span class="muted">Desmarca lo que no haya llegado bien y explica qué pasó.</span>
+  const html=`<b><svg class="ic"><use href="#i-package-check"/></svg> Confirmar recepción · ${esc(a.numero)}</b><br><span class="muted">Desmarca lo que no haya llegado bien y explica qué pasó.</span>
     <div style="margin-top:10px;max-height:45vh;overflow:auto">${a.items.map((it,ix)=>{
       const nada=it.color==='red';
       return `<div class="recep-row"><label><input type="checkbox" id="rc_${ix}" ${nada?'':'checked'} onchange="document.getElementById('rn_${ix}').style.display=this.checked?'none':'block'"> ${esc(it.nombre)} <span class="muted">· ${it.cantidad} × ${esc(it.formato||'ud')}${nada?' · el almacén lo marcó sin stock':''}</span></label>
         <input type="text" id="rn_${ix}" placeholder="¿Qué pasó?" style="display:${nada?'block':'none'}" value="${nada?'No servido (sin stock)':''}"></div>`}).join('')}</div>`;
-  const v=await dialogo({html,input:'',botones:[{texto:'Cancelar',valor:null},{texto:'✅ Confirmar recepción',valor:'__input__',clase:'btn-verde'}]});
+  const v=await dialogo({html,input:'',botones:[{texto:'Cancelar',valor:null},{texto:'<svg class="ic"><use href="#i-check"/></svg> Confirmar recepción',valor:'__input__',clase:'btn-verde'}]});
   if(v===null)return;
   const recepcion=a.items.map((_,ix)=>({idx:ix,ok:$('rc_'+ix).checked,nota:$('rc_'+ix).checked?null:($('rn_'+ix).value.trim()||null)}));
   const{error}=await sb.rpc('confirmar_recepcion',{p_albaran:a.id,p_recepcion:recepcion,p_nota:v});
   if(error)return toast(error.message,true);
-  toast('✅ Recepción confirmada');cargarMisPedidos();
+  toast('<svg class="ic"><use href="#i-check"/></svg> Recepción confirmada');cargarMisPedidos();
 }
 
 // =====================================================================
@@ -1491,7 +1545,7 @@ function renderAlmacen(){
      ...origenes.map((o,i)=>`<button class="chip ${UI.origenAlm===o?'active':''}" data-o="${esc(o)}" onclick="UI.origenAlm=this.dataset.o;renderAlmacen()">${esc(o)}</button>`)].join(''):'';
   const lista=DB.pedidos.filter(p=>!UI.origenAlm||(p.origen||'Sin indicar')===UI.origenAlm);
   const L=$('lista-pedidos');
-  if(!lista.length){L.innerHTML='<div class="empty"><span class="ico">📭</span>No hay pedidos pendientes</div>';return}
+  if(!lista.length){L.innerHTML='<div class="empty"><span class="ico"><svg class="ic"><use href="#i-inbox"/></svg></span>No hay pedidos pendientes</div>';return}
   L.innerHTML=lista.map(p=>{
     const open=UI.abiertos.has(p.id);
     const n={red:0,amber:0,green:0};p.items.forEach(i=>{if(i.color)n[i.color]++});
@@ -1501,8 +1555,8 @@ function renderAlmacen(){
     if(n.green)badges+=` <span class="badge b-v">${n.green} ok</span>`;
     const rows=p.items.map((it,ix)=>`
       <div class="irow ${it.color?'st-'+it.color:''}">
-        <span class="iname">${esc(it.nombre)} <span class="muted">· ${esc(it.zona?it.zona+' › '+it.area:it.area)}</span>${it.nota?`<span class="inota">📝 ${esc(it.nota)}</span>`:''}</span>
-        <span class="ifmt">📦 ${esc(it.formato||it.unidad||'ud')}</span>
+        <span class="iname">${esc(it.nombre)} <span class="muted">· ${esc(it.zona?it.zona+' › '+it.area:it.area)}</span>${it.nota?`<span class="inota"><svg class="ic"><use href="#i-note"/></svg> ${esc(it.nota)}</span>`:''}</span>
+        <span class="ifmt"><svg class="ic"><use href="#i-package"/></svg> ${esc(it.formato||it.unidad||'ud')}</span>
         <span class="iqty">${it.cantidad}</span>
         <div class="cbtns">
           <button class="cbtn r ${it.color==='red'?'sel':''}" onclick="setColor('${p.id}',${ix},'red')" title="Sin stock"></button>
@@ -1512,18 +1566,18 @@ function renderAlmacen(){
     const origen=p.origen?`<span class="badge b-origen">${esc(p.origen)}</span>`:'';
     return `<div class="card ${UI.nuevos.has(p.id)?'nuevo':''}">
       <div class="phead" onclick="togglePed('${p.id}')">
-        <div class="pavatar">🏪</div>
+        <div class="pavatar"><svg class="ic"><use href="#i-store"/></svg></div>
         <div class="pinfo"><div class="ptitle">${chipRest(p.restaurante_id)}${verTodos()&&restDe(p.restaurante_id).nombre===p.pv_nombre?'':esc(p.pv_nombre)} ${origen}</div>
-          <div class="pmeta">${horaES(p.creado)} · ${esc(p.creado_por_nombre||p.persona||'')}${p.editado_at?' · <b>corregido</b>':''}${p.nota?' · 📝':''} ${badges}</div></div>
+          <div class="pmeta">${horaES(p.creado)} · ${esc(p.creado_por_nombre||p.persona||'')}${p.editado_at?' · <b>corregido</b>':''}${p.nota?' · <svg class="ic"><use href="#i-note"/></svg>':''} ${badges}</div></div>
         <span class="chev">${open?'▲':'▼'}</span>
       </div>
       <div class="pbody ${open?'open':''}">
-        ${p.nota?`<div class="nota-alm">📝 ${esc(p.nota)}</div>`:''}
+        ${p.nota?`<div class="nota-alm"><svg class="ic"><use href="#i-note"/></svg> ${esc(p.nota)}</div>`:''}
         ${rows}
         ${p.preparado_por_nombre?`<div class="autores">En preparación por <b>${esc(p.preparado_por_nombre)}</b></div>`:''}
         <div class="acciones">
-          <button class="btn btn-borde btn-sm" onclick="todoVerde('${p.id}')">✅ Todo surtido</button>
-          <button class="btn btn-verde btn-sm" onclick="generarAlbaran('${p.id}')">📄 Generar albarán</button>
+          <button class="btn btn-borde btn-sm" onclick="todoVerde('${p.id}')"><svg class="ic"><use href="#i-check"/></svg> Todo surtido</button>
+          <button class="btn btn-verde btn-sm" onclick="generarAlbaran('${p.id}')"><svg class="ic"><use href="#i-file"/></svg> Generar albarán</button>
         </div></div></div>`;
   }).join('');
 }
@@ -1550,7 +1604,7 @@ async function generarAlbaran(pid){
   if(sinMarcar&&!await confirmar(`Hay ${sinMarcar} artículo(s) sin revisar. ¿Generar el albarán igualmente?`))return;
   const{data,error}=await sb.rpc('generar_albaran',{p_pedido:pid});
   if(error){toast(error.message,true);cargarPedidos();return}
-  toast('📄 Albarán '+data.numero+' generado');
+  toast('<svg class="ic"><use href="#i-file"/></svg> Albarán '+data.numero+' generado');
   cargarPedidos();cargarAlbaranes();
 }
 
@@ -1608,22 +1662,22 @@ function renderCaducidades(){
   $('cad-lista-titulo').textContent=titulo;
   $('cad-lista').innerHTML=lista.length?`<div class="card">${lista.map(c=>{
     const d=diasHasta(c.fecha),[bg,fg]=fondoCad(c);
-    const txt=c.estado==='resuelto'?'✔':d<0?`<b>${-d}</b>días tarde`:d===0?'<b>HOY</b>':`<b>${d}</b>${d===1?'día':'días'}`;
+    const txt=c.estado==='resuelto'?'<svg class="ic"><use href="#i-check"/></svg>':d<0?`<b>${-d}</b>días tarde`:d===0?'<b>HOY</b>':`<b>${d}</b>${d===1?'día':'días'}`;
     return `<div class="cad-item" style="${c.estado==='resuelto'?'opacity:.6':''}">
       <div class="cad-dias" style="background:${bg};color:${fg}">${txt}</div>
       <div class="cad-info"><div class="t">${chipRest(c.restaurante_id)} ${esc(c.producto)}${c.cantidad?` <span class="muted">· ${String(c.cantidad).replace('.',',')} ${esc(c.unidad||'')}</span>`:''}</div>
-        <div class="m">📅 ${new Date(c.fecha+'T12:00').toLocaleDateString('es-ES')} · <b>${esc(ACCIONES_CAD[c.accion]||c.accion)}</b>${c.lote?' · Lote '+esc(c.lote):''}${c.ubicacion?' · 📍 '+esc(c.ubicacion):''}
-        ${c.nota?'<br>📝 '+esc(c.nota):''}<br>Registrado por ${esc(c.creado_por_nombre||'—')}${c.estado==='resuelto'?` · resuelto por ${esc(c.resuelto_por_nombre||'—')}`:''}</div></div>
+        <div class="m"><svg class="ic"><use href="#i-calendar"/></svg> ${new Date(c.fecha+'T12:00').toLocaleDateString('es-ES')} · <b>${esc(ACCIONES_CAD[c.accion]||c.accion)}</b>${c.lote?' · Lote '+esc(c.lote):''}${c.ubicacion?' · <svg class="ic"><use href="#i-pin"/></svg> '+esc(c.ubicacion):''}
+        ${c.nota?'<br><svg class="ic"><use href="#i-note"/></svg> '+esc(c.nota):''}<br>Registrado por ${esc(c.creado_por_nombre||'—')}${c.estado==='resuelto'?` · resuelto por ${esc(c.resuelto_por_nombre||'—')}`:''}</div></div>
       <div class="cad-acc">
-        ${c.estado==='pendiente'?`<button class="btn btn-verde btn-sm" onclick="resolverCad('${c.id}',true)">✅ Resuelto</button>`:`<button class="btn btn-borde btn-sm" onclick="resolverCad('${c.id}',false)">↩️ Reabrir</button>`}
+        ${c.estado==='pendiente'?`<button class="btn btn-verde btn-sm" onclick="resolverCad('${c.id}',true)"><svg class="ic"><use href="#i-check"/></svg> Resuelto</button>`:`<button class="btn btn-borde btn-sm" onclick="resolverCad('${c.id}',false)"><svg class="ic"><use href="#i-undo"/></svg> Reabrir</button>`}
         <span><button class="btn-link" onclick="editarCaducidad('${c.id}')">Editar</button> · <button class="btn-link" style="color:var(--rojo)" onclick="borrarCad('${c.id}')">Borrar</button></span>
-      </div></div>`}).join('')}</div>`:'<div class="empty"><span class="ico">🗓️</span>No hay caducidades aquí</div>';
+      </div></div>`}).join('')}</div>`:'<div class="empty"><span class="ico"><svg class="ic"><use href="#i-calendar"/></svg></span>No hay caducidades aquí</div>';
 }
 async function editarCaducidad(id){
   const c=id?(DB.caducidades||[]).find(x=>x.id===id):null;
   const rests=idsCad().map(restDe);
   const fecha=c?c.fecha:(UI.calDia||isoDe(new Date(Date.now()+3*86400000)));
-  const html=`<b>${c?'Editar caducidad':'📅 Registrar caducidad'}</b>
+  const html=`<b>${c?'Editar caducidad':'<svg class="ic"><use href="#i-calendar"/></svg> Registrar caducidad'}</b>
     <div class="cad-form">
       ${rests.length>1?`<label class="full">Restaurante<select id="cf-rest">${rests.map(r=>`<option value="${r.id}" ${(c?c.restaurante_id:R.id)===r.id?'selected':''}>${esc(r.nombre)}</option>`).join('')}</select></label>`:''}
       <label class="full">Producto<input id="cf-prod" list="cf-prods" value="${esc(c?c.producto:'')}" placeholder="Escribe o elige del catálogo"></label>
@@ -1647,14 +1701,14 @@ async function editarCaducidad(id){
     lote:$('cf-lote').value.trim()||null,ubicacion:$('cf-ubi').value.trim()||null,nota:$('cf-nota').value.trim()||null};
   const{error}=c?await sb.from('caducidades').update(fila).eq('id',c.id):await sb.from('caducidades').insert(fila);
   if(error)return toast(error.message,true);
-  toast(c?'Caducidad actualizada':'📅 Caducidad registrada');
+  toast(c?'Caducidad actualizada':'<svg class="ic"><use href="#i-calendar"/></svg> Caducidad registrada');
   const[a,mm]=f.split('-').map(Number);UI.calMes=new Date(a,mm-1,1);UI.calDia=f;UI.cadFiltro=null;
   cargarCaducidades();
 }
 async function resolverCad(id,res){
   const{error}=await sb.from('caducidades').update({estado:res?'resuelto':'pendiente'}).eq('id',id);
   if(error)return toast(error.message,true);
-  toast(res?'✅ Marcada como resuelta':'Reabierta');cargarCaducidades();
+  toast(res?'<svg class="ic"><use href="#i-check"/></svg> Marcada como resuelta':'Reabierta');cargarCaducidades();
 }
 async function borrarCad(id){
   if(!await confirmar('¿Borrar este registro de caducidad?','Borrar',true))return;
@@ -1675,7 +1729,7 @@ function htmlAlbaran(a){
       const pl=i.color==='green'?'pl-g':i.color==='amber'?'pl-a':i.color==='red'?'pl-r':'';
       const tx=i.color==='green'?'Completo':i.color==='amber'?'Parcial':i.color==='red'?'Sin stock':'—';
       const ix=a.items.indexOf(i),rec=a.recepcion?a.recepcion.find(r=>r.idx===ix):null;
-      return `<tr><td>${pl?'<span class="pill '+pl+'"></span>':''}${esc(i.nombre)}${i.nota?`<br><small style="color:var(--ambar-t)">📝 ${esc(i.nota)}</small>`:''}${rec&&rec.ok===false?`<br><small class="falta">⚠️ Recepción: ${esc(rec.nota||'no llegó bien')}</small>`:''}</td><td style="text-align:center">${i.cantidad}</td><td>${esc(i.formato||i.unidad||'ud')}</td><td style="text-align:right;color:var(--gris)">${tx}</td></tr>`;
+      return `<tr><td>${pl?'<span class="pill '+pl+'"></span>':''}${esc(i.nombre)}${i.nota?`<br><small style="color:var(--ambar-t)"><svg class="ic"><use href="#i-note"/></svg> ${esc(i.nota)}</small>`:''}${rec&&rec.ok===false?`<br><small class="falta"><svg class="ic"><use href="#i-alert"/></svg> Recepción: ${esc(rec.nota||'no llegó bien')}</small>`:''}</td><td style="text-align:center">${i.cantidad}</td><td>${esc(i.formato||i.unidad||'ud')}</td><td style="text-align:right;color:var(--gris)">${tx}</td></tr>`;
     }).join('')).join('');
   return `<div class="alb-doc">
     <div class="alb-top">
@@ -1688,7 +1742,7 @@ function htmlAlbaran(a){
       <thead><tr><th>Artículo</th><th style="text-align:center">Cant.</th><th>Formato</th><th style="text-align:right">Estado</th></tr></thead>
       <tbody>${filas}</tbody>
     </table>
-    ${a.nota?`<div class="nota-alm" style="margin-top:10px">📝 ${esc(a.nota)}</div>`:''}
+    ${a.nota?`<div class="nota-alm" style="margin-top:10px"><svg class="ic"><use href="#i-note"/></svg> ${esc(a.nota)}</div>`:''}
     <div class="autores" style="margin-top:10px">
       ${a.pedido_por_nombre?`Pedido por <b>${esc(a.pedido_por_nombre)}</b>${a.pedido_creado?' · '+fechaES(a.pedido_creado):''}<br>`:''}
       ${a.preparado_por_nombre?`Preparado por <b>${esc(a.preparado_por_nombre)}</b> · ${fechaES(a.creado)}<br>`:''}
@@ -1709,13 +1763,13 @@ function renderAlbaranes(){
   if(forg.value)albs=albs.filter(a=>a.origen===forg.value);
   const fe=$('f-est').value;if(fe)albs=albs.filter(a=>a.estado===fe);
   const L=$('lista-albaranes');
-  if(!albs.length){L.innerHTML='<div class="empty"><span class="ico">📂</span>No hay albaranes</div>';return}
+  if(!albs.length){L.innerHTML='<div class="empty"><span class="ico"><svg class="ic"><use href="#i-inbox"/></svg></span>No hay albaranes</div>';return}
   const bm={completo:'<span class="badge b-v">Completo</span>',parcial:'<span class="badge b-am">Parcial</span>',incidencias:'<span class="badge b-r">Con incidencias</span>'};
   L.innerHTML=albs.map(a=>{
     const open=UI.albAbiertos.has(a.id);
     return `<div class="card">
       <div class="phead" onclick="toggleAlb('${a.id}')">
-        <div class="pavatar">📄</div>
+        <div class="pavatar"><svg class="ic"><use href="#i-file"/></svg></div>
         <div class="pinfo">
           <div class="ptitle">${chipRest(a.restaurante_id)}${esc(a.pv_nombre)} <span class="alb-num">${esc(a.numero)}</span>${a.origen?` <span class="badge b-origen">${esc(a.origen)}</span>`:''}</div>
           <div class="pmeta">${fechaES(a.creado)} ${bm[a.estado]||''}</div>
@@ -1723,7 +1777,7 @@ function renderAlbaranes(){
       </div>
       <div class="pbody ${open?'open':''}">
         ${open?htmlAlbaran(a):''}
-        <div style="margin-top:10px"><button class="btn btn-borde btn-sm" onclick="imprimirAlbaran('${a.id}')">🖨️ Imprimir / PDF</button></div>
+        <div style="margin-top:10px"><button class="btn btn-borde btn-sm" onclick="imprimirAlbaran('${a.id}')"><svg class="ic"><use href="#i-printer"/></svg> Imprimir / PDF</button></div>
       </div></div>`;
   }).join('');
 }
@@ -1749,10 +1803,10 @@ async function desbloquear(){
   UI.pin=pin;UI.pinOk=true;$('pin-entrada').value='';pintarAjustes();
 }
 function htmlDispositivo(){
-  return `<div class="switch"><span>📍 Zona de este dispositivo: <b>${esc(DEV.origen||'—')}</b>${DEV.persona?' · '+esc(DEV.persona):''}</span><button class="btn-link" onclick="abrirOrigen()">Cambiar</button></div>
-    <label class="switch">🔔 Avisarme de pedidos nuevos en este dispositivo <input type="checkbox" ${DEV.avisos?'checked':''} onchange="activarAvisos(this.checked)"></label>
-    ${puedeCambiar()?`<div class="switch"><span>🔁 Acceso de ${UI.acceso==='propio'?'propietario':UI.acceso==='admin'?'administrador':'maestro'}</span><button class="btn-link" onclick="mostrarSelector()">Cambiar de restaurante</button></div>`:''}
-    <div class="switch"><span>👤 ${esc(UI.cuenta||'')}</span><button class="btn-link" onclick="cerrarSesion()">Cerrar sesión</button></div>`;
+  return `<div class="switch"><span><svg class="ic"><use href="#i-pin"/></svg> Zona de este dispositivo: <b>${esc(DEV.origen||'—')}</b>${DEV.persona?' · '+esc(DEV.persona):''}</span><button class="btn-link" onclick="abrirOrigen()">Cambiar</button></div>
+    <label class="switch"><svg class="ic"><use href="#i-bell"/></svg> Avisarme de pedidos nuevos en este dispositivo <input type="checkbox" ${DEV.avisos?'checked':''} onchange="activarAvisos(this.checked)"></label>
+    ${puedeCambiar()?`<div class="switch"><span><svg class="ic"><use href="#i-swap"/></svg> Acceso de ${UI.acceso==='propio'?'propietario':UI.acceso==='admin'?'administrador':'maestro'}</span><button class="btn-link" onclick="mostrarSelector()">Cambiar de restaurante</button></div>`:''}
+    <div class="switch"><span><svg class="ic"><use href="#i-user"/></svg> ${esc(UI.cuenta||'')}</span><button class="btn-link" onclick="cerrarSesion()">Cerrar sesión</button></div>`;
 }
 function pintarAjustes(){
   if(!R)return;
@@ -1792,7 +1846,7 @@ async function guardarAjustes(){
   if(error)return toast(error.message,true);
   R=data;AJ={};pintarMarca();
   if(pinNuevo){UI.pin=pinNuevo;UI.tienePin=true;$('aj-pin-nuevo').value=''}
-  pintarAjustes();toast('✅ Personalización guardada');
+  pintarAjustes();toast('<svg class="ic"><use href="#i-check"/></svg> Personalización guardada');
 }
 
 // =====================================================================
@@ -1819,12 +1873,12 @@ function renderAdminPlataforma(){
           <div class="pmeta">alta ${new Date(r.creado).toLocaleDateString('es-ES')}</div></div>
       </div>
       <div class="adm-stats"><span><b>${r.productos}</b> productos</span><span><b>${r.pendientes}</b> pedidos pendientes</span><span><b>${r.albaranes}</b> albaranes</span></div>
-      <div class="adm-maestros"><span class="muted">Usuarios:</span> ${(r.usuarios||[]).map(u=>`<span class="fmt-tag">👤 ${esc(u)}</span>`).join('')||'<span class="badge b-am">Sin usuarios</span>'}</div>
+      <div class="adm-maestros"><span class="muted">Usuarios:</span> ${(r.usuarios||[]).map(u=>`<span class="fmt-tag"><svg class="ic"><use href="#i-user"/></svg> ${esc(u)}</span>`).join('')||'<span class="badge b-am">Sin usuarios</span>'}</div>
       <div class="acciones">
         <button class="btn btn-azul btn-sm" onclick="entrarComoAdmin('${r.id}')">Entrar</button>
         <button class="btn ${r.activo?'btn-rojo-b':'btn-borde'} btn-sm" onclick="activarRest('${r.id}',${!r.activo})">${r.activo?'Desactivar':'Reactivar'}</button>
       </div></div>`;
-  }).join('')||'<div class="empty"><span class="ico">🏪</span>No hay restaurantes</div>';
+  }).join('')||'<div class="empty"><span class="ico"><svg class="ic"><use href="#i-store"/></svg></span>No hay restaurantes</div>';
 }
 function claveAleatoria(){const c='abcdefghjkmnpqrstuvwxyz23456789';let s='';const a=crypto.getRandomValues(new Uint32Array(10));for(const n of a)s+=c[n%c.length];return s.slice(0,5)+'-'+s.slice(5)}
 const PERMISOS=[['pedidos','Hacer pedidos'],['albaranes','Ver sus albaranes'],['caducidades','Caducidades'],['catalogo','Gestionar catálogo y zonas'],['personalizar','Personalizar el restaurante']];
@@ -1846,7 +1900,7 @@ function pintarFormUsuario(){
   const h=htmlAccesos('nu',$('nu-tipo').value);
   $('nu-rests').innerHTML=h.rests;$('nu-permisos').innerHTML=h.perms;
 }
-const ICONO_TIPO={maestro:'👑',almacen:'🏭',restaurante:'🍽️','sin acceso':'⚠️'};
+const ICONO_TIPO={maestro:'<svg class="ic"><use href="#i-crown"/></svg>',almacen:'<svg class="ic"><use href="#i-warehouse"/></svg>',restaurante:'<svg class="ic"><use href="#i-utensils"/></svg>','sin acceso':'<svg class="ic"><use href="#i-alert"/></svg>'};
 function resumenPermisos(u){
   if(u.tipo!=='restaurante')return '';
   const p=u.permisos||{};return PERMISOS.filter(([k])=>p[k]).map(([,t])=>t.toLowerCase()).join(', ')||'sin permisos';
@@ -1861,7 +1915,7 @@ async function cargarUsuarios(){
         <small class="muted">${u.tipo==='maestro'?'Todos los restaurantes':u.restaurantes.length?esc(u.restaurantes.join(', ')):'—'}${resumenPermisos(u)?' · '+esc(resumenPermisos(u)):''}${u.ultimo_acceso?' · último acceso '+new Date(u.ultimo_acceso).toLocaleDateString('es-ES'):''}</small></span>
       ${u.tipo==='maestro'?'':`<button class="btn-link" onclick="editarUsuario(${i})">Editar</button>
       <button class="btn-link" data-u="${esc(u.usuario)}" onclick="cambiarClave(this.dataset.u)">Contraseña</button>
-      <button class="del" title="Borrar usuario" data-u="${esc(u.usuario)}" onclick="borrarUsuario(this.dataset.u)">🗑️</button>`}
+      <button class="del" title="Borrar usuario" data-u="${esc(u.usuario)}" onclick="borrarUsuario(this.dataset.u)"><svg class="ic"><use href="#i-trash"/></svg></button>`}
     </div>`).join('')||'<div class="lrow muted">Sin usuarios</div>';
 }
 async function crearUsuario(){
@@ -1873,13 +1927,13 @@ async function crearUsuario(){
   const{error}=await sb.rpc('admin_crear_usuario',{p_usuario:usuario,p_clave:clave,p_tipo:tipo,p_restaurantes:restaurantes,p_permisos:permisos});
   if(error)return toast(error.message,true);
   $('nu-usuario').value='';$('nu-clave').value='';cargarAdmin();
-  await dialogo({html:`<b>✅ Usuario creado</b><br><br>Usuario: <b>${esc(usuario)}</b><br>Contraseña: <b>${esc(clave)}</b><br><br><span class="muted">Apúntala y dásela a quien vaya a usarlo: no se vuelve a mostrar.</span>`,botones:[{texto:'Entendido',valor:true,clase:'btn-azul'}]});
+  await dialogo({html:`<b><svg class="ic"><use href="#i-check"/></svg> Usuario creado</b><br><br>Usuario: <b>${esc(usuario)}</b><br>Contraseña: <b>${esc(clave)}</b><br><br><span class="muted">Apúntala y dásela a quien vaya a usarlo: no se vuelve a mostrar.</span>`,botones:[{texto:'Entendido',valor:true,clase:'btn-azul'}]});
 }
 async function editarUsuario(i){
   const u=UI.usuarios[i];if(!u)return;
   let tipo=u.tipo==='almacen'?'almacen':'restaurante';
   const pinta=()=>{const h=htmlAccesos('ed',tipo,u);return `<b>Editar ${esc(u.usuario)}</b>
-    <div style="margin-top:12px"><select id="ed-tipo" style="width:100%"><option value="restaurante" ${tipo==='restaurante'?'selected':''}>🍽️ Restaurante: hace pedidos</option><option value="almacen" ${tipo==='almacen'?'selected':''}>🏭 Almacén: recibe pedidos</option></select></div>
+    <div style="margin-top:12px"><select id="ed-tipo" style="width:100%"><option value="restaurante" ${tipo==='restaurante'?'selected':''}>Restaurante: hace pedidos</option><option value="almacen" ${tipo==='almacen'?'selected':''}>Almacén: recibe pedidos</option></select></div>
     <div class="usr-rests" id="ed-rests">${h.rests}</div><div class="usr-rests" id="ed-perms">${h.perms}</div>`};
   const prom=dialogo({html:pinta(),botones:[{texto:'Cancelar',valor:false},{texto:'Guardar',valor:true,clase:'btn-azul'}]});
   $('ed-tipo').onchange=e=>{tipo=e.target.value;const h=htmlAccesos('ed',tipo,{});$('ed-rests').innerHTML=h.rests;$('ed-perms').innerHTML=h.perms};
@@ -1889,14 +1943,14 @@ async function editarUsuario(i){
   if(!datos||!datos.restaurantes.length)return toast('Elige al menos un restaurante',true);
   const{error}=await sb.rpc('admin_editar_usuario',{p_usuario:u.usuario,p_tipo:tipo,p_restaurantes:datos.restaurantes,p_permisos:datos.permisos});
   if(error)return toast(error.message,true);
-  toast('✅ '+u.usuario+' actualizado');cargarAdmin();
+  toast('<svg class="ic"><use href="#i-check"/></svg> '+u.usuario+' actualizado');cargarAdmin();
 }
 async function cambiarClave(usuario){
   const clave=await pedirTexto('Nueva contraseña para '+usuario+' (mínimo 6 caracteres):',claveAleatoria());
   if(!clave)return;
   const{error}=await sb.rpc('admin_cambiar_clave',{p_usuario:usuario,p_clave:clave});
   if(error)return toast(error.message,true);
-  toast('✅ Contraseña de '+usuario+' cambiada');
+  toast('<svg class="ic"><use href="#i-check"/></svg> Contraseña de '+usuario+' cambiada');
 }
 async function borrarUsuario(usuario){
   if(!await confirmar('¿Borrar el usuario '+usuario+'? Dejará de poder entrar. Los restaurantes y sus datos no se borran.'))return;
@@ -1914,7 +1968,7 @@ async function activarRest(id,activo){
   if(!activo&&!await confirmar('¿Desactivar "'+r.nombre+'"? Su cuenta dejará de poder entrar hasta que lo reactives. No se borra ningún dato.'))return;
   const{error}=await sb.rpc('admin_activar',{p_restaurante:id,p_activo:activo});
   if(error)return toast(error.message,true);
-  toast(activo?'✅ Reactivado':'Desactivado');cargarAdmin();
+  toast(activo?'<svg class="ic"><use href="#i-check"/></svg> Reactivado':'Desactivado');cargarAdmin();
 }
 
 // =====================================================================
@@ -1924,13 +1978,13 @@ const COLORES_ADMIN=Object.entries(COLORES).map(([k,v])=>({k,bg:v.bg}));
 function renderAdmin(){
   if(!R)return;
   $('admin-pvs').innerHTML=DB.pvs.map(pv=>
-    `<div class="lrow"><span class="nom">🏪 ${esc(pv.nombre)}</span><button class="del" onclick="borrarPV('${pv.id}')">🗑️</button></div>`
+    `<div class="lrow"><span class="nom"><svg class="ic"><use href="#i-store"/></svg> ${esc(pv.nombre)}</span><button class="del" onclick="borrarPV('${pv.id}')"><svg class="ic"><use href="#i-trash"/></svg></button></div>`
   ).join('')||'<div class="lrow"><span class="nom muted">Sin puntos de venta</span></div>';
   const opZonas=z=>DB.zonas.map(o=>`<option value="${o.id}" ${o.id===z?'selected':''}>${esc(o.nombre)}</option>`).join('');
   $('admin-zonas').innerHTML=DB.zonas.map(z=>{
     const secs=DB.areas.filter(a=>a.zona_id===z.id);
     return `<div class="card zona-card">
-      <div class="zona-head"><b>📍 ${esc(z.nombre)}</b><span class="muted">${DB.productos.filter(p=>mismaZona(p.zona,z.nombre)).length} productos</span><button class="del" title="Borrar zona" onclick="borrarZona('${z.id}')">🗑️</button></div>
+      <div class="zona-head"><b><svg class="ic"><use href="#i-pin"/></svg> ${esc(z.nombre)}</b><span class="muted">${DB.productos.filter(p=>mismaZona(p.zona,z.nombre)).length} productos</span><button class="del" title="Borrar zona" onclick="borrarZona('${z.id}')"><svg class="ic"><use href="#i-trash"/></svg></button></div>
       <div class="secc-list">${secs.map(a=>`<span class="secc">${esc(a.nombre)} <small>${DB.productos.filter(p=>mismaZona(p.zona,z.nombre)&&p.area===a.nombre).length}</small>
         <select title="Mover a otra zona" onchange="moverSeccion('${a.id}',this.value)">${opZonas(z.id)}</select>
         <button title="Borrar sección" onclick="borrarArea('${a.id}')">×</button></span>`).join('')||'<span class="muted">Sin secciones</span>'}</div>
@@ -1950,7 +2004,7 @@ function renderAdmin(){
     return `<div class="lrow" style="flex-direction:column;align-items:flex-start;gap:6px;${colorStyle(colActual)}">
       <div style="display:flex;width:100%;align-items:center">
         <span class="nom"><b>${esc(p.nombre)}</b> <span class="muted">· ${esc(p.unidad)} · ${esc(p.zona?p.zona+' › ':'')}${esc(p.area)}</span></span>
-        <button class="del" onclick="borrarProducto('${p.id}')">🗑️</button>
+        <button class="del" onclick="borrarProducto('${p.id}')"><svg class="ic"><use href="#i-trash"/></svg></button>
       </div>
       <div style="padding-left:2px">${tags}
         <div class="fmt-add-row">
@@ -1959,7 +2013,7 @@ function renderAdmin(){
         </div>
       </div>
       <div class="color-picker">${cpBtns}
-        <button class="cp-btn cp-none ${!colActual?'sel':''}" title="Sin color" onclick="setColorProd('${p.id}','')">✕</button>
+        <button class="cp-btn cp-none ${!colActual?'sel':''}" title="Sin color" onclick="setColorProd('${p.id}','')"><svg class="ic"><use href="#i-x"/></svg></button>
       </div>
     </div>`;
   }).join('')+(lista.length>vis.length?`<div class="lrow"><span class="nom muted">Se muestran 200 de ${lista.length}. Usa el buscador para encontrar el resto.</span></div>`:'')
@@ -2129,7 +2183,7 @@ async function importarExcel(ev){
     }
     if(faltan.length){const{error}=await sb.from('areas').insert(faltan.map(n=>({restaurante_id:R.id,zona_id:idZona(n.zona),nombre:n.area})));if(error)throw error}
     for(let i=0;i<nuevos.length;i+=500){const{error}=await sb.from('productos').insert(nuevos.slice(i,i+500));if(error)throw error}
-    toast(`✅ ${nuevos.length} productos nuevos`+(actualizados?`, ${actualizados} ya existían (actualizados)`:'')+(zonasExcel.length?` (+${zonasExcel.length} zonas)`:'')+(faltan.length?` (+${faltan.length} secciones)`:''));
+    toast(`<svg class="ic"><use href="#i-check"/></svg> ${nuevos.length} productos nuevos`+(actualizados?`, ${actualizados} ya existían (actualizados)`:'')+(zonasExcel.length?` (+${zonasExcel.length} zonas)`:'')+(faltan.length?` (+${faltan.length} secciones)`:''));
     cargarCatalogo();
   }catch(e){toast('Error al importar: '+(e.message||e),true)}
 }
