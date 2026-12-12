@@ -272,6 +272,60 @@ body.sin-rest #s0 .quien{display:none}
 .rest-tag{display:inline-flex;align-items:center;background:#fff;border:1px solid var(--borde);border-radius:8px;padding:2px 6px;height:24px}
 .rest-tag img{height:18px;width:auto;max-width:90px;object-fit:contain}
 
+.subtabs{display:flex;background:var(--blanco);border:1.5px solid var(--borde);border-radius:12px;padding:3px;margin-bottom:14px;gap:2px}
+.subtabs button{flex:1;border:none;background:none;padding:10px;border-radius:9px;font-size:14px;font-weight:700;color:var(--gris);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.subtabs button.on{background:var(--azul);color:#fff}
+.habituales{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.editando{background:var(--ambar-c);color:var(--ambar-t);border-radius:var(--r);padding:10px 14px;margin-bottom:14px;font-size:14px;font-weight:600}
+.nota-pedido{width:100%;padding:11px 12px;border-radius:10px;border:1.5px solid var(--borde);font-size:14px;font-family:inherit;margin-bottom:12px;resize:vertical}
+.rrow .inota{display:block;font-size:12px;color:var(--ambar-t);font-weight:600}
+.rrow .bnota{border:none;background:none;cursor:pointer;font-size:14px;padding:0 4px;opacity:.7}
+.nota-alm{background:var(--ambar-c);color:var(--ambar-t);border-radius:8px;padding:8px 10px;margin:4px 0 8px;font-size:13px;font-weight:600}
+.irow .inota{display:block;font-size:12px;color:var(--ambar-t);font-weight:600}
+.estado{font-size:11px;font-weight:800;padding:4px 10px;border-radius:12px;text-transform:uppercase;letter-spacing:.3px}
+.e-enviado{background:var(--azul-c);color:var(--azul-o)}.e-prep{background:var(--ambar-c);color:var(--ambar-t)}
+.e-servido{background:#dbeafe;color:#1e3a8a}.e-recibido{background:var(--verde-c);color:var(--verde-t)}
+.e-cancelado{background:#eceff1;color:#546e7a}.e-incid{background:var(--rojo-c);color:var(--rojo-t)}
+.linea-tiempo{display:flex;gap:4px;margin:8px 0 4px}
+.linea-tiempo span{flex:1;height:5px;border-radius:3px;background:var(--fondo)}
+.linea-tiempo span.ok{background:var(--azul)}
+.autores{font-size:12px;color:var(--gris);margin-top:6px;line-height:1.6}
+.recep-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--fondo);font-size:14px}
+.recep-row label{display:flex;align-items:center;gap:8px;flex:1;cursor:pointer}
+.recep-row input[type=checkbox]{width:20px;height:20px;accent-color:var(--verde)}
+.recep-row input[type=text]{flex:1;min-width:0;padding:6px 8px;font-size:13px}
+.falta{color:var(--rojo-t);font-weight:700}
+
+.cad-resumen{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.cad-resumen button{border:1.5px solid var(--borde);background:var(--blanco);border-radius:12px;padding:10px 8px;cursor:pointer;text-align:left}
+.cad-resumen b{display:block;font-size:20px}.cad-resumen span{font-size:12px;color:var(--gris);font-weight:600}
+.cal{padding:12px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-head b{font-size:16px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-dow{text-align:center;font-size:11px;font-weight:700;color:var(--gris);padding:4px 0}
+.cal-dia{min-height:54px;border-radius:10px;border:1.5px solid transparent;background:var(--fondo);padding:5px;cursor:pointer;display:flex;flex-direction:column;gap:3px;text-align:left;font-size:13px;font-weight:700;color:var(--txt)}
+.cal-dia.fuera{opacity:.35}
+.cal-dia.hoy{border-color:var(--azul)}
+.cal-dia.sel{background:var(--azul-c);border-color:var(--azul)}
+.cal-puntos{display:flex;flex-wrap:wrap;gap:2px}
+.cal-puntos i{width:8px;height:8px;border-radius:50%}
+.cal-num{font-size:10px;font-weight:800;color:var(--gris)}
+.cal-ley{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--gris)}
+.cal-ley i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.cad-item{display:flex;gap:12px;padding:12px 14px;border-bottom:1px solid var(--fondo);align-items:flex-start}
+.cad-item:last-child{border-bottom:none}
+.cad-dias{min-width:58px;text-align:center;border-radius:10px;padding:6px 4px;font-weight:800;font-size:12px;line-height:1.2}
+.cad-dias b{display:block;font-size:18px}
+.cad-info{flex:1;min-width:0}.cad-info .t{font-weight:700;font-size:15px}
+.cad-info .m{font-size:12px;color:var(--gris);margin-top:3px;line-height:1.5}
+.cad-acc{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.cad-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.cad-form .full{grid-column:1/-1}
+.cad-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--gris)}
+.cad-form input,.cad-form select,.cad-form textarea{padding:9px 10px;border-radius:9px;border:1.5px solid var(--borde);font-size:14px;font-family:inherit;color:var(--txt);background:var(--blanco)}
+@media(max-width:560px){.cad-resumen{grid-template-columns:repeat(2,1fr)}.cal-dia{min-height:44px;padding:3px}.cal-puntos i{width:6px;height:6px}}
+
 #print-area{display:none}
 @media print{
   body.printing > *:not(#print-area){display:none!important}
@@ -292,6 +346,7 @@ body.sin-rest #s0 .quien{display:none}
     <button class="tab active" data-t="0" onclick="goTab(0)">🛒<span class="tl"> Pedidos</span></button>
     <button class="tab" data-t="1" id="tab-almacen" onclick="goTab(1)">📦<span class="tl"> Almacén</span> <span class="dot" id="dot-alm" style="display:none">0</span></button>
     <button class="tab" data-t="2" id="tab-albaranes" onclick="goTab(2)">📄<span class="tl"> Albaranes</span></button>
+    <button class="tab" data-t="5" id="tab-cad" onclick="goTab(5)">📅<span class="tl"> Caducidades</span> <span class="dot" id="dot-cad" style="display:none">0</span></button>
     <button class="tab" data-t="3" onclick="goTab(3)">⚙️</button>
     <button class="tab oculto" data-t="4" id="tab-admin" onclick="goTab(4)" title="Administración">🛡️</button>
     <button class="tab-cuenta" id="btn-cuenta" onclick="menuCuenta()" title="Mi cuenta">👤</button>
@@ -302,6 +357,21 @@ body.sin-rest #s0 .quien{display:none}
 
 <!-- ============ PEDIDOS ============ -->
 <div class="screen active" id="s0">
+  <div class="subtabs">
+    <button id="st-nuevo" class="on" onclick="subPedidos('nuevo')">🛒 Nuevo pedido</button>
+    <button id="st-mis" onclick="subPedidos('mis')">📋 Mis pedidos <span class="dot" id="dot-mis" style="display:none">0</span></button>
+  </div>
+  <div id="ped-mis" style="display:none">
+    <div class="refresh-bar"><h2 style="margin:0">Mis pedidos</h2><button class="btn-refresh" onclick="cargarMisPedidos(true)">🔄 Actualizar</button></div>
+    <div class="chips" id="f-mis"></div>
+    <div id="lista-mis"></div>
+  </div>
+  <div id="ped-nuevo">
+  <div class="editando" id="aviso-editando" style="display:none">✏️ Estás corrigiendo un pedido enviado. <button class="btn-link" onclick="salirEdicion()">Descartar cambios</button></div>
+  <div class="habituales">
+    <button class="btn btn-borde btn-sm" onclick="cargarHabitual()">📋 Pedidos habituales</button>
+    <button class="btn btn-borde btn-sm" id="btn-guardar-hab" onclick="guardarHabitual()" disabled>⭐ Guardar como habitual</button>
+  </div>
   <div class="quien" onclick="abrirOrigen()">
     <span>📍 Pides desde</span><b id="quien-txt">—</b><span class="cambiar">Cambiar</span>
   </div>
@@ -315,7 +385,9 @@ body.sin-rest #s0 .quien{display:none}
     <div id="prod-list"></div>
   </div>
   <div class="resumen" id="resumen" style="display:none"></div>
+  <textarea id="nota-pedido" class="nota-pedido" rows="2" placeholder="📝 Nota para el almacén (opcional): urgente, para el turno de tarde…"></textarea>
   <button class="btn btn-azul" id="btn-enviar" onclick="enviarPedido()" disabled>📤 Enviar pedido a almacén</button>
+  </div>
 </div>
 
 <!-- ============ ALMACÉN ============ -->
@@ -465,6 +537,28 @@ body.sin-rest #s0 .quien{display:none}
   <div id="admin-lista"></div>
 </div>
 
+<!-- ============ CADUCIDADES ============ -->
+<div class="screen" id="s5">
+  <div class="refresh-bar">
+    <h2 style="margin:0">📅 Caducidades</h2>
+    <button class="btn btn-azul btn-sm" onclick="editarCaducidad()">＋ Registrar</button>
+  </div>
+  <div class="cad-resumen" id="cad-resumen"></div>
+  <div class="card cal">
+    <div class="cal-head">
+      <button class="btn-refresh" onclick="mesCal(-1)">‹</button>
+      <b id="cal-titulo"></b>
+      <button class="btn-refresh" onclick="mesCal(1)">›</button>
+    </div>
+    <div class="cal-grid" id="cal-dias"></div>
+    <div class="cal-ley"><span><i style="background:#7f1d1d"></i>Caducado</span><span><i style="background:var(--rojo)"></i>0–2 días</span><span><i style="background:var(--ambar)"></i>3–7 días</span><span><i style="background:#639922"></i>Más de 7</span><span><i style="background:#b0bec5"></i>Resuelto</span></div>
+  </div>
+  <div class="refresh-bar" style="margin-top:14px">
+    <h2 style="margin:0" id="cad-lista-titulo">Próximas caducidades</h2>
+    <label class="muted" style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="cad-resueltos" onchange="renderCaducidades()"> Ver resueltos</label>
+  </div>
+  <div id="cad-lista"></div>
+</div>
 </div>
 
 <!-- Conexión (solo si config.js está vacío) -->
@@ -614,7 +708,7 @@ body.sin-rest #s0 .quien{display:none}
 //  Estado
 // =====================================================================
 let sb=null, canal=null, R=null;            // R = restaurante actual
-let DB={pvs:[],zonas:[],areas:[],productos:[],pedidos:[],albaranes:[]};
+let DB={pvs:[],zonas:[],areas:[],productos:[],pedidos:[],albaranes:[],caducidades:[]};
 let UI={tab:0,pv:null,area:null,cant:{},fmt:{},fmtLibre:{},abiertos:new Set(),albAbiertos:new Set(),
         modoReemplazo:false,busca:'',buscaAdmin:'',limite:150,origenAlm:'',pin:null,pinOk:false,tienePin:false,nuevos:new Set(),propios:new Set()};
 let AJ={};                                  // borrador de personalización
@@ -686,6 +780,7 @@ function dialogo({html,input,botones}){
     const ov=$('overlay-dialogo'),inp=$('dlg-input');
     $('dlg-cuerpo').innerHTML=html;
     inp.style.display=input!==undefined?'block':'none';inp.value=input||'';
+    inp.placeholder=input!==undefined&&/recepci/i.test(html)?'Nota general (opcional)':'';
     $('dlg-botones').innerHTML='';
     const fin=v=>{ov.classList.remove('show');document.removeEventListener('keydown',tecla);res(v)};
     const tecla=e=>{if(e.key==='Escape')fin(null);if(e.key==='Enter'&&input!==undefined)fin(inp.value)};
@@ -866,14 +961,14 @@ function tipoAcceso(r){
 }
 // Permisos en un restaurante (el servidor los comprueba también)
 function permisosDe(r){
-  const todo={pedidos:true,albaranes:true,catalogo:true,personalizar:true,almacen:true};
+  const todo={pedidos:true,albaranes:true,catalogo:true,personalizar:true,almacen:true,caducidades:true};
   if(!r)return {};
   if(UI.rol?.superadmin||r.owner_id===UI.user?.id)return todo;
   const a=(UI.rol?.accesos||[]).find(x=>x.restaurante_id===r.id);
   if(!a)return {};
-  if(a.tipo==='almacen')return {almacen:true,albaranes:true};
+  if(a.tipo==='almacen')return {almacen:true,albaranes:true,caducidades:true};
   const p=a.permisos||{};
-  return {pedidos:p.pedidos!==false,albaranes:!!p.albaranes,catalogo:!!p.catalogo,personalizar:!!p.personalizar};
+  return {pedidos:p.pedidos!==false,albaranes:!!p.albaranes,catalogo:!!p.catalogo,personalizar:!!p.personalizar,caducidades:!!p.caducidades};
 }
 function puedeCambiar(){return UI.rol?.superadmin||(UI.restaurantes||[]).length>1}
 function mostrarSelector(){
@@ -892,7 +987,7 @@ function mostrarSelector(){
 }
 async function abrirRestaurante(r){
   if(canal&&sb)sb.removeChannel(canal);canal=null;
-  R=r;AJ={};UI.cant={};UI.fmt={};UI.fmtLibre={};UI.abiertos=new Set();UI.albAbiertos=new Set();UI.nuevos=new Set();UI.busca='';
+  R=r;AJ={};UI.cant={};UI.fmt={};UI.fmtLibre={};UI.notas={};UI.editando=null;UI.mis=[];$('aviso-editando').style.display='none';$('nota-pedido').value='';UI.abiertos=new Set();UI.albAbiertos=new Set();UI.nuevos=new Set();UI.busca='';
   $('buscar-prod').value='';
   lsSet('ultimo_rest_'+UI.user.id,R.id);
   $('overlay-rest').classList.remove('show');
@@ -921,13 +1016,14 @@ async function crearConNombre(){
 function limpiarSesion(){
   if(canal&&sb)sb.removeChannel(canal);canal=null;
   UI.sesionLista=false;UI.rol={};UI.restaurantes=[];UI.user=null;$('tab-admin').classList.add('oculto');
-  R=null;AJ={};UI.cant={};UI.pinOk=false;UI.pin=null;DB={pvs:[],zonas:[],areas:[],productos:[],pedidos:[],albaranes:[]};
+  R=null;AJ={};UI.cant={};UI.notas={};UI.editando=null;UI.mis=[];UI.pinOk=false;UI.pin=null;DB={pvs:[],zonas:[],areas:[],productos:[],pedidos:[],albaranes:[],caducidades:[]};
   aplicarTema('#185FA5');document.title='Pedidos';
   $('brand-nombre').textContent='Pedidos';$('brand-logo').style.display='none';$('live').classList.remove('on');
   document.querySelector('.brand').classList.remove('con-logo');
   $('overlay-origen').classList.remove('show');
   if(UI.tab!==0)goTab(0);
   renderPedidoUI();renderAlmacen();renderAlbaranes();
+  $('lista-mis').innerHTML='';$('dot-mis').style.display='none';$('cad-lista').innerHTML='';$('dot-cad').style.display='none';
 }
 async function cerrarSesion(){
   if(!await confirmar('¿Cerrar la sesión'+(R?' de '+R.nombre:'')+' en este dispositivo?','Cerrar sesión',true))return;
@@ -950,14 +1046,15 @@ function pestanaVisible(n){
   if(n===2)return (!!P.albaranes||!!P.almacen)&&m.albaranes!==false;
   if(n===3)return !!P.catalogo||!!P.personalizar;
   if(n===4)return !!UI.rol?.superadmin;
+  if(n===5)return !!P.caducidades;
   return false;
 }
-function primeraPestana(){return [1,0,2,3,4].find(pestanaVisible)??0}
+function primeraPestana(){return [1,0,2,5,3,4].find(pestanaVisible)??0}
 
 // =====================================================================
 //  Carga de datos
 // =====================================================================
-async function cargarTodo(){await Promise.all([cargarCatalogo(),cargarPedidos(),cargarAlbaranes()])}
+async function cargarTodo(){await Promise.all([cargarCatalogo(),cargarPedidos(),cargarAlbaranes(),cargarMisPedidos(),typeof cargarCaducidades==='function'?cargarCaducidades():null])}
 async function cargarCatalogo(){
   if(!R)return;
   try{
@@ -1020,7 +1117,11 @@ async function cargarAlbaranes(manual){
 // =====================================================================
 function recargarEnBreve(que){
   clearTimeout(recargas[que]);
-  recargas[que]=setTimeout(()=>{que==='pedidos'?cargarPedidos():que==='albaranes'?cargarAlbaranes():null},250);
+  recargas[que]=setTimeout(()=>{
+    if(que==='pedidos'){if((UI.P||{}).almacen)cargarPedidos();if((UI.P||{}).pedidos)cargarMisPedidos()}
+    else if(que==='albaranes')cargarAlbaranes();
+    else if(que==='caducidades'&&typeof cargarCaducidades==='function')cargarCaducidades();
+  },250);
 }
 function suscribir(){
   if(canal)sb.removeChannel(canal);
@@ -1029,10 +1130,13 @@ function suscribir(){
   const ff=t=>verTodos()?{event:'*',schema:'public',table:t}:{event:'*',schema:'public',table:t,filter:'restaurante_id=eq.'+R.id};
   canal=sb.channel('rest-'+R.id+(verTodos()?'-todos':''))
     .on('postgres_changes',ff('pedidos'),p=>{
-      if(p.eventType==='INSERT'&&p.new&&!UI.propios.has(p.new.id)){UI.nuevos.add(p.new.id);avisarPedido(p.new)}
+      if(p.eventType==='INSERT'&&p.new&&!UI.propios.has(p.new.id)&&(UI.P||{}).almacen){UI.nuevos.add(p.new.id);avisarPedido(p.new)}
+      // Restaurante: aviso cuando el almacén sirve uno de sus pedidos
+      if(p.eventType==='UPDATE'&&p.new&&p.new.estado==='completado'&&(UI.P||{}).pedidos&&!(UI.P||{}).almacen){toast('🚚 Tu pedido está servido: confírmalo al recibirlo');pitido()}
       recargarEnBreve('pedidos');
     })
     .on('postgres_changes',ff('albaranes'),()=>recargarEnBreve('albaranes'))
+    .on('postgres_changes',ff('caducidades'),()=>recargarEnBreve('caducidades'))
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'restaurantes',filter:'id=eq.'+R.id},p=>{if(p.new){R=p.new;pintarMarca()}})
     .subscribe(st=>{$('live').classList.toggle('on',st==='SUBSCRIBED')});
 }
@@ -1081,6 +1185,8 @@ function goTab(n){
   document.body.classList.toggle('sin-rest',!R);
   if(n===3)pintarAjustes();
   if(n===4)cargarAdmin();
+  if(n===5)cargarCaducidades();
+  if(n===0)subPedidos(UI.subPed||'nuevo');
 }
 
 // =====================================================================
@@ -1173,33 +1279,203 @@ function itemsCarrito(){
     const fmts=getFormatos(p);
     const fv=UI.fmt[k]||fmts[0];
     const fmt=fv==='__libre__'?(UI.fmtLibre[k]||'').trim()||fmts[0]:fv;
-    out.push({producto_id:p.id,nombre:p.nombre,unidad:p.unidad,zona:p.zona||null,area:p.area,cantidad:q,formato:fmt,color:null});
+    const it={producto_id:p.id,nombre:p.nombre,unidad:p.unidad,zona:p.zona||null,area:p.area,cantidad:q,formato:fmt,color:null};
+    if((UI.notas||{})[k])it.nota=UI.notas[k];
+    out.push(it);
   }
   return out;
 }
 function renderResumen(){
   const items=itemsCarrito(),r=$('resumen'),b=$('btn-enviar');
+  $('btn-guardar-hab').disabled=!items.length;
+  b.innerHTML=UI.editando?'💾 Guardar cambios del pedido':'📤 Enviar pedido a almacén';
   if(!items.length){r.style.display='none';b.disabled=true;return}
   r.style.display='block';b.disabled=false;
   const porArea={};items.forEach(i=>{(porArea[i.area]=porArea[i.area]||[]).push(i)});
   r.innerHTML=Object.entries(porArea).map(([a,its])=>
-    `<div class="rarea">${esc(a)}</div>`+its.map(i=>`<div class="rrow"><span>${esc(i.nombre)}</span><b>${i.cantidad} × ${esc(i.formato)}</b></div>`).join('')
+    `<div class="rarea">${esc(a)}</div>`+its.map(i=>`<div class="rrow"><span>${esc(i.nombre)}${i.nota?`<span class="inota">📝 ${esc(i.nota)}</span>`:''}</span>
+      <b>${i.cantidad} × ${esc(i.formato)} <button class="bnota" title="Nota para este artículo" onclick="notaArticulo('${UI.pv}|${i.producto_id}')">✏️</button></b></div>`).join('')
   ).join('');
+}
+async function notaArticulo(k){
+  UI.notas=UI.notas||{};
+  const p=DB.productos.find(x=>x.id===k.split('|')[1]);
+  const t=await pedirTexto('Nota para "'+(p?p.nombre:'')+'" (p. ej. "si no hay de 1 L, de 5 L"):',UI.notas[k]||'');
+  if(t===null)return;
+  if(t.trim())UI.notas[k]=t.trim();else delete UI.notas[k];
+  renderResumen();
+}
+function vaciarCarrito(){UI.cant={};UI.fmt={};UI.fmtLibre={};UI.notas={};$('nota-pedido').value=''}
+// Carga unos artículos en el carrito (plantilla o pedido a corregir)
+function cargarEnCarrito(items){
+  let faltan=0;
+  for(const i of items){
+    const p=DB.productos.find(x=>x.id===i.producto_id);
+    if(!p){faltan++;continue}
+    const k=UI.pv+'|'+p.id;
+    UI.cant[k]=i.cantidad;
+    const fmts=getFormatos(p);
+    if(i.formato&&fmts.includes(i.formato))UI.fmt[k]=i.formato;else if(i.formato){UI.fmt[k]='__libre__';UI.fmtLibre[k]=i.formato}
+    if(i.nota){UI.notas=UI.notas||{};UI.notas[k]=i.nota}
+  }
+  return faltan;
+}
+async function cargarHabitual(){
+  const{data,error}=await sb.from('plantillas').select('*').eq('restaurante_id',R.id).order('nombre');
+  if(error)return toast(error.message,true);
+  const L=(data||[]).filter(t=>!t.zona||mismaZona(t.zona,DEV.origen));
+  if(!L.length)return dialogo({html:'<b>📋 Pedidos habituales</b><br><br><span class="muted">Aún no hay pedidos habituales'+(DEV.origen?' para '+esc(DEV.origen):'')+'. Prepara un carrito y pulsa "⭐ Guardar como habitual".</span>',botones:[{texto:'Entendido',valor:null,clase:'btn-azul'}]});
+  $('dlg-botones').classList.add('dlg-menu');
+  const v=await dialogo({html:'<b>📋 Pedidos habituales</b><br><span class="muted">Se añaden al carrito; luego puedes ajustar cantidades.</span>',
+    botones:[...L.map((t,i)=>({texto:`${t.nombre} · ${t.items.length} art.`,valor:'c'+i})),{texto:'🗑️ Borrar uno…',valor:'borrar',clase:'btn-rojo-b'},{texto:'Cancelar',valor:null}]});
+  $('dlg-botones').classList.remove('dlg-menu');
+  if(v==='borrar'){
+    $('dlg-botones').classList.add('dlg-menu');
+    const b=await dialogo({html:'<b>¿Qué pedido habitual borras?</b>',botones:[...L.map((t,i)=>({texto:'🗑️ '+t.nombre,valor:i,clase:'btn-rojo-b'})),{texto:'Cancelar',valor:null}]});
+    $('dlg-botones').classList.remove('dlg-menu');
+    if(b===null||b===undefined)return;
+    const{error:e}=await sb.from('plantillas').delete().eq('id',L[b].id);
+    return e?toast(e.message,true):toast('Pedido habitual borrado');
+  }
+  if(!v)return;
+  const t=L[+v.slice(1)];
+  const faltan=cargarEnCarrito(t.items);
+  renderPedidoUI();
+  toast(`📋 "${t.nombre}" cargado`+(faltan?` (${faltan} productos ya no están en el catálogo)`:''));
+}
+async function guardarHabitual(){
+  const items=itemsCarrito();if(!items.length)return;
+  const nombre=await pedirTexto('Nombre del pedido habitual (p. ej. "Pedido de lunes"):','');
+  if(!nombre||!nombre.trim())return;
+  const{error}=await sb.from('plantillas').insert({restaurante_id:R.id,nombre:nombre.trim(),zona:DEV.origen||null,
+    items:items.map(i=>({producto_id:i.producto_id,cantidad:i.cantidad,formato:i.formato,nota:i.nota||null}))});
+  if(error)return toast(error.message,true);
+  toast('⭐ Guardado como habitual');
 }
 async function enviarPedido(){
   const items=itemsCarrito();
   if(!items.length||!R)return;
+  const nota=$('nota-pedido').value.trim();
+  if(UI.editando){
+    const{error}=await sb.rpc('editar_pedido',{p_pedido:UI.editando,p_items:items,p_nota:nota});
+    if(error)return toast(error.message,true);
+    UI.editando=null;vaciarCarrito();$('aviso-editando').style.display='none';
+    renderPedidoUI();toast('✅ Pedido corregido');subPedidos('mis');return;
+  }
   if(!DEV.origen){abrirOrigen();return toast('Indica desde qué zona pides',true)}
   const pv=DB.pvs.find(p=>p.id===UI.pv);if(!pv)return toast('Elige un punto de venta',true);
   const b=$('btn-enviar');b.disabled=true;b.innerHTML='<span class="loader"></span> Enviando…';
   try{
-    const{data,error}=await sb.from('pedidos').insert({restaurante_id:R.id,pv_id:pv.id,pv_nombre:pv.nombre,items,estado:'pendiente',origen:DEV.origen,persona:DEV.persona||null}).select('id').single();
+    const{data,error}=await sb.from('pedidos').insert({restaurante_id:R.id,pv_id:pv.id,pv_nombre:pv.nombre,items,estado:'pendiente',origen:DEV.origen,persona:DEV.persona||null,nota:nota||null}).select('id').single();
     if(error)throw error;
     UI.propios.add(data.id);
-    items.forEach(i=>{delete UI.cant[UI.pv+'|'+i.producto_id]});
-    renderPedidoUI();toast('✅ Pedido enviado a almacén');
+    vaciarCarrito();
+    renderPedidoUI();toast('✅ Pedido enviado a almacén');cargarMisPedidos();
   }catch(e){toast('Error al enviar: '+(e.message||e),true)}
-  b.innerHTML='📤 Enviar pedido a almacén';renderResumen();
+  renderResumen();
+}
+
+// =====================================================================
+//  Mis pedidos (restaurante): estado, corregir, cancelar, recepción
+// =====================================================================
+function subPedidos(v){
+  UI.subPed=v;
+  $('st-nuevo').classList.toggle('on',v==='nuevo');$('st-mis').classList.toggle('on',v==='mis');
+  $('ped-nuevo').style.display=v==='nuevo'?'block':'none';$('ped-mis').style.display=v==='mis'?'block':'none';
+  if(v==='mis')cargarMisPedidos();
+}
+function estadoPedido(p){
+  if(p.estado==='cancelado')return {k:'cancelado',t:'Cancelado',c:'e-cancelado',paso:0};
+  if(p.albaran&&p.albaran.recibido_at){
+    const inc=(p.albaran.recepcion||[]).some(r=>r.ok===false);
+    return {k:'recibido',t:inc?'Recibido con incidencias':'Recibido',c:inc?'e-incid':'e-recibido',paso:4};
+  }
+  if(p.estado==='completado')return {k:'servido',t:'Servido · confirma la recepción',c:'e-servido',paso:3};
+  if(p.preparando_at)return {k:'prep',t:'En preparación',c:'e-prep',paso:2};
+  return {k:'enviado',t:'Enviado',c:'e-enviado',paso:1};
+}
+async function cargarMisPedidos(manual){
+  if(!R||!(UI.P||{}).pedidos)return;
+  const{data,error}=await sb.rpc('mis_pedidos',{p_restaurante:R.id,p_limite:80});
+  if(error)return manual&&toast(error.message,true);
+  UI.mis=data||[];renderMisPedidos();
+  if(manual)toast('Pedidos actualizados');
+}
+function renderMisPedidos(){
+  const L0=UI.mis||[];
+  const pendRecep=L0.filter(p=>estadoPedido(p).k==='servido').length;
+  const d=$('dot-mis');d.style.display=pendRecep?'inline-flex':'none';d.textContent=pendRecep;
+  const filtros=[['activos','En curso'],['todos','Todos']];
+  UI.fMis=UI.fMis||'activos';
+  $('f-mis').innerHTML=filtros.map(([k,t])=>`<button class="chip ${UI.fMis===k?'active':''}" onclick="UI.fMis='${k}';renderMisPedidos()">${t}</button>`).join('');
+  const L=UI.fMis==='activos'?L0.filter(p=>['enviado','prep','servido'].includes(estadoPedido(p).k)):L0;
+  if(!L.length){$('lista-mis').innerHTML=`<div class="empty"><span class="ico">📭</span>${UI.fMis==='activos'?'No tienes pedidos en curso':'Aún no hay pedidos'}</div>`;return}
+  $('lista-mis').innerHTML=L.map(p=>{
+    const e=estadoPedido(p),a=p.albaran,open=(UI.misAbiertos||new Set()).has(p.id);
+    // Lo que ha faltado según el almacén
+    const falt=(a?a.items:p.items).map((it,ix)=>({it,ix})).filter(x=>x.it.color==='red'||x.it.color==='amber');
+    const filas=(a?a.items:p.items).map((it,ix)=>{
+      const rec=a&&a.recepcion?(a.recepcion.find(r=>r.idx===ix)):null;
+      const alm=it.color==='red'?'<span class="falta">sin stock</span>':it.color==='amber'?'<span class="falta">parcial</span>':it.color==='green'?'✅':'';
+      return `<div class="irow"><span class="iname">${esc(it.nombre)}${it.nota?`<span class="inota">📝 ${esc(it.nota)}</span>`:''}${rec&&rec.ok===false?`<span class="inota">⚠️ Recepción: ${esc(rec.nota||'no llegó bien')}</span>`:''}</span>
+        <span class="ifmt">${it.cantidad} × ${esc(it.formato||it.unidad||'ud')}</span><span style="min-width:70px;text-align:right;font-size:12px">${alm}</span></div>`;
+    }).join('');
+    const autores=[`Pedido por <b>${esc(p.creado_por_nombre||'—')}</b> · ${fechaES(p.creado)}${p.editado_at?' (corregido)':''}`,
+      p.preparado_por_nombre?`Preparado por <b>${esc(p.preparado_por_nombre)}</b>`:'',
+      a?`Albarán <b>${esc(a.numero)}</b> · ${fechaES(a.creado)}`:'',
+      a&&a.recibido_at?`Recibido por <b>${esc(a.recibido_por_nombre||'—')}</b> · ${fechaES(a.recibido_at)}${a.recepcion_nota?' — '+esc(a.recepcion_nota):''}`:'',
+      p.cancelado_at?`Cancelado por <b>${esc(p.cancelado_por_nombre||'—')}</b> · ${fechaES(p.cancelado_at)}`:''].filter(Boolean).join('<br>');
+    const acciones=[
+      e.k==='enviado'?`<button class="btn btn-borde btn-sm" onclick="corregirPedido('${p.id}')">✏️ Corregir</button><button class="btn btn-rojo-b btn-sm" onclick="cancelarPedido('${p.id}')">Cancelar pedido</button>`:'',
+      e.k==='servido'?`<button class="btn btn-verde btn-sm" onclick="confirmarRecepcion('${p.id}')">📥 Confirmar recepción</button>`:''].join('');
+    return `<div class="card">
+      <div class="phead" onclick="toggleMis('${p.id}')">
+        <div class="pavatar">${e.k==='recibido'?'✅':e.k==='servido'?'🚚':e.k==='prep'?'📦':e.k==='cancelado'?'✖️':'📤'}</div>
+        <div class="pinfo"><div class="ptitle"><span class="estado ${e.c}">${e.t}</span>${p.origen?` <span class="badge b-origen">${esc(p.origen)}</span>`:''}</div>
+          <div class="pmeta">${fechaES(p.creado)} · ${p.items.length} art.${falt.length?` · <span class="falta">${falt.length} con falta</span>`:''}</div>
+          ${e.k!=='cancelado'?`<div class="linea-tiempo">${[1,2,3,4].map(n=>`<span class="${e.paso>=n?'ok':''}"></span>`).join('')}</div>`:''}</div>
+        <span class="chev">${open?'▲':'▼'}</span>
+      </div>
+      <div class="pbody ${open?'open':''}">
+        ${p.nota?`<div class="nota-alm">📝 ${esc(p.nota)}</div>`:''}
+        ${filas}
+        <div class="autores">${autores}</div>
+        ${acciones?`<div class="acciones">${acciones}</div>`:''}
+      </div></div>`;
+  }).join('');
+}
+function toggleMis(id){UI.misAbiertos=UI.misAbiertos||new Set();UI.misAbiertos.has(id)?UI.misAbiertos.delete(id):UI.misAbiertos.add(id);renderMisPedidos()}
+async function cancelarPedido(id){
+  if(!await confirmar('¿Cancelar este pedido? El almacén dejará de verlo.','Cancelar pedido',true))return;
+  const{error}=await sb.rpc('cancelar_pedido',{p_pedido:id});
+  if(error)return toast(error.message,true);
+  toast('Pedido cancelado');cargarMisPedidos();
+}
+function corregirPedido(id){
+  const p=(UI.mis||[]).find(x=>x.id===id);if(!p)return;
+  if(p.origen&&!mismaZona(p.origen,DEV.origen)&&DB.zonas.some(z=>mismaZona(z.nombre,p.origen))){DEV.origen=DB.zonas.find(z=>mismaZona(z.nombre,p.origen)).nombre;guardarDev();pintarQuien()}
+  vaciarCarrito();
+  const faltan=cargarEnCarrito(p.items);
+  $('nota-pedido').value=p.nota||'';
+  UI.editando=id;$('aviso-editando').style.display='block';
+  subPedidos('nuevo');renderPedidoUI();
+  toast('✏️ Ajusta el pedido y pulsa "Guardar cambios"'+(faltan?` (${faltan} productos ya no están en el catálogo)`:''));
+}
+function salirEdicion(){UI.editando=null;vaciarCarrito();$('aviso-editando').style.display='none';renderPedidoUI()}
+async function confirmarRecepcion(id){
+  const p=(UI.mis||[]).find(x=>x.id===id);if(!p||!p.albaran)return;
+  const a=p.albaran;
+  const html=`<b>📥 Confirmar recepción · ${esc(a.numero)}</b><br><span class="muted">Desmarca lo que no haya llegado bien y explica qué pasó.</span>
+    <div style="margin-top:10px;max-height:45vh;overflow:auto">${a.items.map((it,ix)=>{
+      const nada=it.color==='red';
+      return `<div class="recep-row"><label><input type="checkbox" id="rc_${ix}" ${nada?'':'checked'} onchange="document.getElementById('rn_${ix}').style.display=this.checked?'none':'block'"> ${esc(it.nombre)} <span class="muted">· ${it.cantidad} × ${esc(it.formato||'ud')}${nada?' · el almacén lo marcó sin stock':''}</span></label>
+        <input type="text" id="rn_${ix}" placeholder="¿Qué pasó?" style="display:${nada?'block':'none'}" value="${nada?'No servido (sin stock)':''}"></div>`}).join('')}</div>`;
+  const v=await dialogo({html,input:'',botones:[{texto:'Cancelar',valor:null},{texto:'✅ Confirmar recepción',valor:'__input__',clase:'btn-verde'}]});
+  if(v===null)return;
+  const recepcion=a.items.map((_,ix)=>({idx:ix,ok:$('rc_'+ix).checked,nota:$('rc_'+ix).checked?null:($('rn_'+ix).value.trim()||null)}));
+  const{error}=await sb.rpc('confirmar_recepcion',{p_albaran:a.id,p_recepcion:recepcion,p_nota:v});
+  if(error)return toast(error.message,true);
+  toast('✅ Recepción confirmada');cargarMisPedidos();
 }
 
 // =====================================================================
@@ -1225,7 +1501,7 @@ function renderAlmacen(){
     if(n.green)badges+=` <span class="badge b-v">${n.green} ok</span>`;
     const rows=p.items.map((it,ix)=>`
       <div class="irow ${it.color?'st-'+it.color:''}">
-        <span class="iname">${esc(it.nombre)} <span class="muted">· ${esc(it.zona?it.zona+' › '+it.area:it.area)}</span></span>
+        <span class="iname">${esc(it.nombre)} <span class="muted">· ${esc(it.zona?it.zona+' › '+it.area:it.area)}</span>${it.nota?`<span class="inota">📝 ${esc(it.nota)}</span>`:''}</span>
         <span class="ifmt">📦 ${esc(it.formato||it.unidad||'ud')}</span>
         <span class="iqty">${it.cantidad}</span>
         <div class="cbtns">
@@ -1238,11 +1514,13 @@ function renderAlmacen(){
       <div class="phead" onclick="togglePed('${p.id}')">
         <div class="pavatar">🏪</div>
         <div class="pinfo"><div class="ptitle">${chipRest(p.restaurante_id)}${verTodos()&&restDe(p.restaurante_id).nombre===p.pv_nombre?'':esc(p.pv_nombre)} ${origen}</div>
-          <div class="pmeta">${horaES(p.creado)}${p.persona?' · '+esc(p.persona):''} ${badges}</div></div>
+          <div class="pmeta">${horaES(p.creado)} · ${esc(p.creado_por_nombre||p.persona||'')}${p.editado_at?' · <b>corregido</b>':''}${p.nota?' · 📝':''} ${badges}</div></div>
         <span class="chev">${open?'▲':'▼'}</span>
       </div>
       <div class="pbody ${open?'open':''}">
+        ${p.nota?`<div class="nota-alm">📝 ${esc(p.nota)}</div>`:''}
         ${rows}
+        ${p.preparado_por_nombre?`<div class="autores">En preparación por <b>${esc(p.preparado_por_nombre)}</b></div>`:''}
         <div class="acciones">
           <button class="btn btn-borde btn-sm" onclick="todoVerde('${p.id}')">✅ Todo surtido</button>
           <button class="btn btn-verde btn-sm" onclick="generarAlbaran('${p.id}')">📄 Generar albarán</button>
@@ -1277,6 +1555,115 @@ async function generarAlbaran(pid){
 }
 
 // =====================================================================
+//  Caducidades
+// =====================================================================
+const ACCIONES_CAD={usar:'Usar primero',merma:'Merma',devolver:'Devolver al proveedor',revisar:'Revisar'};
+function hoyISO(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function isoDe(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function diasHasta(f){const[a,m,d]=f.split('-').map(Number);const h=new Date();h.setHours(0,0,0,0);return Math.round((new Date(a,m-1,d)-h)/86400000)}
+function colorCad(c){if(c.estado==='resuelto')return '#b0bec5';const d=diasHasta(c.fecha);return d<0?'#7f1d1d':d<=2?'var(--rojo)':d<=7?'var(--ambar)':'#639922'}
+function fondoCad(c){if(c.estado==='resuelto')return ['#eceff1','#546e7a'];const d=diasHasta(c.fecha);return d<0?['#fde2e2','#7f1d1d']:d<=2?['var(--rojo-c)','var(--rojo-t)']:d<=7?['var(--ambar-c)','var(--ambar-t)']:['var(--verde-c)','var(--verde-t)']}
+function idsCad(){return idsVista().filter(id=>verTodos()?permisosDe(restDe(id)).caducidades:true)}
+async function cargarCaducidades(){
+  if(!R||!(UI.P||{}).caducidades)return;
+  const desde=new Date();desde.setDate(desde.getDate()-60);
+  try{
+    DB.caducidades=await cargarTodasLasFilas(()=>sb.from('caducidades').select('*').in('restaurante_id',idsCad())
+      .or(`estado.eq.pendiente,fecha.gte.${isoDe(desde)}`).order('fecha').order('producto'));
+  }catch(e){return toast('Error: '+(e.message||e),true)}
+  renderCaducidades();
+}
+function mesCal(d){const m=UI.calMes||new Date();UI.calMes=new Date(m.getFullYear(),m.getMonth()+d,1);renderCaducidades()}
+function renderCaducidades(){
+  const L=DB.caducidades||[],pend=L.filter(c=>c.estado==='pendiente');
+  const cad=pend.filter(c=>diasHasta(c.fecha)<0).length,urg=pend.filter(c=>{const d=diasHasta(c.fecha);return d>=0&&d<=2}).length,sem=pend.filter(c=>{const d=diasHasta(c.fecha);return d>=3&&d<=7}).length;
+  const dot=$('dot-cad');dot.style.display=(cad+urg)?'inline-flex':'none';dot.textContent=cad+urg;
+  $('cad-resumen').innerHTML=[['cad','Caducados',cad,'#7f1d1d'],['urg','0–2 días',urg,'var(--rojo)'],['sem','3–7 días',sem,'var(--ambar)'],['todo','Pendientes',pend.length,'var(--txt)']]
+    .map(([k,t,n,c])=>`<button onclick="UI.calDia=null;UI.cadFiltro='${k}';renderCaducidades()" style="${UI.cadFiltro===k?'border-color:var(--azul)':''}"><b style="color:${c}">${n}</b><span>${t}</span></button>`).join('');
+  // Calendario del mes
+  const m=UI.calMes||(UI.calMes=new Date(new Date().getFullYear(),new Date().getMonth(),1));
+  const tit=m.toLocaleDateString('es-ES',{month:'long',year:'numeric'});$('cal-titulo').textContent=tit.charAt(0).toUpperCase()+tit.slice(1);
+  const primero=new Date(m.getFullYear(),m.getMonth(),1),off=(primero.getDay()+6)%7;
+  const inicio=new Date(primero);inicio.setDate(1-off);
+  const porDia={};L.forEach(c=>{(porDia[c.fecha]=porDia[c.fecha]||[]).push(c)});
+  const hoy=hoyISO();
+  let html=['L','M','X','J','V','S','D'].map(d=>`<div class="cal-dow">${d}</div>`).join('');
+  for(let i=0;i<42;i++){
+    const d=new Date(inicio);d.setDate(inicio.getDate()+i);const iso=isoDe(d);
+    if(i>=35&&d.getMonth()!==m.getMonth())break;
+    const items=(porDia[iso]||[]).filter(c=>$('cad-resueltos').checked||c.estado==='pendiente');
+    html+=`<button class="cal-dia ${d.getMonth()!==m.getMonth()?'fuera':''} ${iso===hoy?'hoy':''} ${UI.calDia===iso?'sel':''}" onclick="UI.calDia=UI.calDia==='${iso}'?null:'${iso}';UI.cadFiltro=null;renderCaducidades()">
+      ${d.getDate()}<span class="cal-puntos">${items.slice(0,6).map(c=>`<i style="background:${colorCad(c)}"></i>`).join('')}</span>${items.length>6?`<span class="cal-num">+${items.length-6}</span>`:''}</button>`;
+  }
+  $('cal-dias').innerHTML=html;
+  // Lista
+  const verRes=$('cad-resueltos').checked;
+  let lista,titulo;
+  if(UI.calDia){lista=L.filter(c=>c.fecha===UI.calDia&&(verRes||c.estado==='pendiente'));titulo='Caducan el '+new Date(UI.calDia+'T12:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}
+  else if(UI.cadFiltro==='cad'){lista=pend.filter(c=>diasHasta(c.fecha)<0);titulo='Caducados sin resolver'}
+  else if(UI.cadFiltro==='urg'){lista=pend.filter(c=>{const d=diasHasta(c.fecha);return d>=0&&d<=2});titulo='Caducan en 0–2 días'}
+  else if(UI.cadFiltro==='sem'){lista=pend.filter(c=>{const d=diasHasta(c.fecha);return d>=3&&d<=7});titulo='Caducan en 3–7 días'}
+  else if(UI.cadFiltro==='todo'){lista=verRes?L:pend;titulo='Todas las caducidades'}
+  else{lista=L.filter(c=>(verRes||c.estado==='pendiente')&&diasHasta(c.fecha)<=14);titulo='Caducados y próximos 14 días'}
+  $('cad-lista-titulo').textContent=titulo;
+  $('cad-lista').innerHTML=lista.length?`<div class="card">${lista.map(c=>{
+    const d=diasHasta(c.fecha),[bg,fg]=fondoCad(c);
+    const txt=c.estado==='resuelto'?'✔':d<0?`<b>${-d}</b>días tarde`:d===0?'<b>HOY</b>':`<b>${d}</b>${d===1?'día':'días'}`;
+    return `<div class="cad-item" style="${c.estado==='resuelto'?'opacity:.6':''}">
+      <div class="cad-dias" style="background:${bg};color:${fg}">${txt}</div>
+      <div class="cad-info"><div class="t">${chipRest(c.restaurante_id)} ${esc(c.producto)}${c.cantidad?` <span class="muted">· ${String(c.cantidad).replace('.',',')} ${esc(c.unidad||'')}</span>`:''}</div>
+        <div class="m">📅 ${new Date(c.fecha+'T12:00').toLocaleDateString('es-ES')} · <b>${esc(ACCIONES_CAD[c.accion]||c.accion)}</b>${c.lote?' · Lote '+esc(c.lote):''}${c.ubicacion?' · 📍 '+esc(c.ubicacion):''}
+        ${c.nota?'<br>📝 '+esc(c.nota):''}<br>Registrado por ${esc(c.creado_por_nombre||'—')}${c.estado==='resuelto'?` · resuelto por ${esc(c.resuelto_por_nombre||'—')}`:''}</div></div>
+      <div class="cad-acc">
+        ${c.estado==='pendiente'?`<button class="btn btn-verde btn-sm" onclick="resolverCad('${c.id}',true)">✅ Resuelto</button>`:`<button class="btn btn-borde btn-sm" onclick="resolverCad('${c.id}',false)">↩️ Reabrir</button>`}
+        <span><button class="btn-link" onclick="editarCaducidad('${c.id}')">Editar</button> · <button class="btn-link" style="color:var(--rojo)" onclick="borrarCad('${c.id}')">Borrar</button></span>
+      </div></div>`}).join('')}</div>`:'<div class="empty"><span class="ico">🗓️</span>No hay caducidades aquí</div>';
+}
+async function editarCaducidad(id){
+  const c=id?(DB.caducidades||[]).find(x=>x.id===id):null;
+  const rests=idsCad().map(restDe);
+  const fecha=c?c.fecha:(UI.calDia||isoDe(new Date(Date.now()+3*86400000)));
+  const html=`<b>${c?'Editar caducidad':'📅 Registrar caducidad'}</b>
+    <div class="cad-form">
+      ${rests.length>1?`<label class="full">Restaurante<select id="cf-rest">${rests.map(r=>`<option value="${r.id}" ${(c?c.restaurante_id:R.id)===r.id?'selected':''}>${esc(r.nombre)}</option>`).join('')}</select></label>`:''}
+      <label class="full">Producto<input id="cf-prod" list="cf-prods" value="${esc(c?c.producto:'')}" placeholder="Escribe o elige del catálogo"></label>
+      <datalist id="cf-prods">${(DB.productos||[]).slice(0,2000).map(p=>`<option value="${esc(p.nombre)}">`).join('')}</datalist>
+      <label>Cantidad<input id="cf-cant" type="number" step="any" min="0" value="${c&&c.cantidad!=null?c.cantidad:''}"></label>
+      <label>Unidad<input id="cf-uni" value="${esc(c?c.unidad||'':'ud')}" placeholder="ud, kg, caja…"></label>
+      <label>Fecha de caducidad<input id="cf-fecha" type="date" value="${fecha}"></label>
+      <label>Acción<select id="cf-acc">${Object.entries(ACCIONES_CAD).map(([k,t])=>`<option value="${k}" ${(c?c.accion:'usar')===k?'selected':''}>${t}</option>`).join('')}</select></label>
+      <label>Lote<input id="cf-lote" value="${esc(c?c.lote||'':'')}"></label>
+      <label>Ubicación<input id="cf-ubi" value="${esc(c?c.ubicacion||'':'')}" placeholder="Cámara 2, estante B…"></label>
+      <label class="full">Nota<input id="cf-nota" value="${esc(c?c.nota||'':'')}"></label>
+    </div>`;
+  const v=await dialogo({html,botones:[{texto:'Cancelar',valor:null},{texto:c?'Guardar':'Registrar',valor:true,clase:'btn-azul'}]});
+  if(!v)return;
+  const prod=$('cf-prod').value.trim(),f=$('cf-fecha').value;
+  if(!prod||!f)return toast('Indica producto y fecha',true);
+  const p=(DB.productos||[]).find(x=>norm(x.nombre)===norm(prod));
+  const cant=$('cf-cant').value;
+  const fila={restaurante_id:$('cf-rest')?$('cf-rest').value:(c?c.restaurante_id:R.id),producto:prod,producto_id:p?p.id:null,
+    cantidad:cant===''?null:Number(cant),unidad:$('cf-uni').value.trim()||null,fecha:f,accion:$('cf-acc').value,
+    lote:$('cf-lote').value.trim()||null,ubicacion:$('cf-ubi').value.trim()||null,nota:$('cf-nota').value.trim()||null};
+  const{error}=c?await sb.from('caducidades').update(fila).eq('id',c.id):await sb.from('caducidades').insert(fila);
+  if(error)return toast(error.message,true);
+  toast(c?'Caducidad actualizada':'📅 Caducidad registrada');
+  const[a,mm]=f.split('-').map(Number);UI.calMes=new Date(a,mm-1,1);UI.calDia=f;UI.cadFiltro=null;
+  cargarCaducidades();
+}
+async function resolverCad(id,res){
+  const{error}=await sb.from('caducidades').update({estado:res?'resuelto':'pendiente'}).eq('id',id);
+  if(error)return toast(error.message,true);
+  toast(res?'✅ Marcada como resuelta':'Reabierta');cargarCaducidades();
+}
+async function borrarCad(id){
+  if(!await confirmar('¿Borrar este registro de caducidad?','Borrar',true))return;
+  const{error}=await sb.from('caducidades').delete().eq('id',id);
+  if(error)return toast(error.message,true);
+  toast('Registro borrado');cargarCaducidades();
+}
+
+// =====================================================================
 //  Albaranes e impresión
 // =====================================================================
 function htmlAlbaran(a){
@@ -1287,7 +1674,8 @@ function htmlAlbaran(a){
     its.map(i=>{
       const pl=i.color==='green'?'pl-g':i.color==='amber'?'pl-a':i.color==='red'?'pl-r':'';
       const tx=i.color==='green'?'Completo':i.color==='amber'?'Parcial':i.color==='red'?'Sin stock':'—';
-      return `<tr><td>${pl?'<span class="pill '+pl+'"></span>':''}${esc(i.nombre)}</td><td style="text-align:center">${i.cantidad}</td><td>${esc(i.formato||i.unidad||'ud')}</td><td style="text-align:right;color:var(--gris)">${tx}</td></tr>`;
+      const ix=a.items.indexOf(i),rec=a.recepcion?a.recepcion.find(r=>r.idx===ix):null;
+      return `<tr><td>${pl?'<span class="pill '+pl+'"></span>':''}${esc(i.nombre)}${i.nota?`<br><small style="color:var(--ambar-t)">📝 ${esc(i.nota)}</small>`:''}${rec&&rec.ok===false?`<br><small class="falta">⚠️ Recepción: ${esc(rec.nota||'no llegó bien')}</small>`:''}</td><td style="text-align:center">${i.cantidad}</td><td>${esc(i.formato||i.unidad||'ud')}</td><td style="text-align:right;color:var(--gris)">${tx}</td></tr>`;
     }).join('')).join('');
   return `<div class="alb-doc">
     <div class="alb-top">
@@ -1300,6 +1688,12 @@ function htmlAlbaran(a){
       <thead><tr><th>Artículo</th><th style="text-align:center">Cant.</th><th>Formato</th><th style="text-align:right">Estado</th></tr></thead>
       <tbody>${filas}</tbody>
     </table>
+    ${a.nota?`<div class="nota-alm" style="margin-top:10px">📝 ${esc(a.nota)}</div>`:''}
+    <div class="autores" style="margin-top:10px">
+      ${a.pedido_por_nombre?`Pedido por <b>${esc(a.pedido_por_nombre)}</b>${a.pedido_creado?' · '+fechaES(a.pedido_creado):''}<br>`:''}
+      ${a.preparado_por_nombre?`Preparado por <b>${esc(a.preparado_por_nombre)}</b> · ${fechaES(a.creado)}<br>`:''}
+      ${a.recibido_at?`Recibido por <b>${esc(a.recibido_por_nombre||'—')}</b> · ${fechaES(a.recibido_at)}${a.recepcion_nota?' — '+esc(a.recepcion_nota):''}`:'<span class="estado e-servido">Pendiente de confirmar recepción</span>'}
+    </div>
   </div>`;
 }
 function renderAlbaranes(){
@@ -1433,7 +1827,7 @@ function renderAdminPlataforma(){
   }).join('')||'<div class="empty"><span class="ico">🏪</span>No hay restaurantes</div>';
 }
 function claveAleatoria(){const c='abcdefghjkmnpqrstuvwxyz23456789';let s='';const a=crypto.getRandomValues(new Uint32Array(10));for(const n of a)s+=c[n%c.length];return s.slice(0,5)+'-'+s.slice(5)}
-const PERMISOS=[['pedidos','Hacer pedidos'],['albaranes','Ver sus albaranes'],['catalogo','Gestionar catálogo y zonas'],['personalizar','Personalizar el restaurante']];
+const PERMISOS=[['pedidos','Hacer pedidos'],['albaranes','Ver sus albaranes'],['caducidades','Caducidades'],['catalogo','Gestionar catálogo y zonas'],['personalizar','Personalizar el restaurante']];
 // Pinta la elección de restaurantes y permisos según el tipo (pref = prefijo de ids, sel = valores actuales)
 function htmlAccesos(pref,tipo,sel={}){
   const L=UI.adminData||[],ids=sel.restaurante_ids||[],per=sel.permisos||{pedidos:true};
