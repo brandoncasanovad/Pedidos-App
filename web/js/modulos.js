@@ -1,0 +1,277 @@
+// =====================================================================
+//  Plataforma: pantalla de inicio con los módulos, catálogo maestro y
+//  utilidades compartidas por Mermas e Inventarios.
+//  Usa las funciones globales de index.html ($, esc, I, toast, dialogo…).
+// =====================================================================
+
+const FORMATOS_BASE=['Unidad','Caja','Saco','Palet','Bolsa','Botella','Garrafa','Paquete','Rollo','Barril'];
+const MODULOS={
+  pedidos:{nombre:'Pedidos',icono:'cart',txt:'Pedir al almacén, lista 86 y albaranes'},
+  mermas:{nombre:'Mermas',icono:'merma',txt:'Registrar mermas y caducidades y exportarlas al ERP'},
+  inventarios:{nombre:'Inventarios',icono:'clipboard',txt:'Contar por ubicación y exportar a SAP'}
+};
+
+// ---------- Módulos disponibles para la cuenta en este restaurante ----------
+function modulosDisponibles(){
+  if(!R)return [];
+  if(vistaAlmacen())return ['pedidos'];
+  const P=UI.P||{},m=[];
+  if(P.pedidos||P.almacen||P.albaranes||P.informes||P.catalogo)m.push('pedidos');
+  if(P.mermas||P.caducidades)m.push('mermas');
+  if(P.inventarios)m.push('inventarios');
+  return m;
+}
+// ¿La pestaña n pertenece al módulo abierto? (Ajustes y Administración son comunes)
+function enModulo(n){
+  if(n===3||n===4)return true;
+  const m=UI.modulo||'pedidos';
+  if(n===5)return m==='mermas'||vistaAlmacen();
+  if(n===8)return m==='mermas';
+  if(n===9)return m==='inventarios';
+  return m==='pedidos';
+}
+function decidirModulo(){
+  const mods=modulosDisponibles();
+  if(!mods.includes(UI.modulo))UI.modulo=mods.length===1?mods[0]:null;
+  const b=$('btn-modulo');
+  if(b){b.style.display=mods.length>1?'flex':'none';$('btn-modulo-txt').textContent=UI.modulo?MODULOS[UI.modulo].nombre:'Inicio'}
+  if(UI.modulo)ocultarLanzador();else mostrarLanzador();
+}
+function mostrarLanzador(){
+  const mods=modulosDisponibles();
+  if(mods.length<2&&UI.modulo)return;
+  UI.modulo=null;document.body.classList.add('lanzador-on');
+  const b=$('btn-modulo-txt');if(b)b.textContent='Inicio';
+  const multi=puedeCambiar()&&tipoCuenta()!=='almacen';
+  $('lanzador').innerHTML=`<div class="lz-cab"><span class="muted">${esc(UI.cuenta||'')}</span>
+      <h1>${R?esc(UI.enAlmacen?'Almacén':R.nombre):'Pedidos'}</h1>
+      <p class="muted">¿Qué vas a hacer?</p></div>
+    <div class="lz-grid">${mods.map(k=>`<button class="lz-card" onclick="elegirModulo('${k}')">
+      <span class="lz-ico">${I(MODULOS[k].icono)}</span><b>${MODULOS[k].nombre}</b><span>${MODULOS[k].txt}</span></button>`).join('')}</div>
+    ${multi?`<button class="btn-link lz-cambiar" onclick="mostrarSelector()">${I('swap')} Cambiar de restaurante</button>`:''}`;
+}
+function ocultarLanzador(){document.body.classList.remove('lanzador-on')}
+function elegirModulo(m){
+  UI.modulo=m;ocultarLanzador();
+  $('btn-modulo-txt').textContent=MODULOS[m].nombre;
+  pintarMarca();goTab(primeraPestana());
+  if(m==='pedidos'&&!DEV.origen&&UI.P.pedidos&&tipoCuenta()!=='maestro')abrirOrigen();
+}
+
+// ---------- Catálogo maestro (artículos) ----------
+async function cargarArticulos(forzar){
+  if(DB.articulos&&!forzar&&Date.now()-(UI.articulosT||0)<120000)return DB.articulos;
+  try{
+    DB.articulos=await cargarTodasLasFilas(()=>sb.from('articulos').select('*').eq('activo',true).order('nombre').order('id'));
+    UI.articulosT=Date.now();lsSet('articulos_cache',DB.articulos);
+  }catch(e){DB.articulos=DB.articulos||lsGet('articulos_cache',[]);if(!esRed(e))toast('Error cargando artículos: '+(e.message||e),true)}
+  return DB.articulos;
+}
+function articuloPorTexto(txt){
+  const q=norm(txt);if(!q)return null;
+  const L=DB.articulos||[];
+  return L.find(a=>norm(a.nombre)===q)||L.find(a=>a.codigo_barras&&norm(a.codigo_barras)===q)||L.find(a=>a.id_sap&&norm(a.id_sap)===q)||L.find(a=>a.codigo&&norm(a.codigo)===q)||null;
+}
+// Formatos con equivalencia: [{nombre, factor}] (factor = unidades base por formato; null si no se sabe)
+function formatosDe(a){
+  const L=(Array.isArray(a&&a.formatos)?a.formatos:[]).map(f=>typeof f==='string'?{nombre:f,factor:null}:f).filter(f=>f&&f.nombre);
+  const base=(a&&a.unidad)||'ud';
+  if(!L.length)return [{nombre:base,factor:1},...FORMATOS_BASE.filter(f=>norm(f)!==norm(base)).map(f=>({nombre:f,factor:null}))];
+  if(!L.some(f=>norm(f.nombre)===norm(base)))L.push({nombre:base,factor:1});
+  return L;
+}
+function factorDe(a,formato){const f=formatosDe(a).find(x=>norm(x.nombre)===norm(formato));return f&&f.factor?Number(f.factor):null}
+function textoFormatos(fs){return (fs||[]).map(f=>typeof f==='string'?f:(f.factor?f.nombre+'='+fmtNum(f.factor):f.nombre)).join(', ')}
+// "Caja=12, Botella" → [{nombre:'Caja',factor:12},{nombre:'Botella',factor:null}]
+function leerFormatos(txt){
+  return String(txt||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean).map(x=>{
+    const m=x.match(/^(.+?)\s*[=:x×]\s*([0-9]+(?:[.,][0-9]+)?)$/i);
+    return m?{nombre:m[1].trim(),factor:parseFloat(m[2].replace(',','.'))}:{nombre:x,factor:null};
+  });
+}
+function cantidadBase(cantidad,factor){return factor?Math.round(Number(cantidad)*Number(factor)*1000)/1000:''}
+
+// Excel: descarga un .xlsx con una hoja
+function descargarExcel(nombreArchivo,hoja,filas,anchos){
+  if(typeof XLSX==='undefined'){toast('Cargando Excel… vuelve a intentarlo en un momento',true);return false}
+  const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(filas);
+  if(anchos)ws['!cols']=anchos.map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,ws,hoja);
+  XLSX.writeFile(wb,nombreArchivo.replace(/[^\w.\- ]+/g,'_'));
+  return true;
+}
+async function leerExcel(file){
+  if(typeof XLSX==='undefined')throw new Error('Cargando Excel… vuelve a intentarlo');
+  const wb=XLSX.read(await file.arrayBuffer());
+  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+}
+function columnaExcel(filas,nombres){
+  const claves=Object.keys(filas[0]||{});
+  return claves.find(k=>nombres.includes(norm(k).replace(/[\s_]+/g,' ')));
+}
+
+// ---------- Administración: catálogo maestro ----------
+async function cargarMaestroAdmin(){
+  if(!UI.rol?.superadmin||!$('admin-maestro'))return;
+  await cargarArticulos(true);
+  pintarMaestroAdmin();
+}
+function pintarMaestroAdmin(){
+  const L=DB.articulos||[],q=norm(UI.buscaMaestro||'');
+  const sinSap=L.filter(a=>!a.id_sap).length,sinFactor=L.filter(a=>!formatosDe(a).some(f=>f.factor&&f.factor!==1)).length;
+  const ver=(q?L.filter(a=>norm(a.nombre).includes(q)||norm(a.id_sap).includes(q)||norm(a.codigo).includes(q)||norm(a.codigo_barras).includes(q)):L).slice(0,80);
+  $('admin-maestro').innerHTML=`<div class="card card-pad">
+      <p class="muted" style="margin-bottom:10px">Un solo catálogo para Pedidos, Mermas e Inventarios. <b>${L.length}</b> artículos · <b>${sinSap}</b> sin ID SAP.
+      Columnas Excel: <b>Producto, ID_SAP</b> (opcional: <b>Codigo, Codigo_barras, Unidad, Formatos, Categoria</b>). Formatos con equivalencia: <i>Caja=12, Botella=1</i>.</p>
+      <input type="file" id="maestro-excel" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarMaestro(event)">
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-borde btn-sm" onclick="$('maestro-excel').click()">${I('upload')} Importar Excel</button>
+        <button class="btn btn-borde btn-sm" onclick="exportarMaestro()">${I('download')} Descargar catálogo en Excel</button>
+        <button class="btn btn-azul btn-sm" onclick="editarArticulo()">＋ Nuevo artículo</button>
+      </div></div>
+    <input type="search" class="buscar" placeholder="Buscar por nombre, ID SAP o código…" value="${esc(UI.buscaMaestro||'')}" oninput="UI.buscaMaestro=this.value;pintarMaestroAdmin();this.focus();this.setSelectionRange(this.value.length,this.value.length)">
+    <div class="card">${ver.map(a=>`<div class="lrow"><span class="nom"><b>${esc(a.nombre)}</b><br>
+        <small class="muted">${a.id_sap?'SAP '+esc(a.id_sap):'<span class="rojo">sin ID SAP</span>'}${a.codigo?' · '+esc(a.codigo):''} · ${esc(a.unidad)}${a.formatos&&a.formatos.length?' · '+esc(textoFormatos(a.formatos)):''}</small></span>
+        <button class="btn-link" onclick="editarArticulo('${a.id}')">Editar</button></div>`).join('')||'<div class="lrow muted">Sin resultados</div>'}
+      ${L.length>ver.length&&!q?`<div class="lrow muted">Mostrando 80 de ${L.length}. Busca para encontrar el resto.</div>`:''}</div>`;
+}
+async function editarArticulo(id){
+  const a=id?(DB.articulos||[]).find(x=>x.id===id):{nombre:'',unidad:'ud',formatos:[]};if(!a)return;
+  const campo=(k,t,v,ph='')=>`<div class="cfg-row"><label>${t}</label><input type="text" id="ea-${k}" value="${esc(v||'')}" placeholder="${esc(ph)}" autocomplete="off"></div>`;
+  const v=await dialogo({html:`<b>${id?'Editar artículo':'Nuevo artículo'}</b><div style="margin-top:12px;text-align:left">
+      ${campo('nombre','Nombre',a.nombre)}${campo('id_sap','ID SAP (material)',a.id_sap)}${campo('codigo','Código',a.codigo)}
+      ${campo('codigo_barras','Código de barras',a.codigo_barras)}${campo('unidad','Unidad base',a.unidad,'ud, kg, botella…')}
+      ${campo('formatos','Formatos con equivalencia',textoFormatos(a.formatos),'Caja=12, Botella=1')}${campo('categoria','Categoría',a.categoria)}
+      ${id?`<label class="dlg-check"><input type="checkbox" id="ea-baja"> Dar de baja (deja de aparecer)</label>`:''}</div>`,
+    botones:[{texto:'Cancelar',valor:null},{texto:'Guardar',valor:'ok',clase:'btn-azul'}]});
+  if(!v)return;
+  const g=k=>$('ea-'+k).value.trim();
+  const p={id:id||null,nombre:g('nombre'),id_sap:g('id_sap'),codigo:g('codigo'),codigo_barras:g('codigo_barras'),unidad:g('unidad'),formatos:leerFormatos(g('formatos')),categoria:g('categoria')};
+  if(id&&$('ea-baja').checked){if(!await confirmar('¿Dar de baja «'+a.nombre+'»? Deja de aparecer en mermas e inventarios. Los registros antiguos no cambian.','Dar de baja',true))return;p.activo=false}
+  const{error}=await sb.rpc('articulo_guardar',{p});
+  if(error)return toast(error.message,true);
+  toast(I('check')+' Artículo guardado');cargarMaestroAdmin();
+}
+async function importarMaestro(ev){
+  const file=ev.target.files[0];ev.target.value='';if(!file)return;
+  try{
+    const filas=await leerExcel(file);if(!filas.length)return toast('Excel vacío',true);
+    const c=n=>columnaExcel(filas,n);
+    const cNom=c(['producto','nombre','articulo','descripcion','material descripcion']),cSap=c(['id sap','idsap','sap','material','material (id sap)','codigo sap']);
+    const cCod=c(['codigo','codigo producto','cod','referencia']),cBar=c(['codigo barras','codigo de barras','ean','barras']);
+    const cUni=c(['unidad','ud','unidad de medida','medida']),cFmt=c(['formatos','formato']),cCat=c(['categoria','familia']);
+    if(!cNom&&!cSap)return toast('No encuentro la columna Producto ni ID_SAP',true);
+    const v=x=>x===undefined||x===null?'':String(x).trim();
+    const datos=filas.map(f=>({nombre:cNom?v(f[cNom]):'',id_sap:cSap?v(f[cSap]):'',codigo:cCod?v(f[cCod]):'',codigo_barras:cBar?v(f[cBar]):'',
+      unidad:cUni?v(f[cUni]):'',formatos:cFmt?leerFormatos(v(f[cFmt])):[],categoria:cCat?v(f[cCat]):''})).filter(f=>f.nombre||f.id_sap);
+    if(!await confirmar(`Se importarán ${datos.length} artículos al catálogo maestro. Los que ya existan (por ID SAP o nombre) se actualizan con lo que venga relleno.`,'Importar'))return;
+    const{data,error}=await sb.rpc('articulos_importar',{p_filas:datos});
+    if(error)return toast(error.message,true);
+    toast(`${I('check')} ${data.nuevos} nuevos · ${data.actualizados} actualizados`);cargarMaestroAdmin();
+  }catch(e){toast('Error: '+(e.message||e),true)}
+}
+function exportarMaestro(){
+  const filas=(DB.articulos||[]).map(a=>({Producto:a.nombre,ID_SAP:a.id_sap||'',Codigo:a.codigo||'',Codigo_barras:a.codigo_barras||'',Unidad:a.unidad||'',Formatos:textoFormatos(a.formatos),Categoria:a.categoria||''}));
+  descargarExcel('Catalogo_maestro_'+isoDe(new Date())+'.xlsx','Catálogo',filas,[34,14,14,16,10,24,16]);
+}
+
+// ---------- Ajustes: ubicaciones de inventario y centro SAP ----------
+async function pintarUbicacionesAjustes(){
+  const cont=$('aj-ubicaciones');if(!cont||!R)return;
+  const P=UI.P||{},pedidos=(UI.modulo||'pedidos')==='pedidos';
+  // Cada módulo ve en Ajustes solo lo suyo
+  const ac=$('ajustes-catalogo');if(ac&&!pedidos)ac.style.display='none';
+  if(pedidos){cont.innerHTML='';return}
+  if(!(P.catalogo||P.personalizar)||vistaAlmacen()){cont.innerHTML='';return}
+  const[u,ua]=await Promise.all([
+    sb.from('ubicaciones').select('*').eq('restaurante_id',R.id).eq('activo',true).order('orden').order('nombre'),
+    sb.from('ubicacion_articulos').select('ubicacion_id')]);
+  if(u.error){cont.innerHTML=`<div class="card card-pad muted">${esc(u.error.message)}</div>`;return}
+  DB.ubicaciones=u.data||[];
+  const n=id=>(ua.data||[]).filter(x=>x.ubicacion_id===id).length;
+  cont.innerHTML=`<h2>${I('clipboard')} Mermas e inventarios</h2>
+    <div class="card card-pad"><div class="cfg-row"><label>Centro SAP del restaurante (se exporta en mermas e inventarios)</label>
+      <div style="display:flex;gap:8px"><input type="text" id="aj-centro" value="${esc(R.centro_sap||'')}" placeholder="p. ej. 1234" style="flex:1">
+      <button class="btn btn-azul btn-sm" onclick="guardarCentro()">Guardar</button></div></div></div>
+    ${P.catalogo?`<h3 class="sec-t">Ubicaciones de inventario</h3>
+    <p class="muted" style="margin:-4px 0 10px">Dónde se cuenta (Almacén, Barra, Cámara…). Cada una con sus artículos por área. Excel: <b>Producto, Area</b> (opcional: <b>ID_SAP, Codigo, Unidad, Formatos</b>).</p>
+    <input type="file" id="ubic-excel" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarUbicacion(event)">
+    <div class="card">${DB.ubicaciones.map(x=>`<div class="lrow"><span class="nom"><b>${esc(x.nombre)}</b><br><small class="muted">${n(x.id)} artículos${x.centro_sap?' · centro '+esc(x.centro_sap):''}</small></span>
+        <button class="btn-link" onclick="verUbicacion('${x.id}')">Artículos</button>
+        <button class="btn-link" onclick="importarEnUbicacion('${x.id}',false)">Importar</button>
+        <button class="btn-link" onclick="editarUbicacion('${x.id}')">Editar</button></div>`).join('')||'<div class="lrow muted">Sin ubicaciones todavía</div>'}
+      <div class="add-row"><input type="text" id="nueva-ubic" placeholder="Nueva ubicación (p. ej. Barra)" onkeydown="if(event.key==='Enter')crearUbicacion()">
+        <button class="btn btn-azul btn-sm" onclick="crearUbicacion()">+ Añadir</button></div></div>`:''}`;
+}
+async function guardarCentro(){
+  const c=$('aj-centro').value.trim();
+  const{error}=await sb.rpc('restaurante_centro',{p_restaurante:R.id,p_centro:c});
+  if(error)return toast(error.message,true);
+  R.centro_sap=c||null;toast('Centro SAP guardado');
+}
+async function crearUbicacion(){
+  const nombre=$('nueva-ubic').value.trim();if(!nombre)return;
+  const{error}=await sb.from('ubicaciones').insert({restaurante_id:R.id,nombre,orden:(DB.ubicaciones||[]).length+1});
+  if(error)return toast(error.message.includes('duplicate')?'Ya existe esa ubicación':error.message,true);
+  toast('Ubicación creada');pintarUbicacionesAjustes();
+}
+async function editarUbicacion(id){
+  const u=(DB.ubicaciones||[]).find(x=>x.id===id);if(!u)return;
+  const v=await dialogo({html:`<b>Ubicación</b><div style="margin-top:12px;text-align:left">
+    <div class="cfg-row"><label>Nombre</label><input type="text" id="eu-nom" value="${esc(u.nombre)}"></div>
+    <div class="cfg-row"><label>Centro / almacén SAP (si es distinto del restaurante)</label><input type="text" id="eu-centro" value="${esc(u.centro_sap||'')}"></div>
+    <label class="dlg-check"><input type="checkbox" id="eu-baja"> Dar de baja esta ubicación</label></div>`,
+    botones:[{texto:'Cancelar',valor:null},{texto:'Guardar',valor:'ok',clase:'btn-azul'}]});
+  if(!v)return;
+  const cambios={nombre:$('eu-nom').value.trim()||u.nombre,centro_sap:$('eu-centro').value.trim()||null};
+  if($('eu-baja').checked){if(!await confirmar('¿Dar de baja «'+u.nombre+'»? Sus inventarios cerrados se conservan.','Dar de baja',true))return;cambios.activo=false}
+  const{error}=await sb.from('ubicaciones').update(cambios).eq('id',id);
+  if(error)return toast(error.message,true);
+  toast('Guardado');pintarUbicacionesAjustes();
+}
+function importarEnUbicacion(id){
+  UI.ubicImport=id;
+  dialogo({html:`<b>Importar artículos</b><p class="muted" style="margin-top:8px">Columnas: Producto, Area (opcional: ID_SAP, Codigo, Unidad, Formatos).</p>`,
+    botones:[{texto:'Cancelar',valor:null},{texto:'Añadir a los que hay',valor:'add',clase:'btn-borde'},{texto:'Reemplazar la lista',valor:'rep',clase:'btn-rojo'}]})
+    .then(v=>{if(!v)return;UI.ubicReemplazar=v==='rep';$('ubic-excel').click()});
+}
+async function importarUbicacion(ev){
+  const file=ev.target.files[0];ev.target.value='';if(!file||!UI.ubicImport)return;
+  try{
+    const filas=await leerExcel(file);if(!filas.length)return toast('Excel vacío',true);
+    const c=n=>columnaExcel(filas,n),v=x=>x===undefined||x===null?'':String(x).trim();
+    const cNom=c(['producto','nombre','articulo','descripcion']),cArea=c(['area','zona','seccion','departamento','categoria']);
+    const cSap=c(['id sap','idsap','sap','material']),cCod=c(['codigo','cod','referencia']),cUni=c(['unidad','ud','medida']),cFmt=c(['formatos','formato']);
+    if(!cNom)return toast('No encuentro la columna Producto',true);
+    const datos=filas.filter(f=>v(f[cNom])).map(f=>({nombre:v(f[cNom]),area:cArea?v(f[cArea]):'',id_sap:cSap?v(f[cSap]):'',codigo:cCod?v(f[cCod]):'',
+      unidad:cUni?v(f[cUni]).split(',')[0].trim():'',formatos:cFmt?leerFormatos(v(f[cFmt])):(cUni&&v(f[cUni]).includes(',')?leerFormatos(v(f[cUni])):[])}));
+    if(UI.ubicReemplazar&&!await confirmar(`La lista de artículos de esta ubicación se sustituye por los ${datos.length} del Excel. Los inventarios ya hechos no cambian.`,'Reemplazar',true))return;
+    const{data,error}=await sb.rpc('ubicacion_importar',{p_ubicacion:UI.ubicImport,p_filas:datos,p_reemplazar:!!UI.ubicReemplazar});
+    if(error)return toast(error.message,true);
+    toast(`${I('check')} ${data} artículos en la ubicación`);DB.articulos=null;pintarUbicacionesAjustes();
+  }catch(e){toast('Error: '+(e.message||e),true)}
+}
+async function verUbicacion(id){
+  const u=(DB.ubicaciones||[]).find(x=>x.id===id);if(!u)return;
+  const{data,error}=await sb.from('ubicacion_articulos').select('id,area,orden,articulos(nombre,id_sap)').eq('ubicacion_id',id).order('area').order('orden');
+  if(error)return toast(error.message,true);
+  await cargarArticulos();
+  const porArea={};(data||[]).forEach(x=>{(porArea[x.area]=porArea[x.area]||[]).push(x)});
+  const v=await dialogo({html:`<b>${esc(u.nombre)} · ${(data||[]).length} artículos</b><div class="ss-lista" style="text-align:left;max-height:50vh;overflow:auto;margin-top:10px">
+      ${Object.keys(porArea).sort((a,b)=>a.localeCompare(b,'es')).map(a=>`<div class="rarea">${esc(a)}</div>`+porArea[a].map(x=>`<div class="ss-fila"><span>${esc(x.articulos?.nombre||'?')}<small class="muted">${x.articulos?.id_sap?'SAP '+esc(x.articulos.id_sap):''}</small></span>
+        <button class="btn-link" onclick="quitarDeUbicacion('${x.id}','${id}')">Quitar</button></div>`).join('')).join('')||'<p class="muted">Sin artículos. Impórtalos desde Excel o añade uno.</p>'}</div>
+      <div style="display:flex;gap:6px;margin-top:10px"><input id="vu-nom" class="dlg-campo" list="vu-lista" placeholder="Artículo" style="flex:2;margin:0"><input id="vu-area" class="dlg-campo" placeholder="Área" style="flex:1;margin:0"></div>
+      <datalist id="vu-lista">${(DB.articulos||[]).map(a=>`<option value="${esc(a.nombre)}">`).join('')}</datalist>`,
+    botones:[{texto:'Cerrar',valor:null},{texto:'Añadir artículo',valor:'add',clase:'btn-azul'}]});
+  if(v!=='add')return;
+  const nom=$('vu-nom').value.trim();if(!nom)return verUbicacion(id);
+  const r=await sb.rpc('ubicacion_anadir',{p_ubicacion:id,p_nombre:nom,p_area:$('vu-area').value.trim()});
+  if(r.error)toast(r.error.message,true);else toast('Añadido');
+  pintarUbicacionesAjustes();verUbicacion(id);
+}
+async function quitarDeUbicacion(uaId,ubicId){
+  document.querySelector('#dlg-botones button')?.click();
+  const{error}=await sb.from('ubicacion_articulos').delete().eq('id',uaId);
+  if(error)return toast(error.message,true);
+  toast('Quitado de la ubicación');pintarUbicacionesAjustes();verUbicacion(ubicId);
+}

@@ -1,0 +1,78 @@
+# Prueba de la web con Supabase simulado: pantalla de inicio, Inventarios, Mermas y catálogo maestro.
+# Uso: python3 tests/web/prueba_modulos.py   (necesita playwright y Chrome o Chromium)
+# CAPTURAS=/ruta guarda allí las capturas de pantalla (por defecto /tmp).
+import pathlib, os, sys
+from playwright.sync_api import sync_playwright
+RAIZ=pathlib.Path(__file__).resolve().parents[2]; WEB=RAIZ/'web'; MOCK=str(RAIZ/'tests/web/mock_supabase.js'); OUT=pathlib.Path(os.environ.get('CAPTURAS','/tmp'))
+fallos=[]
+def espera(c,msg):
+  print(('OK    ' if c else 'FALLA ')+msg)
+  if not c: fallos.append(msg)
+def pagina(b,rol=None):
+  pg=b.new_page(viewport={'width':400,'height':860},accept_downloads=True);errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+  pg.route('**/vendor/supabase.js',lambda r:r.fulfill(path=MOCK,content_type='text/javascript'))
+  pg.route('**/sw.js',lambda r:r.fulfill(body='',content_type='text/javascript'))
+  if rol: pg.add_init_script('window.__ROL='+rol)
+  pg.goto('file://'+str(WEB/'index.html'));pg.wait_for_timeout(1200)
+  return pg,errs
+with sync_playwright() as p:
+  exe=next((x for x in ['/usr/bin/google-chrome','/usr/bin/chromium'] if os.path.exists(x)),None)
+  b=p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()
+  pg,errs=pagina(b)
+  rpc=lambda n:pg.evaluate(f'JSON.stringify((window.__rpc||[]).filter(x=>x[0]==="{n}"))')
+  tabs=lambda: pg.eval_on_selector_all('.tabs .tab[data-t]','e=>e.filter(x=>!x.classList.contains("oculto")).map(x=>x.dataset.t)')
+  # Maestro: selector → Bar Uno → pantalla de inicio
+  pg.click('#selector-lista .sel-rest >> nth=0');pg.wait_for_timeout(700)
+  espera(pg.evaluate("document.body.classList.contains('lanzador-on')"),'al entrar sale la pantalla de inicio')
+  espera(pg.locator('.lz-card').count()==3,'tres funciones')
+  pg.screenshot(path=str(OUT/'m1_inicio.png'))
+  # Inventarios
+  pg.click('.lz-card:has-text("Inventarios")');pg.wait_for_timeout(700)
+  espera(tabs()==['9','3','4'],'pestañas del módulo Inventarios: '+str(tabs()))
+  pg.click('text=Empezar inventario completo');pg.wait_for_timeout(700)
+  espera('inventario_abrir' in rpc('inventario_abrir'),'abre inventario')
+  pg.fill('#ivq_a1','3');pg.wait_for_timeout(900)
+  pg.click('#ivr_a2 .iv-qty button >> nth=1');pg.click('#ivr_a2 .iv-qty button >> nth=1');pg.wait_for_timeout(900)
+  pg.click('#ivr_a3 .iv-ss');pg.wait_for_timeout(900)
+  c=rpc('inventario_contar');espera('"p_cantidad":3' in c and '"p_factor":10' in c and '"p_sin_stock":true' in c,'cuenta con formato, equivalencia y sin stock')
+  espera('3 de 3' in pg.text_content('#iv-prog-txt'),'progreso 3 de 3')
+  pg.screenshot(path=str(OUT/'m2_recuento.png'),full_page=True)
+  pg.click('text=Pasar a revisión');pg.wait_for_timeout(1200)
+  espera(pg.locator('#iv-revision').count()==1 and 'Antes' in pg.text_content('#iv-revision'),'revisión compara con el inventario anterior')
+  pg.screenshot(path=str(OUT/'m3_revision.png'),full_page=True)
+  pg.click('.iv-barra >> text=Cerrar y exportar');pg.wait_for_timeout(300)
+  with pg.expect_download() as d: pg.click('#dlg-botones >> text=Cerrar y exportar')
+  espera(d.value.suggested_filename.startswith('Inventario_Bar Uno_Barra'),'descarga Excel: '+d.value.suggested_filename)
+  pg.wait_for_timeout(800)
+  pg.click('#iv-st-hist');pg.wait_for_timeout(600);pg.screenshot(path=str(OUT/'m4_historico.png'),full_page=True)
+  espera(pg.locator('.iv-hist').count()==2,'histórico con 2 inventarios')
+  # Mermas
+  pg.click('#btn-modulo');pg.wait_for_timeout(300);pg.click('.lz-card:has-text("Mermas")');pg.wait_for_timeout(800)
+  espera(tabs()[:2]==['8','5'],'pestañas del módulo Mermas: '+str(tabs()))
+  pg.fill('#me-art','8412345');pg.dispatch_event('#me-art','input');pg.dispatch_event('#me-art','change');pg.wait_for_timeout(300)
+  espera(pg.input_value('#me-art')=='Tónica 200 ml','código de barras encuentra el artículo')
+  pg.fill('#me-cant','2');pg.dispatch_event('#me-cant','input');pg.select_option('#me-fmt','Caja');pg.click('.me-motivos .chip:has-text("Roto")');pg.wait_for_timeout(200)
+  pg.screenshot(path=str(OUT/'m5_merma_form.png'),full_page=True)
+  pg.click('#me-ok');pg.wait_for_timeout(800)
+  r=rpc('merma_registrar');espera('"articulo_id":"a2"' in r and '"factor":24' in r and '"motivo":"roto"' in r,'registra merma enlazada con equivalencia')
+  pg.click('#me-st-hist');pg.wait_for_timeout(700);pg.screenshot(path=str(OUT/'m6_historial.png'),full_page=True)
+  with pg.expect_download() as d: pg.click('#me-historial >> text=Exportar a Excel')
+  espera(d.value.suggested_filename.startswith('Mermas_Bar Uno'),'exporta mermas: '+d.value.suggested_filename)
+  pg.wait_for_timeout(300);pg.click('#dlg-botones >> text=Marcar exportadas');pg.wait_for_timeout(500)
+  espera('mermas_exportadas' in rpc('mermas_exportadas'),'marca exportadas')
+  # Administración: catálogo maestro
+  pg.click('#btn-modulo');pg.wait_for_timeout(300);pg.click('.lz-card:has-text("Pedidos")');pg.wait_for_timeout(500)
+  pg.evaluate('goTab(4)');pg.wait_for_timeout(800)
+  espera('Limones' in pg.text_content('#admin-maestro'),'catálogo maestro en Administración')
+  pg.screenshot(path=str(OUT/'m7_maestro.png'),full_page=True)
+  espera(not errs,'sin errores de JavaScript '+str(errs))
+  # Usuario de restaurante con un solo módulo: entra directo
+  pg2,e2=pagina(b,"{superadmin:false,accesos:[{restaurante_id:'r1',tipo:'restaurante',permisos:{pedidos:false,inventarios:true}}]}")
+  if pg2.locator('#overlay-rest.show').count(): pg2.click('#selector-lista .sel-rest >> nth=0');pg2.wait_for_timeout(800)
+  espera(not pg2.evaluate("document.body.classList.contains('lanzador-on')") and pg2.evaluate('UI.modulo')=='inventarios','un solo módulo: entra directo a Inventarios')
+  espera(not e2,'sin errores (restaurante) '+str(e2))
+  pg3,e3=pagina(b,"{superadmin:false,accesos:[{restaurante_id:'r1',tipo:'restaurante',permisos:{pedidos:true,mermas:true}}]}")
+  if pg3.locator('#overlay-rest.show').count(): pg3.click('#selector-lista .sel-rest >> nth=0');pg3.wait_for_timeout(800)
+  espera(pg3.locator('.lz-card').count()==2,'restaurante con Pedidos y Mermas ve 2 funciones')
+  b.close()
+print('\n'+('Todas las pruebas web correctas' if not fallos else f'{len(fallos)} fallos'));sys.exit(1 if fallos else 0)

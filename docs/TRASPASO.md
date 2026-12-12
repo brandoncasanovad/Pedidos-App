@@ -10,6 +10,8 @@ App de pedidos internos entre restaurantes y un almacén central:
 - El almacén los prepara y genera albaranes.
 - El restaurante confirma la recepción.
 
+Desde la v6 es una **plataforma con tres módulos**: **Pedidos**, **Mermas** e **Inventarios**, con un **catálogo maestro único**. Al entrar, cada usuario elige la función (si solo tiene una, entra directo).
+
 Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Palma (PMI). Hay 3 restaurantes (**Beercode**, **Reserva Ibérica** y **Natoo**) y un almacén común (**AlmacenAero**).
 
 - Web / PWA (iPhone, iPad y cualquier navegador): https://brandoncasanovad.github.io/Pedidos-App/
@@ -30,8 +32,8 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 | Parte | Detalle |
 |---|---|
-| Frontend | Un solo archivo `web/index.html` (HTML + CSS + JS, sin framework). Librerías en `web/vendor/`: supabase.js, xlsx (SheetJS) y zxing-browser (escáner, se carga solo cuando se necesita). |
-| PWA | `web/manifest.webmanifest` y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación**: ahora es `pedidos-v26`. |
+| Frontend | `web/index.html` (núcleo + Pedidos: HTML, CSS y JS, sin framework) y módulos en `web/js/`: `modulos.js` (pantalla de inicio, catálogo maestro, ubicaciones, Excel), `inventarios.js`, `mermas.js`. Se cargan antes del script principal; usan sus funciones globales. Librerías en `web/vendor/`: supabase.js, xlsx (SheetJS) y zxing-browser (escáner, se carga solo cuando se necesita). |
+| PWA | `web/manifest.webmanifest` y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación**: ahora es `pedidos-v28`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac, Android), versión 1.0.10. Cargan la misma carpeta `web/`. |
 | Backend | Supabase: Postgres + Auth + RLS + Realtime + Storage (bucket `productos` para fotos) + Edge Function `enviar-push` + Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**`. |
@@ -43,10 +45,19 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
   - `v2_circuito.sql`: seguimiento, recepción, notas, plantillas, caducidades.
   - `v3_push.sql`: notificaciones push.
   - `v4_operativa.sql`: stock, fotos, informes.
-  - `v5_faltantes.sql`: lista 86 (faltantes), automático con albaranes y sus notificaciones. **No está aún dentro de `01_estructura.sql`**: para montar desde cero, ejecutar 01 y después v5.
+  - `v6_modulos.sql`: permisos por módulo, catálogo maestro (`articulos`), inventarios, mermas, centro SAP. Aplicado en la base real.
+  - `v5_faltantes.sql`: lista 86 (faltantes), automático con albaranes y sus notificaciones. **v5 y v6 no están dentro de `01_estructura.sql`**: para montar desde cero, ejecutar 01, después v5 y después v6.
 - Todo esto **ya está aplicado** en la base de datos real.
 
 ## 4. Modelo de datos y permisos
+
+**Catálogo maestro (v6)**: `articulos` (nombre, `id_sap`, código, código de barras, unidad base, `formatos` con equivalencia `[{"nombre":"Caja","factor":12}]`, categoría). Un artículo por nombre (y por ID SAP). Cada `productos` (surtido de pedidos por restaurante) tiene `articulo_id`, que pone solo un trigger (`articulo_de()` busca por ID SAP o nombre y, si no existe, lo crea). Solo el maestro edita el maestro (`articulo_guardar`, `articulos_importar`, desde Administración). Si en un Excel llega un nombre que ya tiene otro ID SAP, se rechaza en vez de sobrescribir.
+
+**Inventarios (v6)**: `ubicaciones` (Barra, Almacén…; con `centro_sap` opcional) → `ubicacion_articulos` (artículo + área) → `inventarios` (un abierto por ubicación; estados abierto → revision → cerrado, o anulado; quién y cuándo de cada paso) → `inventario_lineas` (cantidad, formato, factor, sin stock). Todo se escribe con RPC: `inventario_abrir`, `inventario_contar`, `inventario_estado`, `inventario_exportado`, `ubicacion_importar`, `ubicacion_anadir`. Reabrir o anular un cerrado: solo con permiso `catalogo` o maestro.
+
+**Mermas (v6)**: `mermas` (artículo, cantidad, formato, factor, motivo de lista cerrada, zona, nota, foto en bucket `mermas`, `caducidad_id`, anulada_*, exportada_*). RPC `merma_registrar`, `merma_anular` (una exportada solo la anula un responsable), `mermas_exportadas`.
+
+**Centro SAP**: `restaurantes.centro_sap` (Ajustes, RPC `restaurante_centro`); una ubicación puede tener el suyo.
 
 - Jerarquía: **Restaurante → Zona** (Cocina o Sala) **→ Sección** (`areas`) **→ Productos**.
 - Cada dispositivo elige su zona y solo ve los productos de esa zona.
@@ -62,7 +73,8 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 **Tipos de usuario**
 - **Maestro** (tabla `superadmins`): ve todo, incluido Almacén, Resumen y Administración.
 - **Restaurante**: pertenece a un solo restaurante. Sus permisos se activan uno a uno:
-  - `pedidos`, `albaranes`, `catalogo`, `personalizar`, `caducidades`, `informes`.
+  - `pedidos`, `albaranes`, `catalogo`, `personalizar`, `caducidades`, `informes`, `mermas`, `inventarios`.
+  - Módulos que ve: Pedidos (pedidos, albaranes, informes o catálogo), Mermas (mermas o caducidades), Inventarios (inventarios). El dueño y el maestro, todos. La cuenta de almacén, solo Pedidos.
 - **Almacén**: puede tener varios restaurantes. Solo ve Almacén, Albaranes y Caducidades.
 
 La función clave es `permiso(restaurante, clave)`: todas las RLS y RPC se apoyan en ella.
@@ -79,6 +91,10 @@ La función clave es `permiso(restaurante, clave)`: todas las RLS y RPC se apoya
 | 5 | Caducidades | permiso `caducidades` o almacén |
 | 6 | Resumen | permiso `informes`; el maestro empieza aquí |
 | 7 | 86 (faltantes) | cualquiera con pedidos, almacén, informes o catálogo |
+| 8 | Mermas (Registrar / Historial y exportar) | permiso `mermas` |
+| 9 | Inventario (Recuento / Histórico) | permiso `inventarios` |
+
+Cada pestaña pertenece a un módulo (`enModulo()` en `js/modulos.js`): Pedidos = 6, 0, 7, 1, 2; Mermas = 8, 5 (Caducidades); Inventarios = 9. Ajustes (3) y Administración (4) son comunes; en Ajustes, Mermas e Inventarios solo muestran centro SAP y ubicaciones. `UI.modulo` guarda el módulo abierto; `pestanaVisible = pestanaPermitida && enModulo`.
 
 **Vista Almacén del maestro**: en «Cambiar de restaurante o almacén» hay una opción Almacén (`abrirAlmacen()`, flag `UI.enAlmacen`, `vistaAlmacen()`). Muestra lo mismo que la cuenta de almacén. Dentro de un restaurante el maestro ya no ve la pestaña Almacén. Ojo: `UI.modoAlm` es otra cosa (Por pedido / Por ubicación).
 
@@ -110,6 +126,10 @@ La función clave es `permiso(restaurante, clave)`: todas las RLS y RPC se apoya
   - Sale con «Repuesto» o con un albarán en verde. Historial de 7 días con «Volver al 86».
   - El «sin stock» del almacén (`almacen_producto`) y el contador del Resumen pasan por el 86.
   - Notificación push (y aviso en pantalla) a todos los del restaurante, el almacén y los maestros, menos a quien lo apunta. Lo que entra a la vez va en una sola notificación.
+- **Pantalla de inicio** con las tres funciones; botón de cuadrícula arriba y opción en el menú de la cuenta para cambiar.
+- **Inventarios**: ubicaciones y áreas; inventario completo o parcial (por áreas); recuento en directo entre dispositivos y sin conexión (cola en el dispositivo); formatos con equivalencia; «Sin stock»; búsqueda por nombre, ID SAP, código o escáner (lector que escribe + Enter); revisión con lo que falta por contar y cambios de más del 30 % frente al último cerrado; al cerrar descarga el **Excel SAP** (mismas columnas que la app antigua de Inventarios + Equivalencia y Cantidad en unidad base); histórico con ver, Excel, reabrir y anular.
+- **Mermas**: registro en tres toques (artículo con búsqueda o código de barras, cantidad, formato, motivo, zona, nota, foto opcional); sin conexión se guarda y se envía sola; historial por periodo, estado (pendientes de exportar, exportadas, anuladas) y motivo; **exportar a Excel** para el ERP y marcar como exportadas; anular con motivo. Desde Caducidades, al resolver una con acción «Merma» (o caducada) ofrece registrarla como merma.
+- **Catálogo maestro** en Administración: importar y descargar Excel (Producto, ID_SAP, Codigo, Codigo_barras, Unidad, Formatos «Caja=12, Botella=1», Categoria), buscar, editar y dar de baja.
 - **Albaranes**: impresión/PDF, con autoría de cada paso (quién pidió, preparó y recibió).
 - **Caducidades**: calendario mensual y lista. Acciones: usar primero, merma, devolver o revisar.
 - **Resumen** (responsable):
@@ -140,10 +160,16 @@ La función clave es `permiso(restaurante, clave)`: todas las RLS y RPC se apoya
 - Frontend:
   - Comprobación de sintaxis con `node` (`new Function` sobre los `<script>`).
   - Pruebas con Playwright + Chromium usando un Supabase simulado en memoria que interceptaba `vendor/supabase.js`.
-  - Nada de eso está en el repositorio: en un chat nuevo habría que recrearlo.
+  - Desde la v6 las pruebas **están en el repositorio**: `tests/sql/ejecutar.sh` y `tests/web/prueba_modulos.py` (ver `tests/README.md`). Los datos de prueba son genéricos (no usar nombres ni correos reales).
 - Publicación: subir la caché en `web/sw.js`, commit y push a `main`; el workflow publica la web en unos 20 s.
 
 ## 8. Ideas pendientes (no hechas)
+
+- Rellenar el catálogo maestro: ID SAP y equivalencias de formatos (hoy los 333 artículos vienen de pedidos, con formatos sin equivalencia y sin ID SAP). Lo más rápido: «Descargar catálogo en Excel», completarlo y volver a importarlo.
+- Crear las ubicaciones de inventario de cada restaurante e importar su surtido.
+- Dar permisos de Mermas e Inventarios a los usuarios que los necesiten (Administración → Editar).
+- Informes de mermas e inventarios descartados por ahora: se usan en Power BI.
+- Seguir dividiendo `index.html` (Pedidos todavía está dentro).
 
 - Sugeridas y descartadas por ahora: informes avanzados más allá del consumo, firma fija para Android y copias de seguridad automáticas.
 - Idioma inglés.
