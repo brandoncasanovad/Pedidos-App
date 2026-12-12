@@ -182,6 +182,8 @@ Cada pestaña pertenece a un módulo (`enModulo()` en `js/modulos.js`): Pedidos 
 - Idioma inglés.
 - Compilar las apps con todo lo nuevo, cuando Brandon dé el OK. La última versión de apps es la 1.0.10.
 - Pendiente de rediseño más a fondo (opcional): Almacén en tablet con lista y detalle lado a lado, y Mis pedidos con la línea de estados de las muestras.
+- **Logo de Wareorders:** diseñar el logo definitivo de la marca. De momento se usa un símbolo provisional (una «W» en un cuadrado redondeado gris tinta `#1C2733`) y el texto «ware**orders**». Cuando esté, sustituir en la entrada a la app, `icon-192.png`/`icon-512.png` (icono de la PWA) y las apps (`app-icon.png`).
+- **Entrada a la app (en curso):** estilo de la propuesta A «Tinta» (franja superior oscura con la marca y hoja blanca encima) con el recorrido de la C: inicio de sesión → «¿Quién eres?» → «¿Qué vas a hacer?». Menú de cuenta como panel inferior con secciones e interruptores. Muestras en el lienzo «Wareorders · Nuevo aspecto».
 - **Junto con el compilado (al final):** redirigir `wareorders.com` y `wareorders.es` a `https://app.wareorders.com` (desde DonDominio). Revisar que en Supabase → Authentication → URL Configuration estén Site URL `https://app.wareorders.com/` y Redirect URL `https://app.wareorders.com/**`.
 - Probar el escáner por cámara en los dispositivos reales.
 - Visión a futuro si se lanza a más clientes: nivel «Empresa» por encima de restaurantes, usuarios por empresa, alta controlada, RGPD y publicación en tiendas.
