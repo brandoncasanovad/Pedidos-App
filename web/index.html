@@ -410,6 +410,7 @@ input.buscar{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3
 .o-restaurante{background:var(--verde-c);color:var(--verde-t)}.o-almacen{background:var(--azul-c);color:var(--azul-o)}.o-albaran{background:var(--rojo-c);color:var(--rojo-t)}
 .est86{width:100%;padding:7px 8px;border-radius:9px;font-size:13px;font-weight:700;border:1.5px solid transparent;appearance:auto}
 .est-pendiente{background:#f1f5f9;color:#475569;border-color:#cbd5e1}
+.est-por_pedir{background:#f5f3ff;color:#5b21b6;border-color:#8b5cf6}
 .est-pedido{background:var(--azul-c);color:var(--azul-o);border-color:var(--azul)}
 .est-en_camino{background:var(--ambar-c);color:var(--ambar-t);border-color:var(--ambar)}
 .est-proveedor{background:var(--rojo-c);color:var(--rojo-t);border-color:var(--rojo)}
@@ -2434,7 +2435,7 @@ function grupos86(L){
   L.forEach(f=>{const k=norm(f.nombre);if(!m.has(k))m.set(k,[]);m.get(k).push(f)});
   return [...m.values()];
 }
-const ESTADOS86=[['pendiente','Sin gestionar'],['pedido','Pedido realizado'],['en_camino','En camino'],['proveedor','Sin stock proveedor'],['descatalogado','Descatalogado']];
+const ESTADOS86=[['pendiente','Sin gestionar'],['por_pedir','Pendiente de pedir'],['pedido','Pedido realizado'],['en_camino','En camino'],['proveedor','Sin stock proveedor'],['descatalogado','Descatalogado']];
 const ESTADO86_TXT=Object.fromEntries(ESTADOS86);
 function filtro86(){return UI.f86||'todos'}
 function estado86(g){return g[0].estado||'pendiente'}
