@@ -1179,7 +1179,7 @@ async function abrirRestaurante(r,almacen=false){
   $('overlay-rest').classList.remove('show');
   DEV=Object.assign({origen:'',persona:'',avisos:true},lsGet('dev_'+(UI.modoAlm?ALMACEN:R.id),{}));
   UI.acceso=tipoAcceso(R);UI.P=permisosDe(R);
-  UI.todos=vistaAlmacen()?true:lsGet('vista_todos_'+UI.user.id,tipoCuenta()==='maestro');
+  UI.todos=vistaAlmacen()?true:lsGet('vista_todos_'+UI.user.id,false);
   if(UI.acceso==='propio'){const tp=await sb.rpc('tiene_pin',{p_restaurante:R.id});UI.tienePin=!!tp.data}else UI.tienePin=false;
   UI.pinOk=!UI.tienePin;UI.pin=null;
   document.body.classList.toggle('multi',puedeCambiar()&&tipoCuenta()!=='almacen');document.body.classList.remove('sin-rest');
@@ -1230,7 +1230,7 @@ function pintarMarca(){
 function pestanaVisible(n){
   const P=UI.P||{},m=(R&&R.modulos)||{};
   if(n===0)return !!P.pedidos;
-  if(n===1)return (tipoCuenta()==='almacen'||tipoCuenta()==='maestro')&&!!P.almacen;   // los usuarios de restaurante no ven Almacén
+  if(n===1)return vistaAlmacen()&&!!P.almacen;   // dentro de un restaurante no se ve Almacén (el maestro lo abre desde el selector)
   if(n===2)return (!!P.albaranes||!!P.almacen)&&m.albaranes!==false;
   if(n===3)return !!P.catalogo||!!P.personalizar;
   if(n===4)return !!UI.rol?.superadmin;
@@ -1330,7 +1330,7 @@ function suscribir(){
   const ff=t=>verTodos()?{event:'*',schema:'public',table:t}:{event:'*',schema:'public',table:t,filter:'restaurante_id=eq.'+R.id};
   canal=sb.channel('rest-'+R.id+(verTodos()?'-todos':''))
     .on('postgres_changes',ff('pedidos'),p=>{
-      if(p.eventType==='INSERT'&&p.new&&!UI.propios.has(p.new.id)&&(UI.P||{}).almacen&&(tipoCuenta()!=='maestro'||UI.modoAlm||UI.tab===1)){UI.nuevos.add(p.new.id);avisarPedido(p.new)}
+      if(p.eventType==='INSERT'&&p.new&&!UI.propios.has(p.new.id)&&(UI.P||{}).almacen&&(tipoCuenta()!=='maestro'||UI.modoAlm)){UI.nuevos.add(p.new.id);avisarPedido(p.new)}
       // Restaurante: aviso cuando el almacén sirve uno de sus pedidos
       if(p.eventType==='UPDATE'&&p.new&&p.new.estado==='completado'&&(UI.P||{}).pedidos&&!(UI.P||{}).almacen){toast('<svg class="ic"><use href="#i-truck"/></svg> Tu pedido está servido: confírmalo al recibirlo');pitido()}
       recargarEnBreve('pedidos');
