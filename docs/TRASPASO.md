@@ -14,7 +14,8 @@ Desde la v6 es una **plataforma con tres módulos**: **Pedidos**, **Mermas** e *
 
 Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Palma (PMI). Hay 3 restaurantes (**Beercode**, **Reserva Ibérica** y **Natoo**) y un almacén común (**AlmacenAero**).
 
-- Web / PWA (iPhone, iPad y cualquier navegador): https://brandoncasanovad.github.io/Pedidos-App/
+- Web / PWA (iPhone, iPad y cualquier navegador): **https://app.wareorders.com/** (dominio propio desde el 12/12/2026; la dirección antigua https://brandoncasanovad.github.io/Pedidos-App/ redirige sola).
+- Dominios: `wareorders.com` y `wareorders.es`, comprados en **DonDominio**. DNS: CNAME `app` → `brandoncasanovad.github.io` y TXT `_github-pages-challenge-brandoncasanovad` (verificación de GitHub; no borrarlo). Se quitó el comodín `*` de parking. En GitHub: dominio verificado en la cuenta y *Custom domain* + *Enforce HTTPS* en el repositorio. `web/config.js` → `WEB_URL` apunta al dominio.
 - Repositorio: https://github.com/brandoncasanovad/Pedidos-App (rama `main`)
 - Supabase: proyecto `ugdarmnwhfpwoawxdqca` (https://ugdarmnwhfpwoawxdqca.supabase.co)
 - Versión antigua, ya sustituida: https://brandoncasanovad.github.io/Pedidos/
@@ -33,7 +34,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Parte | Detalle |
 |---|---|
 | Frontend | HTML y CSS en `web/index.html` (sin framework); el JS está en `web/js/`, cargado en este orden: `modulos.js` (pantalla de inicio, catálogo maestro, ubicaciones, Excel), `inventarios.js`, `mermas.js`, `nucleo.js` (estado, utilidades, diálogos, push, sesión, carga de datos, tiempo real, navegación), `pedidos.js` (pantalla de pedidos, frecuentes, sin conexión, Mis pedidos), `faltantes.js` (lista 86), `almacen.js` (almacén, preparación por ubicación, albaranes), `caducidades.js`, `ajustes.js` (Ajustes y Administración), `escaner.js` y `resumen.js`. Al final, un `<script>` corto de arranque en `index.html` llama a `iniciar()`. Todo son scripts clásicos que comparten funciones y variables globales: **no repetir nombres de función entre archivos** (el último que carga pisa al anterior). Librerías en `web/vendor/`: supabase.js, xlsx (SheetJS) y zxing-browser (escáner, se carga solo cuando se necesita). |
-| PWA | `web/manifest.webmanifest` y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación**: ahora es `pedidos-v29`. Si se añade un archivo JS, añadirlo también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación**: ahora es `pedidos-v30`. Si se añade un archivo JS, añadirlo también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac, Android), versión 1.0.10. Cargan la misma carpeta `web/`. |
 | Backend | Supabase: Postgres + Auth + RLS + Realtime + Storage (bucket `productos` para fotos) + Edge Function `enviar-push` + Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**`. |
