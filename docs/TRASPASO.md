@@ -175,5 +175,6 @@ Cada pestaña pertenece a un módulo (`enModulo()` en `js/modulos.js`): Pedidos 
 - Sugeridas y descartadas por ahora: informes avanzados más allá del consumo, firma fija para Android y copias de seguridad automáticas.
 - Idioma inglés.
 - Compilar las apps con todo lo nuevo, cuando Brandon dé el OK. La última versión de apps es la 1.0.10.
+- **Junto con el compilado (al final):** redirigir `wareorders.com` y `wareorders.es` a `https://app.wareorders.com` (desde DonDominio). Revisar que en Supabase → Authentication → URL Configuration estén Site URL `https://app.wareorders.com/` y Redirect URL `https://app.wareorders.com/**`.
 - Probar el escáner por cámara en los dispositivos reales.
 - Visión a futuro si se lanza a más clientes: nivel «Empresa» por encima de restaurantes, usuarios por empresa, alta controlada, RGPD y publicación en tiendas.
