@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Pedidos">
-<meta name="theme-color" content="#185FA5">
+<meta name="apple-mobile-web-app-title" content="Wareorders">
+<meta name="theme-color" content="#1C2733">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Pedidos</title>
+<title>Wareorders</title>
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="vendor/xlsx.full.min.js" defer></script>
@@ -851,20 +851,15 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <div class="auth show" id="overlay-rest">
   <aside class="auth-marca">
     <div class="auth-marca-in">
-      <div class="auth-logo"><img src="icon-192.png" alt=""><span>Pedidos</span></div>
-      <h1>Los pedidos de sala y cocina, directos al almacén.</h1>
-      <p class="auth-sub">Cada área pide desde su dispositivo, el almacén lo prepara al momento y el albarán sale solo.</p>
-      <ul class="auth-ventajas">
-        <li><span><svg class="ic"><use href="#i-zap"/></svg></span><div><b>En tiempo real</b><small>Avisos al almacén en cuanto entra un pedido</small></div></li>
-        <li><span><svg class="ic"><use href="#i-lock"/></svg></span><div><b>Solo tus datos</b><small>Cada restaurante ve únicamente lo suyo</small></div></li>
-        <li><span><svg class="ic"><use href="#i-phone"/></svg></span><div><b>En cualquier dispositivo</b><small>Windows, Mac, Android, iPhone y web</small></div></li>
-      </ul>
+      <div class="auth-logo"><span class="ware-marca" aria-hidden="true"><svg viewBox="0 0 44 44"><rect width="44" height="44" rx="13"/><path d="M10 14 L16 31 L22 19 L28 31 L34 14"/></svg></span><span class="ware-txt">ware<span>orders</span></span></div>
+      <h1>Gestión de producto</h1>
+      <p class="auth-sub">Pedidos, mermas e inventarios</p>
     </div>
   </aside>
 
   <main class="auth-panel">
     <div class="auth-caja">
-      <div class="auth-logo auth-logo-movil"><img src="icon-192.png" alt=""><span>Pedidos</span></div>
+      <div class="auth-logo auth-logo-movil"><span class="ware-marca" aria-hidden="true"><svg viewBox="0 0 44 44"><rect width="44" height="44" rx="13"/><path d="M10 14 L16 31 L22 19 L28 31 L34 14"/></svg></span><span class="ware-txt">ware<span>orders</span></span></div>
 
       <div class="vista-auth" id="v-cargando">
         <div class="auth-cargando"><span class="loader oscuro"></span> Cargando…</div>
@@ -876,14 +871,15 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
       </div>
 
       <form class="vista-auth" id="v-entrar" style="display:none" onsubmit="event.preventDefault();entrar()">
-        <h2>Bienvenido de nuevo</h2>
-        <p class="auth-txt">Entra con el usuario de tu restaurante.</p>
+        <h2>Entrar</h2>
+        <p class="auth-txt">Con tu usuario y contraseña.</p>
         <label class="campo"><span>Usuario o email</span>
-          <div class="input"><i><svg class="ic"><use href="#i-user"/></svg></i><input type="text" id="l-email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="p. ej. almacen.aeropuerto" required></div></label>
+          <div class="input"><i><svg class="ic"><use href="#i-user"/></svg></i><input type="text" id="l-email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Tu usuario" required></div></label>
         <label class="campo"><span>Contraseña <button type="button" class="link-mini" onclick="vistaAuth('olvide')">¿La has olvidado?</button></span>
           <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="l-pass" autocomplete="current-password" placeholder="Tu contraseña" required><button type="button" class="ojo" onclick="verPass('l-pass',this)" aria-label="Mostrar contraseña"><svg class="ic"><use href="#i-eye"/></svg></button></div></label>
         <button class="btn btn-azul auth-btn" id="b-entrar" type="submit">Entrar</button>
-        <p class="auth-pie">¿Restaurante nuevo? <button type="button" class="btn-link" onclick="vistaAuth('registro')">Crea una cuenta</button></p>
+        <p class="auth-pie">¿No puedes entrar? Pide a tu responsable que te cambie la contraseña.</p>
+        <p class="auth-pie auth-pie-mini"><button type="button" class="btn-link" onclick="vistaAuth('registro')">Registrar un restaurante nuevo</button></p>
       </form>
 
       <form class="vista-auth" id="v-registro" style="display:none" onsubmit="event.preventDefault();registrar()">
@@ -953,7 +949,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
         <p class="auth-pie"><button type="button" class="btn-link" onclick="sb.auth.signOut()">Cerrar sesión</button></p>
       </div>
     </div>
-    <p class="auth-legal">Pedidos · los datos de cada restaurante solo los ve su propia cuenta</p>
+    <p class="auth-legal">Wareorders · cada restaurante solo ve sus propios datos</p>
   </main>
 </div>
 

@@ -97,35 +97,56 @@ async function pedirTexto(msg,def=''){
   const v=await dialogo({html:esc(msg),input:def,botones:[{texto:'Cancelar',valor:null},{texto:'Aceptar',valor:'__input__',clase:'btn-azul'}]});
   return v===null?null:String(v);
 }
+// ---------- Menú de cuenta: panel que sube desde abajo, por secciones ----------
+function abrirHoja(html){
+  cerrarHoja();
+  const ov=document.createElement('div');ov.className='hoja-ov';ov.id='hoja';
+  ov.innerHTML=`<div class="hoja" role="dialog" aria-modal="true" aria-label="Mi cuenta"><div class="hoja-asa" aria-hidden="true"></div>${html}</div>`;
+  ov.onclick=e=>{if(e.target===ov)cerrarHoja()};
+  document.body.appendChild(ov);document.addEventListener('keydown',hojaTecla);
+  requestAnimationFrame(()=>ov.classList.add('show'));
+}
+function cerrarHoja(){const ov=$('hoja');if(ov)ov.remove();document.removeEventListener('keydown',hojaTecla)}
+function hojaTecla(e){if(e.key==='Escape')cerrarHoja()}
 async function menuCuenta(){
   if(!UI.sesionLista){toast('Aún no has iniciado sesión');return}
   const tc=tipoCuenta(),rol=tc==='maestro'?'Maestro':tc==='almacen'?'Almacén':'Restaurante';
   const donde=R&&tc!=='almacen'?' · '+esc(UI.enAlmacen?'Almacén':R.nombre):'';
-  const P=UI.P||{};
-  const html=`<div class="dlg-cuenta"><b><svg class="ic"><use href="#i-user"/></svg> ${esc(UI.cuenta||'')}</b><span class="muted">${rol}${donde}</span></div>`;
-  const ops=[];
-  if(puedeCambiar()&&tc!=='almacen')ops.push({texto:'<svg class="ic"><use href="#i-swap"/></svg> '+(tc==='maestro'?'Cambiar de restaurante o almacén':'Cambiar de restaurante'),valor:'cambiar'});
-  if(R&&modulosDisponibles().length>1)ops.push({texto:I('grid')+' Cambiar de función (Pedidos, Mermas, Inventarios)',valor:'modulo'});
-  if(P.pedidos&&R)ops.push({texto:'<svg class="ic"><use href="#i-pin"/></svg> Zona de este dispositivo: '+(DEV.origen||'—'),valor:'zona'});
-  if(P.almacen&&R)ops.push({texto:(DEV.avisos?'<svg class="ic"><use href="#i-bell"/></svg> Avisos de pedidos: activados':'<svg class="ic"><use href="#i-bell-off"/></svg> Avisos de pedidos: desactivados'),valor:'avisos'});
-  if(pushDisponible()&&(P.pedidos||P.almacen))ops.push({texto:(await pushActiva()?'<svg class="ic"><use href="#i-phone"/></svg> Notificaciones con la app cerrada: activadas':'<svg class="ic"><use href="#i-phone"/></svg> Activar notificaciones con la app cerrada'),valor:'push'});
-  if(P.almacen&&R)ops.push({texto:I('maximize')+(document.body.classList.contains('grande')?' Vista grande (tablet): activada':' Vista grande (tablet)'),valor:'grande'});
-  if(UI.rol?.superadmin)ops.push({texto:'<svg class="ic"><use href="#i-shield"/></svg> Panel de administración',valor:'admin'});
-  ops.push({texto:I('key')+' Cambiar mi contraseña',valor:'clave'});
-  ops.push({texto:'<svg class="ic"><use href="#i-logout"/></svg> Cerrar sesión',valor:'salir',clase:'btn-rojo-b'});
-  ops.push({texto:'Cancelar',valor:null});
-  $('dlg-botones').classList.add('dlg-menu');
-  const v=await dialogo({html,botones:ops});
-  $('dlg-botones').classList.remove('dlg-menu');
+  const P=UI.P||{},persona=typeof usaQuien==='function'&&usaQuien()&&DEV.persona?DEV.persona:'';
+  const fila=(acc,ico,txt,val='')=>`<button class="hoja-fila" onclick="accionCuenta('${acc}')">${I(ico)}<span class="hoja-txt">${txt}</span>${val?`<span class="hoja-val">${val}</span>`:''}${I('chevron-right')}</button>`;
+  const inter=(acc,txt,desc,on)=>`<button class="hoja-fila" role="switch" aria-checked="${on}" onclick="accionCuenta('${acc}')"><span class="hoja-txt">${txt}<small>${desc}</small></span><span class="sw${on?' on':''}" aria-hidden="true"><i></i></span></button>`;
+  const sec=(t,filas)=>filas.join('')?`<div class="hoja-sec"><span class="hoja-sec-t">${t}</span><div class="hoja-grupo">${filas.join('')}</div></div>`:'';
+  const nombreFun=UI.modulo&&MODULOS[UI.modulo]?MODULOS[UI.modulo].nombre:'Inicio';
+  const dondeF=[
+    persona?fila('persona','user','Quién usa el dispositivo',esc(persona)):'',
+    puedeCambiar()&&tc!=='almacen'?fila('cambiar','swap',tc==='maestro'?'Restaurante o almacén':'Restaurante',esc(R?(UI.enAlmacen?'Almacén':R.nombre):'')):'',
+    R&&modulosDisponibles().length>1?fila('modulo','grid','Función',esc(nombreFun)):'',
+    P.pedidos&&R?fila('zona','pin','Zona de este dispositivo',DEV.origen?esc(DEV.origen):'<b class="hoja-elegir">Elegir</b>'):''];
+  const disp=[
+    P.almacen&&R?inter('avisos','Avisos de pedidos','Sonido cuando llega un pedido',!!DEV.avisos):'',
+    pushDisponible()&&(P.pedidos||P.almacen)?inter('push','Notificaciones con la app cerrada','También con el móvil bloqueado',await pushActiva()):'',
+    P.almacen&&R?inter('grande','Vista grande','Para tablet en el almacén',document.body.classList.contains('grande')):''];
+  const cuenta=[fila('clave','key','Cambiar mi contraseña'),UI.rol?.superadmin?fila('admin','shield','Panel de administración'):''];
+  const ini=(persona||UI.cuenta||'?').replace(/@.*/,'').slice(0,2).toUpperCase();
+  abrirHoja(`<div class="hoja-cab"><span class="hoja-avatar">${esc(ini)}</span><span class="hoja-quien"><b>${esc(UI.cuenta||'')}</b><small>${rol}${donde}</small></span>
+      <button class="hoja-cerrar" onclick="cerrarHoja()" aria-label="Cerrar">${I('x')}</button></div>
+    ${sec('Dónde estás',dondeF)}${sec('Este dispositivo',disp)}${sec('Cuenta',cuenta)}
+    <button class="hoja-salir" onclick="accionCuenta('salir')">Cerrar sesión</button>`);
+}
+async function accionCuenta(v){
+  const interruptor={avisos:1,push:1,grande:1}[v];
+  if(!interruptor)cerrarHoja();
   if(v==='cambiar')mostrarSelector();
   else if(v==='admin')goTab(4);
   else if(v==='modulo')mostrarLanzador();
   else if(v==='zona')abrirOrigen();
+  else if(v==='persona'){try{sessionStorage.removeItem(claveQuien())}catch(e){}UI.quienSel='';mostrarLanzador()}
   else if(v==='avisos')activarAvisos(!DEV.avisos);
-  else if(v==='push')alternarPush();
+  else if(v==='push')await alternarPush();
   else if(v==='grande'){const on=!document.body.classList.contains('grande');document.body.classList.toggle('grande',on);lsSet('vista_grande',on);renderAlmacen()}
   else if(v==='clave')cambiarMiClave();
   else if(v==='salir')cerrarSesion();
+  if(interruptor&&$('hoja'))menuCuenta();
 }
 
 
@@ -376,8 +397,8 @@ function limpiarSesion(){
   if(canal&&sb)sb.removeChannel(canal);canal=null;
   UI.sesionLista=false;UI.enAlmacen=false;UI.modulo=null;document.body.classList.remove('lanzador-on');UI.rol={};UI.restaurantes=[];UI.user=null;$('tab-admin').classList.add('oculto');
   R=null;AJ={};UI.cant={};UI.notas={};UI.editando=null;UI.mis=[];UI.pinOk=false;UI.pin=null;DB={pvs:[],zonas:[],areas:[],productos:[],pedidos:[],albaranes:[],caducidades:[],faltantes:[]};
-  aplicarTema('#185FA5');document.title='Pedidos';
-  $('brand-nombre').textContent='Pedidos';$('brand-logo').style.display='none';$('live').classList.remove('on');
+  aplicarTema('#185FA5');document.title='Wareorders';
+  $('brand-nombre').textContent='Wareorders';$('brand-logo').style.display='none';$('live').classList.remove('on');
   document.querySelector('.brand').classList.remove('con-logo');
   $('overlay-origen').classList.remove('show');
   if(UI.tab!==0)goTab(0);
@@ -406,11 +427,11 @@ async function cerrarSesion(){
 }
 function pintarMarca(){
   aplicarTema(R.color);
-  $('brand-nombre').textContent=R.nombre;document.title=R.nombre+' · Pedidos';
+  $('brand-nombre').textContent=R.nombre;document.title=R.nombre+' · Wareorders';
   const img=$('brand-logo');
   if(R.logo_url){img.src=R.logo_url;img.style.display='block'}else img.style.display='none';
   document.querySelector('.brand').classList.toggle('con-logo',!!R.logo_url);
-  if(vistaAlmacen()){$('brand-nombre').textContent=tipoCuenta()==='almacen'?(UI.cuenta||'Almacén'):'Almacén';img.style.display='none';document.querySelector('.brand').classList.remove('con-logo');aplicarTema('#334155');document.title='Almacén · Pedidos'}
+  if(vistaAlmacen()){$('brand-nombre').textContent=tipoCuenta()==='almacen'?(UI.cuenta||'Almacén'):'Almacén';img.style.display='none';document.querySelector('.brand').classList.remove('con-logo');aplicarTema('#334155');document.title='Almacén · Wareorders'}
   document.querySelectorAll('.tabs .tab[data-t]').forEach(t=>t.classList.toggle('oculto',!pestanaVisible(+t.dataset.t)));
   if(!pestanaVisible(UI.tab))goTab(primeraPestana());
 }

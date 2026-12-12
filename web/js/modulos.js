@@ -35,20 +35,108 @@ function decidirModulo(){
   if(!mods.includes(UI.modulo))UI.modulo=mods.length===1?mods[0]:null;
   const b=$('btn-modulo');
   if(b){b.style.display=mods.length>1?'flex':'none';$('btn-modulo-txt').textContent=UI.modulo?MODULOS[UI.modulo].nombre:'Inicio'}
+  // En los dispositivos de restaurante se pregunta primero quién lo usa
+  if(necesitaQuien()){UI.modulo=null;mostrarLanzador();return}
   if(UI.modulo)ocultarLanzador();else mostrarLanzador();
+}
+
+// ---------- Entrada: ¿Quién eres? → ¿Qué vas a hacer? ----------
+// Solo en cuentas de restaurante (dispositivos compartidos); el maestro y el almacén no lo necesitan.
+function usaQuien(){return !!R&&tipoCuenta()==='restaurante'&&!vistaAlmacen()}
+function claveQuien(){return 'quien_'+(R?R.id:'')}
+function necesitaQuien(){
+  if(!usaQuien())return false;
+  try{return !sessionStorage.getItem(claveQuien())}catch(e){return false}
+}
+function personasDispositivo(){
+  const L=lsGet('personas_'+R.id,[]).filter(Boolean);
+  if(DEV.persona&&!L.some(n=>norm(n)===norm(DEV.persona)))L.unshift(DEV.persona);
+  return L.slice(0,12);
+}
+function bandaEntrada(arriba,cuerpo){
+  return `<div class="lz-banda"><div class="lz-banda-in"><div class="lz-banda-sup">${arriba}</div>${cuerpo}</div></div>`;
+}
+function marcaWare(){return `<span class="ware-logo"><span class="ware-marca" aria-hidden="true"><svg viewBox="0 0 44 44"><rect width="44" height="44" rx="13"/><path d="M10 14 L16 31 L22 19 L28 31 L34 14"/></svg></span><span class="ware-txt">ware<span>orders</span></span></span>`}
+function logoLocal(){
+  return R&&R.logo_url&&!vistaAlmacen()?`<span class="lz-logo"><img src="${esc(R.logo_url)}" alt="${esc(R.nombre)}"></span>`:`<span class="lz-logo lz-logo-ini">${esc((R?R.nombre:'?').charAt(0))}</span>`;
 }
 function mostrarLanzador(){
   const mods=modulosDisponibles();
-  if(mods.length<2&&UI.modulo)return;
+  if(!necesitaQuien()&&mods.length<2&&UI.modulo)return;
   UI.modulo=null;document.body.classList.add('lanzador-on');
   const b=$('btn-modulo-txt');if(b)b.textContent='Inicio';
+  if(necesitaQuien())pintarQuienEres();else pintarFunciones();
+}
+function pintarQuienEres(){
+  UI.quienSel=UI.quienSel||DEV.persona||'';
+  const L=personasDispositivo(),paso=modulosDisponibles().length>1?'<span class="lz-paso">Paso 1 de 2</span>':'';
+  $('lanzador').innerHTML=bandaEntrada(marcaWare()+paso,
+      `<div class="lz-local">${logoLocal()}<span><small>Este dispositivo</small><b>${esc(R.nombre)}${DEV.origen?' · '+esc(DEV.origen):''}</b></span></div>`)+
+    `<div class="lz-hoja"><div class="lz-hoja-in">
+      <h1 class="lz-tit">¿Quién eres?</h1><p class="muted">Tu nombre sale en los pedidos que hagas desde aquí.</p>
+      <div class="lz-personas">${L.map(n=>`<button class="lz-persona${norm(n)===norm(UI.quienSel)?' on':''}" data-n="${esc(n)}" onclick="UI.quienSel=this.dataset.n;pintarQuienEres()"><span>${esc(n.charAt(0).toUpperCase())}</span>${esc(n)}</button>`).join('')}
+        <button class="lz-persona lz-otra" onclick="otraPersona()">${I('plus')}Otra persona</button></div>
+      <button class="btn btn-tinta lz-seguir" ${UI.quienSel?'':'disabled'} onclick="confirmarQuien()">${UI.quienSel?'Continuar como '+esc(UI.quienSel):'Elige quién eres'} ${I('chevron-right')}</button>
+      <div class="lz-enlaces">${(UI.P||{}).pedidos?`<button class="btn-link" onclick="abrirOrigen()">${I('pin')} ${DEV.origen?'Cambiar la zona de este dispositivo':'Elegir la zona de este dispositivo'}</button>`:''}
+        ${L.length?`<button class="btn-link" onclick="quitarPersona()">Quitar un nombre de la lista</button>`:''}</div>
+    </div></div>`;
+}
+async function otraPersona(){
+  const n=(await pedirTexto('¿Cómo te llamas? (como quieres que salga en los pedidos)',''));
+  if(!n||!n.trim())return;
+  UI.quienSel=n.trim().slice(0,40);pintarQuienEres();
+}
+async function quitarPersona(){
+  const L=personasDispositivo();
+  const v=await dialogo({html:'<b>Quitar de la lista de este dispositivo</b>',botones:[...L.map(n=>({texto:n,valor:n})),{texto:'Cancelar',valor:null}]});
+  if(!v)return;
+  lsSet('personas_'+R.id,L.filter(x=>x!==v));if(norm(DEV.persona)===norm(v)){DEV.persona='';guardarDev()}
+  if(norm(UI.quienSel)===norm(v))UI.quienSel='';pintarQuienEres();
+}
+function confirmarQuien(){
+  const n=(UI.quienSel||'').trim();if(!n)return;
+  DEV.persona=n;guardarDev();
+  lsSet('personas_'+R.id,[n,...personasDispositivo().filter(x=>norm(x)!==norm(n))].slice(0,12));
+  try{sessionStorage.setItem(claveQuien(),n)}catch(e){}
+  if(typeof pintarQuien==='function'&&$('quien-txt'))pintarQuien();
+  const mods=modulosDisponibles();
+  if(mods.length===1)elegirModulo(mods[0]);else pintarFunciones();
+}
+function noSoyYo(){try{sessionStorage.removeItem(claveQuien())}catch(e){}UI.quienSel='';pintarQuienEres()}
+function pintarFunciones(){
+  const mods=modulosDisponibles();
   const multi=puedeCambiar()&&tipoCuenta()!=='almacen';
-  $('lanzador').innerHTML=`<div class="lz-cab"><span class="muted">${esc(UI.cuenta||'')}</span>
-      <h1>${R?esc(UI.enAlmacen?'Almacén':R.nombre):'Pedidos'}</h1>
-      <p class="muted">¿Qué vas a hacer?</p></div>
-    <div class="lz-grid">${mods.map(k=>`<button class="lz-card" onclick="elegirModulo('${k}')">
-      <span class="lz-ico">${I(MODULOS[k].icono)}</span><b>${MODULOS[k].nombre}</b><span>${MODULOS[k].txt}</span></button>`).join('')}</div>
-    ${multi?`<button class="btn-link lz-cambiar" onclick="mostrarSelector()">${I('swap')} Cambiar de restaurante</button>`:''}`;
+  const nombre=usaQuien()&&DEV.persona?DEV.persona:(UI.cuenta&&!UI.cuenta.includes('@')?UI.cuenta:'');
+  const arriba=usaQuien()&&DEV.persona?`<button class="lz-volver" onclick="noSoyYo()">${I('chevron-left')} No soy ${esc(DEV.persona)}</button>${mods.length>1?'<span class="lz-paso">Paso 2 de 2</span>':''}`:marcaWare();
+  $('lanzador').innerHTML=bandaEntrada(arriba,
+      `<div class="lz-hola"><span class="lz-ini">${esc((nombre||(R?R.nombre:'?')).charAt(0).toUpperCase())}</span><span><b>${nombre?'Hola, '+esc(nombre):esc(R?(vistaAlmacen()?'Almacén':R.nombre):'Wareorders')}</b><small>${esc(R?(vistaAlmacen()?'Almacén':R.nombre):'')}${usaQuien()&&DEV.origen?' · '+esc(DEV.origen):''}</small></span></div>`)+
+    `<div class="lz-hoja lz-hoja-gris"><div class="lz-hoja-in">
+      <h1 class="lz-tit">¿Qué vas a hacer?</h1>
+      <div class="lz-funciones">${mods.map(k=>`<button class="lz-fun lz-card" onclick="elegirModulo('${k}')"><span class="lz-fun-ico">${I(MODULOS[k].icono)}</span>
+        <span class="lz-fun-txt"><b>${MODULOS[k].nombre}</b><small>${MODULOS[k].txt}</small><span class="lz-estado" id="lz-est-${k}"></span></span>${I('chevron-right')}</button>`).join('')}</div>
+      ${multi?`<button class="btn-link lz-cambiar" onclick="mostrarSelector()">${I('swap')} Cambiar de restaurante</button>`:''}
+    </div></div>`;
+  estadosFunciones(mods);
+}
+// Una línea de estado por función (si falla o no hay nada que contar, no se muestra)
+async function estadosFunciones(mods){
+  if(!R||vistaAlmacen())return;
+  const pon=(k,t,cl)=>{const e=$('lz-est-'+k);if(e&&t){e.textContent=t;e.className='lz-estado badge '+(cl||'')}};
+  try{
+    if(mods.includes('pedidos')){
+      const F=(DB.faltantes||[]).filter(f=>!f.resuelto_at&&f.restaurante_id===R.id).length;
+      const{count}=await sb.from('pedidos').select('id',{count:'exact',head:true}).eq('restaurante_id',R.id).eq('estado','pendiente');
+      pon('pedidos',count?count+(count===1?' pedido en curso':' pedidos en curso'):F?F+(F===1?' producto en el 86':' productos en el 86'):'',count?'b-am':'b-r');
+    }
+    if(mods.includes('mermas')){
+      const{count}=await sb.from('mermas').select('id',{count:'exact',head:true}).eq('restaurante_id',R.id).is('exportada_at',null).is('anulada_at',null);
+      pon('mermas',count?count+' sin exportar':'','b-az');
+    }
+    if(mods.includes('inventarios')){
+      const{count}=await sb.from('inventarios').select('id',{count:'exact',head:true}).eq('restaurante_id',R.id).in('estado',['abierto','revision']);
+      pon('inventarios',count?count+(count===1?' inventario abierto':' inventarios abiertos'):'','b-v');
+    }
+  }catch(e){}
 }
 function ocultarLanzador(){document.body.classList.remove('lanzador-on')}
 function elegirModulo(m){

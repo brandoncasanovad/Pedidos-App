@@ -76,10 +76,10 @@ with sync_playwright() as p:
 
   # --- Cambiar mi contraseña
   pg.evaluate("window.__clave=null;sb.auth.updateUser=async x=>{window.__clave=x.password;return{error:null}};0")
-  pg.click('#btn-cuenta');pg.wait_for_timeout(300);pg.click('#dlg-botones >> text=Cambiar mi contraseña');pg.wait_for_timeout(300)
+  pg.click('#btn-cuenta');pg.wait_for_timeout(400);pg.click('#hoja >> text=Cambiar mi contraseña');pg.wait_for_timeout(300)
   pg.fill('#mc-1','abc123');pg.fill('#mc-2','abc124');pg.click('#dlg-botones >> text=Cambiar');pg.wait_for_timeout(300)
   espera(pg.evaluate('window.__clave') is None,'no cambia si las contraseñas no coinciden')
-  pg.click('#btn-cuenta');pg.wait_for_timeout(300);pg.click('#dlg-botones >> text=Cambiar mi contraseña');pg.wait_for_timeout(300)
+  pg.click('#btn-cuenta');pg.wait_for_timeout(400);pg.click('#hoja >> text=Cambiar mi contraseña');pg.wait_for_timeout(300)
   pg.fill('#mc-1','abc123');pg.fill('#mc-2','abc123');pg.click('#dlg-botones >> text=Cambiar');pg.wait_for_timeout(400)
   espera(pg.evaluate('window.__clave')=='abc123','cambia la contraseña propia')
   espera(not errs,'sin errores de JavaScript '+str(errs))
