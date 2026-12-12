@@ -71,7 +71,7 @@ create trigger articulos_historial after insert or update on public.articulos
 --    p_descargado: cuándo se descargó el Excel; avisa de artículos cambiados después.
 -- ---------------------------------------------------------------------
 create or replace function public.articulo_campo_vacio(p_campo text, p_valor jsonb)
-returns boolean language sql immutable as $$
+returns boolean language sql immutable set search_path = public as $$
   select case
     when p_valor is null or p_valor = 'null'::jsonb then true
     when p_campo = 'formatos' then not exists (select 1 from jsonb_array_elements(p_valor) e
