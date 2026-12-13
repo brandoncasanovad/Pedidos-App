@@ -453,7 +453,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 | `5db27c0` · `211d67a` | El almacén ve «¿Qué vas a hacer?» al abrir, con sus cuatro funciones y textos propios. Caché `pedidos-v41`. Publicado. Después, GitHub Pages sirvió `almacen.js` vacío (app en «Cargando…»): republicado con `pedidos-v42` y comprobados todos los archivos. |
 | `18eba5d` | **v14** y web: traspasos desde los restaurantes (mismo almacén, solo enviar, recepción con incidencias, Excel del que envía, permiso «Traspasos»). v14 aplicada y web publicada (`pedidos-v43`); comprobado que ningún archivo llega vacío. |
 | `8eb6d2b` | Traspasos: zonas, Frecuentes y buscador rápido (solo repinta la lista, con pausa al teclear y de 80 en 80). Buscador de Mermas con la misma pausa. Caché `pedidos-v44`. Publicado y comprobado (ningún archivo vacío). |
-| (este, rama `traspasos-comunes`) | Traspasos en el restaurante: solo productos en común y búsqueda en todos. `sw.js` pregunta siempre al servidor (`no-cache`) para no quedarse hasta 10 min con la versión anterior. Caché `pedidos-v45`. |
+| `6ae6a26` | Traspasos en el restaurante: solo productos en común y búsqueda en todos. `sw.js` pregunta siempre al servidor (`no-cache`) para no quedarse hasta 10 min con la versión anterior. Caché `pedidos-v45`. Publicado y comprobado. |
 
 ### 12/12/2026
 
