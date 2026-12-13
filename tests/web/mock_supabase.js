@@ -68,11 +68,13 @@ const RPC={
    const vistos=new Set();T.productos.filter(p=>p.restaurante_id===a.p_restaurante&&p.activo).forEach(p=>{if(vistos.has(p.articulo_id))return;vistos.add(p.articulo_id);T.ubicacion_articulos.push({ubicacion_id:u.id,articulo_id:p.articulo_id,area:p.area||'General',orden:0,articulos:articulos.find(x=>x.id===p.articulo_id)})});
    return u.id},
  traspaso_crear:a=>{const p=a.p,R=T.restaurantes;const t={id:'t'+Math.random(),origen_id:p.origen,destino_id:p.destino,origen_nombre:R.find(r=>r.id===p.origen).nombre,destino_nombre:R.find(r=>r.id===p.destino).nombre,
-     centro_origen:R.find(r=>r.id===p.origen).centro_sap||null,centro_destino:R.find(r=>r.id===p.destino).centro_sap||null,fecha:new Date().toISOString().slice(0,10),creado:new Date().toISOString(),creado_por:'almacen1',nota:p.nota};
+     centro_origen:R.find(r=>r.id===p.origen).centro_sap||null,centro_destino:R.find(r=>r.id===p.destino).centro_sap||null,fecha:new Date().toISOString().slice(0,10),creado:new Date().toISOString(),creado_por:p.persona||'almacen1',nota:p.nota,iniciado_por:p.desde==='restaurante'?'restaurante':'almacen',estado:p.desde==='restaurante'?'enviado':null};
    T.traspasos.unshift(t);let fuera=0;
    p.lineas.forEach(l=>{const ar=articulos.find(x=>x.id===l.articulo_id);if(!ar.id_sap)throw new Error('sin ID SAP');const en=T.productos.some(x=>x.restaurante_id===p.destino&&x.articulo_id===l.articulo_id);if(!en)fuera++;
      T.traspaso_lineas.push({id:'tl'+Math.random(),traspaso_id:t.id,articulo_id:l.articulo_id,nombre:ar.nombre,id_sap:ar.id_sap,area:(T.productos.find(x=>x.restaurante_id===p.origen&&x.articulo_id===l.articulo_id)||{}).area,cantidad:l.cantidad,formato:l.formato,formato_sap:l.formato_sap,en_destino:en})});
    return {id:t.id,lineas:p.lineas.length,fuera_de_surtido:fuera}},
+ traspaso_destinos:a=>T.restaurantes.filter(r=>r.id!==a.p_restaurante).map(r=>({id:r.id,nombre:r.nombre,color:r.color,logo_url:r.logo_url||null,articulos:[...new Set(T.productos.filter(p=>p.restaurante_id===r.id&&p.activo).map(p=>p.articulo_id))]})),
+ traspaso_recibir:a=>{const t=T.traspasos.find(x=>x.id===a.p_id);let inc=0;T.traspaso_lineas.filter(l=>l.traspaso_id===t.id).forEach(l=>{const x=(a.p_lineas||[]).find(y=>y.id===l.id);l.recibido=x?x.recibido:l.cantidad;if(l.recibido<l.cantidad)inc++});t.estado=inc?'incidencias':'recibido';t.recibido_at=new Date().toISOString();t.recibido_por=a.p_persona||'bardos';t.nota_recepcion=a.p_nota;return {estado:t.estado,incidencias:inc}},
  traspaso_anular:a=>{const t=T.traspasos.find(x=>x.id===a.p_id);t.anulado_at=new Date().toISOString();t.anulado_por='almacen1';t.anulado_motivo=a.p_motivo},
  traspaso_exportado:a=>{const t=T.traspasos.find(x=>x.id===a.p_id);t.exportado_at=t.exportado_at||new Date().toISOString()},
  articulo_traspasable:a=>{articulos.find(x=>x.id===a.p_articulo).no_traspasable=!a.p_traspasable},

@@ -9,10 +9,10 @@ const MODULOS={
   pedidos:{nombre:'Pedidos',icono:'cart',txt:'Pedir al almacén, lista 86 y albaranes'},
   mermas:{nombre:'Mermas',icono:'merma',txt:'Registrar mermas y caducidades y exportarlas al ERP'},
   inventarios:{nombre:'Inventarios',icono:'clipboard',txt:'Contar por ubicación y exportar a SAP'},
-  traspasos:{nombre:'Traspasos',icono:'swap',txt:'Pasar mercancía de un restaurante a otro'}
+  traspasos:{nombre:'Traspasos',icono:'swap',txt:'Enviar mercancía a otro restaurante del mismo almacén y recibir la que te envían'}
 };
 // Lo que hace cada función vista desde el almacén
-const TXT_ALM={pedidos:'Preparar los pedidos de los restaurantes, albaranes y lista 86',mermas:'Mermas de cada restaurante por área, con Excel por área',inventarios:'Contar el surtido de cada restaurante por área'};
+const TXT_ALM={traspasos:'Pasar mercancía de un restaurante a otro',pedidos:'Preparar los pedidos de los restaurantes, albaranes y lista 86',mermas:'Mermas de cada restaurante por área, con Excel por área',inventarios:'Contar el surtido de cada restaurante por área'};
 // En el almacén, Mermas e Inventario trabajan sobre el restaurante elegido en los chips (RM);
 // en un restaurante, RM es el propio restaurante (R).
 function enAlm(){return typeof vistaAlmacen==='function'&&vistaAlmacen()}
@@ -80,6 +80,7 @@ function modulosDisponibles(){
   if(P.pedidos||P.almacen||P.albaranes||P.informes||P.catalogo)m.push('pedidos');
   if(P.mermas||P.caducidades)m.push('mermas');
   if(P.inventarios)m.push('inventarios');
+  if(P.traspasos)m.push('traspasos');
   return m;
 }
 // ¿La pestaña n pertenece al módulo abierto? (Ajustes y Administración son comunes)
@@ -197,6 +198,10 @@ async function estadosFunciones(mods){
     if(mods.includes('inventarios')){
       const{count}=await sb.from('inventarios').select('id',{count:'exact',head:true}).eq('restaurante_id',R.id).in('estado',['abierto','revision']);
       pon('inventarios',count?count+(count===1?' inventario abierto':' inventarios abiertos'):'','b-v');
+    }
+    if(mods.includes('traspasos')){
+      const{count}=await sb.from('traspasos').select('id',{count:'exact',head:true}).eq('destino_id',R.id).eq('estado','enviado').is('anulado_at',null);
+      pon('traspasos',count?count+(count===1?' por recibir':' por recibir'):'','b-am');pintarDotTr(count||0);
     }
   }catch(e){}
 }

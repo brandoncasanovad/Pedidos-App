@@ -90,7 +90,7 @@ function renderAdminPlataforma(){
   }).join('')||'<div class="empty"><span class="ico"><svg class="ic"><use href="#i-store"/></svg></span>No hay restaurantes</div>';
 }
 function claveAleatoria(){const c='abcdefghjkmnpqrstuvwxyz23456789';let s='';const a=crypto.getRandomValues(new Uint32Array(10));for(const n of a)s+=c[n%c.length];return s.slice(0,5)+'-'+s.slice(5)}
-const PERMISOS=[['pedidos','Hacer pedidos'],['albaranes','Ver sus albaranes'],['caducidades','Caducidades'],['informes','Resumen e informes'],['catalogo','Gestionar catálogo y zonas'],['personalizar','Personalizar el restaurante'],['mermas','Mermas'],['inventarios','Inventarios']];
+const PERMISOS=[['pedidos','Hacer pedidos'],['albaranes','Ver sus albaranes'],['caducidades','Caducidades'],['informes','Resumen e informes'],['catalogo','Gestionar catálogo y zonas'],['personalizar','Personalizar el restaurante'],['mermas','Mermas'],['inventarios','Inventarios'],['traspasos','Traspasos']];
 // Pinta la elección de restaurantes y permisos según el tipo (pref = prefijo de ids, sel = valores actuales)
 function htmlAccesos(pref,tipo,sel={}){
   const L=UI.adminData||[],ids=sel.restaurante_ids||[],per=sel.permisos||{pedidos:true};

@@ -328,7 +328,7 @@ function tipoAcceso(r){
 }
 // Permisos en un restaurante (el servidor los comprueba también)
 function permisosDe(r){
-  const todo={pedidos:true,albaranes:true,catalogo:true,personalizar:true,almacen:true,caducidades:true,informes:true,mermas:true,inventarios:true};
+  const todo={pedidos:true,albaranes:true,catalogo:true,personalizar:true,almacen:true,caducidades:true,informes:true,mermas:true,inventarios:true,traspasos:true};
   if(!r)return {};
   if(UI.rol?.superadmin&&UI.enAlmacen)return {almacen:true,albaranes:true,caducidades:true,mermas:true,inventarios:true,traspasos:true};   // el maestro viendo el almacén
   if(UI.rol?.superadmin||r.owner_id===UI.user?.id)return todo;
@@ -337,7 +337,7 @@ function permisosDe(r){
   if(a.tipo==='almacen')return {almacen:true,albaranes:true,caducidades:true,mermas:true,inventarios:true,traspasos:true};
   if(a.tipo==='supervisor')return {...todo,almacen:false};   // supervisor: todo menos preparar pedidos
   const p=a.permisos||{};
-  return {pedidos:p.pedidos!==false,albaranes:!!p.albaranes,catalogo:!!p.catalogo,personalizar:!!p.personalizar,caducidades:!!p.caducidades,informes:!!p.informes,mermas:!!p.mermas,inventarios:!!p.inventarios};
+  return {pedidos:p.pedidos!==false,albaranes:!!p.albaranes,catalogo:!!p.catalogo,personalizar:!!p.personalizar,caducidades:!!p.caducidades,informes:!!p.informes,mermas:!!p.mermas,inventarios:!!p.inventarios,traspasos:!!p.traspasos};
 }
 function puedeCambiar(){return UI.rol?.superadmin||(UI.restaurantes||[]).length>1}
 function mostrarSelector(){
@@ -442,7 +442,7 @@ function pestanaPermitida(n){
   if(n===7)return !!R&&!!(P.pedidos||P.almacen||P.informes||P.catalogo);
   if(n===8)return !!R&&!!P.mermas;
   if(n===9)return !!R&&!!P.inventarios;
-  if(n===10)return !!R&&vistaAlmacen()&&!!P.traspasos;
+  if(n===10)return !!R&&!!P.traspasos;
   return false;
 }
 function pestanaVisible(n){return pestanaPermitida(n)&&(typeof enModulo!=='function'||enModulo(n))}

@@ -1,5 +1,8 @@
 // =====================================================================
-//  Traspasos (solo almacén): mercancía de un restaurante a otro, pasando por el almacén.
+//  Traspasos: mercancía de un restaurante a otro.
+//  · Almacén: elige De y A entre sus restaurantes; la mercancía pasa por el almacén (sin recepción).
+//  · Restaurante (v14): De = su restaurante (solo envía lo suyo); A = los restaurantes que comparten
+//    almacén con él. Va directa entre locales y el que recibe confirma la recepción.
 //  · Siempre a la vista y en grande: De → A (logo y color de cada restaurante).
 //  · Artículos: los del surtido de De que también tiene A. Con «Ver todos» salen los demás,
 //    con el aviso «A no lo tiene» (avisa, no bloquea).
@@ -8,10 +11,17 @@
 //  Parte de index.html; comparte sus variables y funciones globales.
 // =====================================================================
 
-const TRA={sub:'nuevo',de:null,a:null,todos:false,marca:{},busca:'',sec:'',hist:[],lineas:{},abiertos:new Set(),enviando:false};
+const TRA={sub:'nuevo',de:null,a:null,todos:false,marca:{},busca:'',sec:'',hist:[],lineas:{},abiertos:new Set(),enviando:false,destinos:[]};
 
-function restPorId(id){return (UI.restaurantes||[]).find(r=>r.id===id)||null}
-function idsSurtido(rid){return new Set(((DB.prodAlm||{})[rid]||[]).map(p=>p.articulo_id).filter(Boolean))}
+function restPorId(id){return (enAlm()?(UI.restaurantes||[]):[R,...(TRA.destinos||[])]).find(r=>r&&r.id===id)||null}
+function surtidoTr(rid){return enAlm()?((DB.prodAlm||{})[rid]||[]):(R&&rid===R.id?(DB.productos||[]):[])}
+function idsSurtido(rid){
+  if(!enAlm()&&R&&rid!==R.id)return new Set((TRA.destinos.find(d=>d.id===rid)||{}).articulos||[]);
+  return new Set(surtidoTr(rid).map(p=>p.articulo_id).filter(Boolean));
+}
+// Traspasos que tiene que recibir este restaurante
+function pendientesTr(){return enAlm()||!R?[]:(TRA.hist||[]).filter(t=>t.destino_id===R.id&&t.estado==='enviado'&&!t.anulado_at)}
+function pintarDotTr(n){const d=$('dot-tras');if(d){d.style.display=n?'inline-flex':'none';d.textContent=n}}
 function subTraspasos(v){
   TRA.sub=v;
   $('tr-st-nuevo').classList.toggle('on',v==='nuevo');$('tr-st-hist').classList.toggle('on',v==='historico');
@@ -19,9 +29,15 @@ function subTraspasos(v){
   cargarTraspasos();
 }
 async function cargarTraspasos(){
-  if(!enAlm()||!(UI.P||{}).traspasos)return;
+  if(!R||!(UI.P||{}).traspasos)return;
   await cargarArticulos();
-  await Promise.all((UI.restaurantes||[]).map(r=>cargarProdAlm(r.id)));
+  if(enAlm())await Promise.all((UI.restaurantes||[]).map(r=>cargarProdAlm(r.id)));
+  else{
+    TRA.de=R.id;
+    try{const{data,error}=await sb.rpc('traspaso_destinos',{p_restaurante:R.id});if(error)throw error;TRA.destinos=data||[];lsSet('tr_dest_'+R.id,TRA.destinos)}
+    catch(e){TRA.destinos=lsGet('tr_dest_'+R.id,[]);if(!esRed(e))toast('Error: '+(e.message||e),true)}
+    await cargarHistTraspasos(true);
+  }
   if(TRA.de&&!restPorId(TRA.de))TRA.de=null;
   if(TRA.a&&(!restPorId(TRA.a)||TRA.a===TRA.de))TRA.a=null;
   if(TRA.sub==='nuevo')pintarTraspaso();else await cargarHistTraspasos();
@@ -29,13 +45,14 @@ async function cargarTraspasos(){
 // Por pasos: 1) De · 2) A · 3) artículos. En el paso 3 la dirección queda fija;
 // para cambiarla hay que cancelar el traspaso y empezar otro.
 function pasoTr(){return !TRA.de?1:!TRA.a?2:3}
+function pasosVisibles(){return enAlm()?['De dónde sale','A dónde va','Artículos']:['A dónde va','Artículos']}
 function eligeDe(id){TRA.de=id;TRA.a=null;TRA.marca={};TRA.sec='';TRA.busca='';TRA.todos=false;pintarTraspaso();window.scrollTo(0,0)}
 function eligeA(id){if(id===TRA.de)return;TRA.a=id;pintarTraspaso();window.scrollTo(0,0)}
 function atrasTr(){if(pasoTr()===2){TRA.de=null;pintarTraspaso()}}
 async function cancelarTr(){
   const n=marcadasTr().length;
   if(n&&!await confirmar(`¿Cancelar este traspaso? Se pierden los ${n} ${n===1?'artículo marcado':'artículos marcados'}.`,'Cancelar traspaso',true))return;
-  TRA.de=null;TRA.a=null;TRA.marca={};TRA.sec='';TRA.busca='';TRA.todos=false;pintarTraspaso();window.scrollTo(0,0);
+  TRA.de=enAlm()?null:R.id;TRA.a=null;TRA.marca={};TRA.sec='';TRA.busca='';TRA.todos=false;pintarTraspaso();window.scrollTo(0,0);
 }
 // Cabecera grande De → A
 function ladoTraspaso(r,et){
@@ -50,13 +67,13 @@ function cabeceraDeA(de,a,extra){
 // Artículos del surtido de De (una vez cada uno, con su área)
 function articulosTraspaso(){
   const vistos=new Set(),out=[],porId=new Map((DB.articulos||[]).map(a=>[a.id,a]));
-  ((DB.prodAlm||{})[TRA.de]||[]).forEach(p=>{const a=porId.get(p.articulo_id);if(!a||vistos.has(a.id))return;vistos.add(a.id);out.push({a,sec:p.area||'Sin área'})});
+  surtidoTr(TRA.de).forEach(p=>{const a=porId.get(p.articulo_id);if(!a||vistos.has(a.id))return;vistos.add(a.id);out.push({a,sec:p.area||'Sin área'})});
   return out;
 }
 function bloqueoTraspaso(a){return !a.id_sap?'Sin ID SAP':a.no_traspasable?'No traspasable':''}
 function pasosTr(n){
-  const t=['De dónde sale','A dónde va','Artículos'];
-  return `<ol class="tr-pasos" aria-label="Paso ${n} de 3">${t.map((x,i)=>`<li class="${i+1<n?'hecho':i+1===n?'on':''}"><span>${i+1<n?I('check'):i+1}</span>${x}</li>`).join('')}</ol>`;
+  const t=pasosVisibles();if(!enAlm())n=n-1;
+  return `<ol class="tr-pasos" aria-label="Paso ${n} de ${t.length}">${t.map((x,i)=>`<li class="${i+1<n?'hecho':i+1===n?'on':''}"><span>${i+1<n?I('check'):i+1}</span>${x}</li>`).join('')}</ol>`;
 }
 function tarjetaRest(r,fn,extra,des){
   return `<button class="tr-rest" style="--rc:${esc(r.color||'#334155')}" onclick="${fn}('${r.id}')" ${des?'disabled':''}>
@@ -65,18 +82,23 @@ function tarjetaRest(r,fn,extra,des){
 }
 function pintarTraspaso(){
   const c=$('tr-nuevo');if(!c)return;
-  const L=UI.restaurantes||[],de=restPorId(TRA.de),a=restPorId(TRA.a),n=pasoTr();
+  if(!enAlm()&&R)TRA.de=R.id;
+  const L=enAlm()?(UI.restaurantes||[]):(TRA.destinos||[]),de=restPorId(TRA.de),a=restPorId(TRA.a),n=pasoTr();
+  const pend=pendientesTr();
+  const avisoPend=pend.length?`<button class="tr-pend" onclick="subTraspasos('historico')">${I('inbox')}<span><b>${pend.length} ${pend.length===1?'traspaso por recibir':'traspasos por recibir'}</b><small>Confírmalo cuando llegue la mercancía</small></span>${I('chevron-right')}</button>`:'';
   if(n===1){
     c.innerHTML=pasosTr(1)+cabeceraDeA(null,null)+`<h3 class="tr-pregunta">¿De qué restaurante sale la mercancía?</h3>
-      <div class="tr-rests">${L.map(r=>tarjetaRest(r,'eligeDe',((DB.prodAlm||{})[r.id]||[]).length+' productos en su surtido')).join('')}</div>`;
+      <div class="tr-rests">${L.map(r=>tarjetaRest(r,'eligeDe',surtidoTr(r.id).length+' productos en su surtido')).join('')}</div>`;
     return;
   }
   if(n===2){
     const enDe=idsSurtido(TRA.de);
     const comun=r=>{const s=idsSurtido(r.id);let k=0;enDe.forEach(x=>{if(s.has(x))k++});return k};
-    c.innerHTML=pasosTr(2)+cabeceraDeA(de,null)+`<h3 class="tr-pregunta">¿A qué restaurante va?</h3>
-      <div class="tr-rests">${L.filter(r=>r.id!==TRA.de).map(r=>{const k=comun(r);return tarjetaRest(r,'eligeA',k+(k===1?' artículo':' artículos')+' en común con '+esc(de.nombre))}).join('')}</div>
-      <button class="btn-link tr-atras" onclick="atrasTr()">${I('chevron-left')} Cambiar el restaurante de origen</button>`;
+    const dests=L.filter(r=>r.id!==TRA.de);
+    c.innerHTML=avisoPend+pasosTr(2)+cabeceraDeA(de,null)+`<h3 class="tr-pregunta">¿A qué restaurante va?</h3>
+      <div class="tr-rests">${dests.map(r=>{const k=comun(r);return tarjetaRest(r,'eligeA',k+(k===1?' artículo':' artículos')+' en común con '+esc(de.nombre))}).join('')
+        ||`<div class="empty">${esc(de.nombre)} no comparte almacén con ningún otro restaurante. Los traspasos se pueden hacer entre restaurantes enlazados con el mismo almacén.</div>`}</div>
+      ${enAlm()?`<button class="btn-link tr-atras" onclick="atrasTr()">${I('chevron-left')} Cambiar el restaurante de origen</button>`:''}`;
     return;
   }
   // Paso 3: dirección fija
@@ -92,7 +114,7 @@ function pintarTraspaso(){
   const marcadas=todos.filter(x=>(TRA.marca[x.a.id]||{}).cant>0&&!V.includes(x));
   V=[...marcadas,...V];
   const chip=(k,t)=>`<button class="chip ${TRA.sec===k&&!q?'active':''}" data-s="${esc(k)}" onclick="TRA.sec=this.dataset.s;TRA.busca='';pintarTraspaso()">${esc(t)}</button>`;
-  c.innerHTML=pasosTr(3)+cabeceraDeA(de,a,`<span class="tr-fijo">${I('lock')} Dirección fija</span>`)+
+  c.innerHTML=avisoPend+pasosTr(3)+cabeceraDeA(de,a,`<span class="tr-fijo">${I('lock')} Dirección fija</span>`)+
     `<label class="tr-todos"><input type="checkbox" ${TRA.todos?'checked':''} onchange="TRA.todos=this.checked;pintarTraspaso()">
         <span>Ver todos los de ${esc(de.nombre)}<small>${fuera?fuera+' que '+esc(a.nombre)+' no tiene en su surtido':'Todo lo de '+esc(de.nombre)+' lo tiene también '+esc(a.nombre)}</small></span></label>
       <div class="me-busca"><input type="search" class="buscar" id="tr-busca" placeholder="Nombre, ID SAP o código" value="${esc(TRA.busca)}" oninput="TRA.busca=this.value;pintarListaTr()" onkeydown="if(event.key==='Enter')sumarPorCodigoTr(this.value)">
@@ -175,13 +197,13 @@ async function hacerTraspaso(){
   if(v!=='ok')return;
   const nota=(TRA.notaTmp||'').trim();TRA.notaTmp='';
   TRA.enviando=true;pintarBarraTr();
-  const p={origen:de.id,destino:a.id,nota:nota||null,cliente_id:nuevoIdMerma(),
+  const p={origen:de.id,destino:a.id,nota:nota||null,cliente_id:nuevoIdMerma(),...(enAlm()?{}:{desde:'restaurante',persona:DEV.persona||null}),
     lineas:L.map(([id,m])=>({articulo_id:id,cantidad:m.cant,formato:m.fmt,factor:factorDe(arts.get(id),m.fmt),formato_sap:formatoSap(id,m.fmt)!==m.fmt?formatoSap(id,m.fmt):null}))};
   const{data,error}=await sb.rpc('traspaso_crear',{p});
   TRA.enviando=false;
   if(error){pintarBarraTr();return toast(esRed(error)?'Sin conexión: el traspaso no se ha guardado. Inténtalo de nuevo con red.':error.message,true)}
-  TRA.marca={};TRA.de=null;TRA.a=null;TRA.sec='';TRA.todos=false;pintarTraspaso();
-  const r=await dialogo({html:`${I('check-circle')} <b>Traspaso guardado</b><div style="margin-top:8px">${esc(de.nombre)} → ${esc(a.nombre)} · ${data?.lineas||L.length} ${(data?.lineas||L.length)===1?'artículo':'artículos'}</div><p class="muted" style="margin-top:6px">Descarga el Excel para hacer la operación en SAP.</p>`,
+  TRA.marca={};TRA.de=enAlm()?null:R.id;TRA.a=null;TRA.sec='';TRA.todos=false;pintarTraspaso();
+  const r=await dialogo({html:`${I('check-circle')} <b>Traspaso guardado</b><div style="margin-top:8px">${esc(de.nombre)} → ${esc(a.nombre)} · ${data?.lineas||L.length} ${(data?.lineas||L.length)===1?'artículo':'artículos'}</div><p class="muted" style="margin-top:6px">${enAlm()?'':esc(a.nombre)+' tiene que confirmar la recepción cuando llegue. '}Descarga el Excel para hacer la operación en SAP.</p>`,
     botones:[{texto:'Más tarde',valor:null},{texto:'Descargar Excel SAP',valor:'x',clase:'btn-azul'}]});
   if(r==='x'&&data?.id)await excelTraspaso(data.id);
 }
@@ -205,31 +227,76 @@ async function excelTraspaso(id){
 }
 
 // ---------- Histórico ----------
-async function cargarHistTraspasos(){
-  const c=$('tr-historico');if(!c)return;
+async function cargarHistTraspasos(sinPintar){
   try{
     const{data,error}=await sb.from('traspasos').select('*').order('creado',{ascending:false}).limit(200);
-    if(error)throw error;TRA.hist=data||[];
+    if(error)throw error;
+    // En un restaurante: lo que envía y lo que recibe
+    TRA.hist=(data||[]).filter(t=>enAlm()||(R&&(t.origen_id===R.id||t.destino_id===R.id)));
     const ids=TRA.hist.map(t=>t.id);
     const L=ids.length?await cargarTodasLasFilas(()=>sb.from('traspaso_lineas').select('*').in('traspaso_id',ids).order('nombre').order('id')):[];
     TRA.lineas={};L.forEach(l=>(TRA.lineas[l.traspaso_id]=TRA.lineas[l.traspaso_id]||[]).push(l));
-  }catch(e){TRA.hist=[];if(!esRed(e))toast('Error: '+(e.message||e),true)}
-  pintarHistTraspasos();
+  }catch(e){if(!esRed(e))toast('Error: '+(e.message||e),true)}
+  pendientesTr().forEach(t=>TRA.abiertos.add(t.id));
+  pintarDotTr(pendientesTr().length);
+  if(!sinPintar)pintarHistTraspasos();
+}
+function estadoTr(t){
+  if(t.anulado_at)return '<span class="badge b-r">Anulado</span>';
+  if(t.iniciado_por==='restaurante'){
+    if(t.estado==='enviado')return '<span class="badge b-am">En camino</span>';
+    if(t.estado==='incidencias')return '<span class="badge b-r">Recibido con incidencias</span>';
+    return '<span class="badge b-v">Recibido</span>';
+  }
+  return t.exportado_at?'<span class="badge b-v">Exportado</span>':'<span class="badge b-az">Sin exportar</span>';
+}
+function tarjetaHistTr(t){
+  const L=TRA.lineas[t.id]||[],open=TRA.abiertos.has(t.id),de=restPorId(t.origen_id),a=restPorId(t.destino_id);
+  const rest=t.iniciado_por==='restaurante',soyDest=!enAlm()&&R&&t.destino_id===R.id,soyOrig=!enAlm()&&R&&t.origen_id===R.id;
+  const recibir=soyDest&&rest&&t.estado==='enviado'&&!t.anulado_at;
+  const puedeAnular=!t.anulado_at&&(enAlm()?(!rest||t.estado==='enviado'):(soyOrig&&t.estado==='enviado'));
+  const puedeExcel=!t.anulado_at&&(enAlm()?!rest:soyOrig);
+  const quien=rest?(soyOrig?'Enviado por '+esc(corto86(t.creado_por||'')):'Lo envió '+esc(t.origen_nombre||'')+(t.creado_por?' ('+esc(corto86(t.creado_por))+')':'')):'Almacén · '+esc(corto86(t.creado_por||''));
+  const lin=l=>{const falta=l.recibido!=null&&Number(l.recibido)<Number(l.cantidad);
+    return `<div class="me-linea"><span class="me-linea-txt"><b>${esc(l.nombre)}</b><small>SAP ${esc(l.id_sap||'')} · ${esc(l.area||'')}${l.en_destino?'':' · <span class="rojo">'+esc(t.destino_nombre||'')+' no lo tenía</span>'}${falta?' · <span class="rojo">llegaron '+fmtNum(l.recibido)+'</span>':''}</small></span><span class="me-linea-cant"><b>${fmtNum(l.cantidad)}</b><small>${esc(l.formato||'')}</small></span></div>`};
+  return `<div class="card tr-hist ${t.anulado_at?'anulado':''} ${recibir?'tr-hist-pend':''}">
+    <button class="tr-hist-cab" onclick="TRA.abiertos.has('${t.id}')?TRA.abiertos.delete('${t.id}'):TRA.abiertos.add('${t.id}');pintarHistTraspasos()" aria-expanded="${open}">
+      <span class="tr-hist-dea"><span class="tr-n" style="--rc:${esc(de?.color||'#334155')}">${esc(t.origen_nombre||'')}</span>${I('chevron-right')}<span class="tr-n" style="--rc:${esc(a?.color||'#334155')}">${esc(t.destino_nombre||'')}</span></span>
+      <small>${fechaCorta(t.creado)} · ${L.length} ${L.length===1?'artículo':'artículos'} · ${quien}${t.nota?' · '+esc(t.nota):''}</small>
+      ${t.recibido_at?`<small>Recibido ${fechaCorta(t.recibido_at)} por ${esc(corto86(t.recibido_por||''))}${t.nota_recepcion?' · '+esc(t.nota_recepcion):''}</small>`:''}
+      ${estadoTr(t)}</button>
+    ${open?`<div class="me-lineas">${L.map(lin).join('')}</div>
+      ${t.anulado_at?`<p class="muted" style="padding:0 14px 12px">Anulado por ${esc(corto86(t.anulado_por||''))}${t.anulado_motivo?': '+esc(t.anulado_motivo):''}</p>`:''}
+      ${recibir?`<div class="me-pie-g"><button class="btn me-anotar-b" onclick="recibirTraspaso('${t.id}')">${I('package-check')} Confirmar recepción</button></div>`
+        :puedeAnular||puedeExcel?`<div class="me-pie-g">${puedeAnular?`<button class="btn btn-borde btn-sm" onclick="anularTraspaso('${t.id}')">${I('x')} Anular</button>`:''}${puedeExcel?`<button class="btn btn-azul btn-sm" onclick="excelTraspaso('${t.id}')">${I('download')} Excel SAP</button>`:''}</div>`:''}`:''}
+  </div>`;
 }
 function pintarHistTraspasos(){
   const c=$('tr-historico');if(!c)return;
-  c.innerHTML=TRA.hist.map(t=>{
-    const L=TRA.lineas[t.id]||[],open=TRA.abiertos.has(t.id),de=restPorId(t.origen_id),a=restPorId(t.destino_id);
-    const est=t.anulado_at?'<span class="badge b-r">Anulado</span>':t.exportado_at?'<span class="badge b-v">Exportado</span>':'<span class="badge b-az">Sin exportar</span>';
-    return `<div class="card tr-hist ${t.anulado_at?'anulado':''}">
-      <button class="tr-hist-cab" onclick="TRA.abiertos.has('${t.id}')?TRA.abiertos.delete('${t.id}'):TRA.abiertos.add('${t.id}');pintarHistTraspasos()" aria-expanded="${open}">
-        <span class="tr-hist-dea"><span class="tr-n" style="--rc:${esc(de?.color||'#334155')}">${esc(t.origen_nombre||'')}</span>${I('chevron-right')}<span class="tr-n" style="--rc:${esc(a?.color||'#334155')}">${esc(t.destino_nombre||'')}</span></span>
-        <small>${fechaCorta(t.creado)} · ${L.length} ${L.length===1?'artículo':'artículos'} · ${esc(corto86(t.creado_por||''))}${t.nota?' · '+esc(t.nota):''}</small>
-        ${est}</button>
-      ${open?`<div class="me-lineas">${L.map(l=>`<div class="me-linea"><span class="me-linea-txt"><b>${esc(l.nombre)}</b><small>SAP ${esc(l.id_sap||'')} · ${esc(l.area||'')}${l.en_destino?'':' · <span class="rojo">'+esc(t.destino_nombre||'')+' no lo tenía</span>'}</small></span><span class="me-linea-cant"><b>${fmtNum(l.cantidad)}</b><small>${esc(l.formato||'')}</small></span></div>`).join('')}</div>
-        ${t.anulado_at?`<p class="muted" style="padding:0 14px 12px">Anulado por ${esc(corto86(t.anulado_por||''))}${t.anulado_motivo?': '+esc(t.anulado_motivo):''}</p>`
-          :`<div class="me-pie-g"><button class="btn btn-borde btn-sm" onclick="anularTraspaso('${t.id}')">${I('x')} Anular</button><button class="btn btn-azul btn-sm" onclick="excelTraspaso('${t.id}')">${I('download')} Excel SAP</button></div>`}`:''}
-    </div>`}).join('')||'<div class="empty">Todavía no hay traspasos.</div>';
+  const pend=pendientesTr(),resto=TRA.hist.filter(t=>!pend.includes(t));
+  c.innerHTML=(pend.length?`<h3 class="sec-t">${I('inbox')} Por recibir</h3>${pend.map(tarjetaHistTr).join('')}${resto.length?'<h3 class="sec-t">Histórico</h3>':''}`:'')+
+    (resto.map(tarjetaHistTr).join('')||(pend.length?'':'<div class="empty">Todavía no hay traspasos.</div>'));
+}
+// Recepción: por defecto llegó todo; se corrige lo que no llegó
+async function recibirTraspaso(id){
+  const t=TRA.hist.find(x=>x.id===id),L=TRA.lineas[id]||[];if(!t)return;
+  TRA.recep={};
+  const prom=dialogo({html:`<b>${I('package-check')} Confirmar recepción</b><div style="margin-top:6px">${esc(t.origen_nombre)} → ${esc(t.destino_nombre)}</div>
+    <p class="muted" style="margin:6px 0 10px;font-size:13.5px">Si algo no llegó o llegó de menos, corrige la cantidad.</p>
+    <div style="text-align:left">${L.map(l=>`<div class="tr-rec-l"><span><b>${esc(l.nombre)}</b><small>Enviado: ${fmtNum(l.cantidad)} ${esc(l.formato||'')}</small></span>
+      <input type="text" inputmode="decimal" class="tr-rec-q" data-id="${l.id}" value="${fmtNum(l.cantidad).replace('.',',')}" aria-label="Llegaron de ${esc(l.nombre)}"></div>`).join('')}
+    <div class="cfg-row" style="margin-top:10px"><label for="tr-rec-nota">Nota (opcional)</label><input type="text" id="tr-rec-nota" placeholder="p. ej. una caja rota"></div></div>`,
+    botones:[{texto:'Cancelar',valor:null},{texto:'Confirmar',valor:'ok',clase:'btn-azul'}]});
+  let lineas=[],nota='';
+  $('dlg-botones').addEventListener('click',()=>{
+    lineas=[...document.querySelectorAll('.tr-rec-q')].map(i=>({id:i.dataset.id,recibido:Math.max(0,parseFloat(String(i.value).replace(',','.'))||0)}));
+    nota=($('tr-rec-nota')||{}).value||'';
+  },{capture:true,once:true});
+  if(await prom!=='ok')return;
+  const{data,error}=await sb.rpc('traspaso_recibir',{p_id:id,p_lineas:lineas,p_nota:nota,p_persona:DEV.persona||null});
+  if(error)return toast(error.message,true);
+  toast(data&&data.incidencias?`${I('alert')} Recibido con ${data.incidencias} incidencia${data.incidencias>1?'s':''}`:I('check')+' Traspaso recibido');
+  TRA.abiertos.delete(id);cargarHistTraspasos();
 }
 async function anularTraspaso(id){
   const t=TRA.hist.find(x=>x.id===id);if(!t)return;

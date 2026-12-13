@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 13/12/2026 (20:55).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 13/12/2026 (22:00).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -70,7 +70,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v42`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v43`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.0.10**. Cargan la misma carpeta `web/`. En `tauri.conf.json` el `productName` sigue siendo «Pedidos» (ver pendientes). |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
@@ -97,7 +97,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real (v13 el 13/12 a las 20:45).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13**.
+**SQL** (`supabase/`). **Aplicado en la base real hasta v13; v14 preparada y probada, falta aplicarla (pendiente 1).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14**.
 
 | Archivo | Contenido |
 |---|---|
@@ -110,6 +110,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 | `v10_altas_supervisor.sql` | Alta abierta con aprobación (`altas_restaurante`; `alta_solicitar` y `alta_estado` también sin sesión; `admin_altas`, `admin_alta_resolver`). Supervisor gestiona usuarios de sus restaurantes (`sup_usuarios`, `sup_crear_usuario`, `sup_editar_permisos`, `sup_cambiar_clave`, `sup_bloquear`). `crear_cuenta` interna. |
 | `v11_mermas_jornada.sql` | Mermas con jornada: `mermas_motivos` (01–11, descripción opcional que edita el maestro), `mermas_jornadas` (una abierta por restaurante; cierre automático al usar Mermas otro día), `mermas` = líneas (índice único jornada+zona+artículo+motivo+formato), `mermas_aportes` (cada aportación, `cliente_id` único: un reenvío no suma dos veces); RPC `aporte_quitar`, `restaurantes.correo_mermas`. RPC `jornada_actual`, `jornada_cerrar`, `jornada_enviada`, `motivo_merma_guardar`, `restaurante_correo_mermas`. |
 | `v13_almacen_traspasos.sql` | Almacén con mermas, inventarios y traspasos. `permiso()`: el almacén tiene `mermas`, `inventarios` y `traspasos` en sus restaurantes. `es_almacen_de`, `almacen_de`. Mermas: `mermas_jornadas.del_almacen` (libreta del almacén aparte; índice único abierta por restaurante + del_almacen), `mermas.area`, `jornada_actual(…, p_almacen)`, `merma_registrar` con `almacen` y `area`. Inventario: `ubicaciones.del_almacen` y `almacen_ubicacion(restaurante)` (crea/pone al día la ubicación del almacén con el surtido y áreas de pedidos). Traspasos: `traspasos`, `traspaso_lineas`, `traspaso_crear`, `traspaso_anular`, `traspaso_exportado`. Catálogo: `articulos.no_traspasable` y `articulo_traspasable`. |
+| `v14_traspasos_restaurantes.sql` | Traspasos desde los restaurantes. Permiso `traspasos` (restaurante con el permiso, almacén y supervisor; `admin_guardar_accesos` lo guarda). `mismo_almacen(a,b)`: enlace automático si los dos están aceptados en el mismo almacén. `traspasos.iniciado_por` (almacen/restaurante), `estado` (enviado → recibido / incidencias), `recibido_at/por`, `nota_recepcion`; `traspaso_lineas.recibido`. RPC `traspaso_destinos`, `traspaso_crear` (modo `desde: 'restaurante'`, push al destino), `traspaso_recibir`, `traspaso_anular`, `traspaso_exportado`; RLS con `ve_traspaso`. |
 | `v12_inventario_persona.sql` | `inventario_lineas.persona` y `inventario_contar(…, p_persona)`: cada recuento guarda quién lo contó («¿Quién eres?»); sale en la fila y en el Excel («Contado por»). |
 
 ## 5. Modelo de datos y permisos
@@ -166,7 +167,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - El bloqueo usa `auth.users.banned_until`.
 - **Tipos de cuenta:**
   - **Maestro** (tabla `superadmins`): lo ve todo.
-  - **Restaurante:** pertenece a un solo restaurante. Sus permisos se activan uno a uno: `pedidos`, `albaranes`, `catalogo`, `personalizar`, `caducidades`, `informes`, `mermas` e `inventarios`.
+  - **Restaurante:** pertenece a un solo restaurante. Sus permisos se activan uno a uno: `pedidos`, `albaranes`, `catalogo`, `personalizar`, `caducidades`, `informes`, `mermas`, `inventarios` y `traspasos` (v14).
   - **Almacén:** pertenece a una ficha de almacén (`almacenes`, p. ej. «AlmacenAero»); todos sus usuarios comparten restaurantes. Solo ve Almacén, Albaranes y Caducidades.
   - **Supervisor** (managers y Area Managers): ve y gestiona sus restaurantes (todo menos preparar pedidos). Empieza en Resumen y no ve Administración.
   - **Enlaces por código (v9):** almacén y supervisor no eligen restaurantes; escriben el código del restaurante y el restaurante acepta o rechaza (maestro, supervisor o quien tenga «personalizar»). El código se ve y se regenera en el menú de cuenta → «Código y enlaces».
@@ -194,7 +195,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 | 7 | 86 | quien tenga pedidos, almacén, informes o catálogo | Pedidos |
 | 8 | Mermas | permiso `mermas` | Mermas |
 | 9 | Inventario | permiso `inventarios` | Inventarios |
-| 10 | Traspasos | solo vista Almacén (permiso `traspasos`) | Traspasos |
+| 10 | Traspasos | permiso `traspasos` (almacén, supervisor o usuario de restaurante con el permiso) | Traspasos |
 
 - Qué pestañas se ven depende de `pestanaVisible = pestanaPermitida && enModulo`.
 - El módulo abierto se guarda en `UI.modulo`.
@@ -284,6 +285,12 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - **Excel: uno por área.** Nombre `Mermas|Inventario_<Restaurante>_<Área>_<DD-MM-AAAA>.xlsx`; arriba restaurante, área, fecha, quién y centro SAP; columnas Código SAP · Nombre · Cantidad · Formato (abreviatura SAP si la hay) y, en mermas, código y descripción del motivo.
 - **Traspasos, por pasos** (pedido por Brandon el 13/12): 1) De dónde sale · 2) A dónde va (cada restaurante con cuántos artículos comparte; se puede volver al paso 1) · 3) Artículos. El «De → A» va arriba en grande (logo y color) y **en el paso 3 la dirección queda fija**: no se puede cambiar ni invertir; solo «Cancelar este traspaso» y empezar otro. Al guardar vuelve al paso 1. Por defecto lo que tienen los dos y con «Ver todos» el resto con el aviso «X no lo tiene»; sin ID SAP o no traspasable no se puede elegir; escáner; resumen antes de guardar con nota; Excel `Traspaso_<De>_a_<A>_<fecha>.xlsx` (columnas **provisionales**: Código SAP · Nombre · Cantidad · Formato · Área origen); histórico con anular.
 
+**Traspasos desde el restaurante** (v14, pendiente de publicar)
+- Decidido el 13/12: **enlace automático** con los restaurantes enlazados al mismo almacén (sin códigos nuevos); el restaurante **solo envía lo suyo**; la mercancía **va directa** entre locales; el que recibe **confirma la recepción**; **cada restaurante descarga el Excel** de lo que envía.
+- Pantalla: dos pasos (A dónde va · Artículos), el «De» es siempre su restaurante y la dirección queda fija.
+- El que recibe: aviso push, «N por recibir» en «¿Qué vas a hacer?», punto en la pestaña y bloque «Por recibir» con «Confirmar recepción» (corrige lo que no llegó y añade nota; queda «Recibido» o «Recibido con incidencias»).
+- El que envía puede anularlo mientras no se haya recibido. El almacén ve también estos traspasos (sin Excel, que es del restaurante).
+
 **Inventarios**
 - Ubicaciones y áreas, e inventario completo o parcial.
 - Recuento en directo entre dispositivos y sin conexión.
@@ -327,13 +334,13 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - **Catálogo maestro:** 333 artículos, **ninguno con ID SAP ni con equivalencia de formatos**.
 - **Motivos de merma:** 01–11 creados, **sin descripción**.
 - **Actividad:** 2 pedidos de prueba y 1 merma de prueba (13/12). Todavía no hay inventarios, ubicaciones, supervisores ni solicitudes de alta.
-- **Usuarios:** solo `brandoncasanovad@gmail.com` (maestro) y `AlmacenAero` (almacén). Aún no hay usuarios de restaurante; al crearlos, activar Mermas e Inventarios (pendiente 3).
+- **Usuarios:** solo `brandoncasanovad@gmail.com` (maestro) y `AlmacenAero` (almacén). Aún no hay usuarios de restaurante; al crearlos, activar Mermas, Inventarios y Traspasos (pendiente 4).
 
 ## 8. Cómo se trabaja y se prueba
 
 - **Base de datos:**
   - Cada cambio va en un archivo `supabase/vN_*.sql` idempotente, que se pueda ejecutar dos veces.
-  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v13 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
+  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v14 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
   - Después se aplica en la base real con el conector de Supabase (`apply_migration`), con el OK de Brandon.
   - Al terminar se revisan los avisos de seguridad (`get_advisors`).
 - **Web.** Las pruebas cargan `web/index.html` en Chromium con Playwright y sustituyen `vendor/supabase.js` por `tests/web/mock_supabase.js` (un Supabase en memoria). Son estas:
@@ -347,6 +354,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   | `tests/web/prueba_altas.py` | Alta con colores del logo, aviso de alta pendiente al entrar, aprobar en Administración y usuarios del supervisor en Ajustes |
   | `tests/web/prueba_enlaces.py` | Código y solicitudes del restaurante, supervisor sin restaurantes, supervisor con restaurantes y alta de almacén/supervisor |
   | `tests/web/prueba_almacen_modulos.py` | Almacén: Mermas e Inventario con chips de restaurante y áreas, Excel uno por área, Traspasos De → A (en común, ver todos, avisos, sin ID SAP, Excel e histórico) |
+  | `tests/web/prueba_traspasos_restaurante.py` | Traspasos desde el restaurante: dos pasos, destinos del mismo almacén, Excel del que envía, «por recibir», recepción con incidencia y sin permiso no sale |
   | `tests/web/prueba_seguridad.py` | Importación con un Excel real (necesita `openpyxl`), historial, bloqueo y cambiar mi contraseña |
 
 - **Diseño:**
@@ -366,7 +374,12 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 ### Siguiente
 
-**1. Excel maestro del catálogo** · necesita a Brandon (catálogo de Lagardère y abreviaturas de formato)
+**1. Publicar traspasos desde los restaurantes** · necesita el OK de Brandon
+- **Hecho (rama `traspasos-restaurantes`, sin publicar):** migración **v14** y web. Pruebas SQL y web correctas; capturas.
+- **Cómo:** aplicar `v14_traspasos_restaurantes.sql` con `apply_migration` → `get_advisors` → fusionar la rama en `main` → comprobar `sw.js` y que **ningún JS llega vacío**.
+- **Después:** activar el permiso **Traspasos** a los usuarios de restaurante que lo vayan a usar (pendiente de permisos). Los restaurantes dados de alta por la solicitud abierta (v10) nacen sin este permiso.
+
+**2. Excel maestro del catálogo** · necesita a Brandon (catálogo de Lagardère y abreviaturas de formato)
 - **Para qué:** dar a los 333 artículos su **ID SAP**, la **equivalencia de formatos** (Caja = 12…) y la **abreviatura SAP de cada formato** (UN, CJ, L, KG…). Sin eso, los Excel SAP de mermas, inventarios y traspasos salen incompletos, y es la base de lo demás.
 - **Falta de Brandon:**
   - El catálogo de productos de Lagardère (un listado exportado de SAP vale).
@@ -378,43 +391,43 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 - **Hay que ampliar la app** para guardar la abreviatura de cada formato y la marca «No traspasable» (migración nueva + importación). Ya hecho en v13 para el editor de Administración («Caja=12 (CJ)» y casilla «No traspasable»). **Falta**: que la importación del Excel lea la columna `No_traspasable` (hoy solo se marca a mano en Administración).
 - **Ya hay un borrador** del 12/12 (chat «Excel maestro catálogo Pedidos PDV»): 257 artículos con «Caja=?» (falta cuántas unidades trae), 76 que solo se cuentan por caja, dos azúcares probablemente duplicados y 17 nombres raros. Sirve de base cuando llegue el catálogo.
 
-**2. Traspasos: plantilla de SAP** · necesita a Brandon
+**3. Traspasos: plantilla de SAP** · necesita a Brandon
 - Un ejemplo (o captura) de la plantilla de SAP para un traspaso entre centros. Con ella se ajustan las columnas del Excel de traspasos (hoy provisionales: Código SAP · Nombre · Cantidad · Formato · Área origen, y arriba De/A con sus centros SAP).
 - **Ojo:** Natoo tiene 0 productos; hasta que cargue su surtido no tendrá artículos en común con nadie.
 
 ### Puesta en marcha
 
-**3. Permisos de Mermas e Inventarios en los usuarios** · necesita a Brandon (o un supervisor)
-- **Cómo:** Administración → Usuarios → Editar, marcar Mermas e Inventarios (el supervisor lo hace en Ajustes → «Usuarios de …»). Queda en el historial.
+**4. Permisos de Mermas, Inventarios y Traspasos en los usuarios** · necesita a Brandon (o un supervisor)
+- **Cómo:** Administración → Usuarios → Editar, marcar Mermas, Inventarios y Traspasos (el supervisor lo hace en Ajustes → «Usuarios de …»). Queda en el historial.
 
-**4. Mermas: correo de cada restaurante y descripciones de los motivos 01–11** · necesita a Brandon
+**5. Mermas: correo de cada restaurante y descripciones de los motivos 01–11** · necesita a Brandon
 - **Cómo:** en Ajustes, con la función Mermas abierta: «Correo al que se envían las mermas» (uno o varios separados por coma) y, solo el maestro, la descripción de cada motivo (opcional; el código va siempre al Excel).
 
-**5. Ubicaciones de inventario** · necesita a Brandon (después del pendiente 1)
+**6. Ubicaciones de inventario** · necesita a Brandon (después del pendiente 2)
 - **Para qué:** definir dónde se cuenta en cada restaurante (Barra, Almacén, Cámara…) y qué artículos hay en cada sitio. Sin ubicaciones no se puede usar Inventarios.
 - **Cómo:** Ajustes → función Inventarios → Ubicaciones de inventario. Se crea cada ubicación y se importa su Excel (Producto, Area y, opcionales, ID_SAP, Codigo, Unidad, Formatos).
 
-**6. Prueba real completa** · necesita a Brandon y dispositivos reales
+**7. Prueba real completa** · necesita a Brandon y dispositivos reales
 - **Circuito:** entrar y «¿Quién eres?» → pedido → prepararlo en el almacén (tablet, colores, albarán) → el rojo entra en el 86 → recepción con incidencia → push con la app cerrada → escáner (cámara y lector) → pedido sin conexión → **mermas con dos personas en la misma zona y otra en otra zona**, cerrar jornada, Excel y correo → abrir y cerrar un inventario → **almacén: merma e inventario de un restaurante (Excel por área) y un traspaso De → A** → enlace por código (almacén o supervisor) → alta de restaurante y aprobarla.
 - Al terminar se anotan los fallos como pendientes nuevos.
 
 ### Mejoras
 
-**7. Correo real** (verificar el correo del alta y recuperar contraseñas) · necesita a Brandon
+**8. Correo real** (verificar el correo del alta y recuperar contraseñas) · necesita a Brandon
 - Resend (o similar) + registros DNS en DonDominio. El correo de Supabase de serie solo envía a las direcciones del equipo del proyecto.
 
-**8. Logo definitivo de Wareorders** · necesita el logo
+**9. Logo definitivo de Wareorders** · necesita el logo
 - Se cambia en `.ware-marca` (`index.html`) y `marcaWare()` (`js/modulos.js`), `web/icon-192.png`, `web/icon-512.png`, `app-icon.png` y el lienzo.
 
-**9. Ideas valoradas** · sin decidir
+**10. Ideas valoradas** · sin decidir
 - Stock mínimo y pedido sugerido · precio de coste en el catálogo (valorar en euros, también para Power BI) · hora de corte y días de reparto · aprobación de pedidos inusuales · lotes y caducidad al recibir.
 
 ### Al final
 
-**10. Compilar las apps** · solo con OK de Brandon
+**11. Compilar las apps** · solo con OK de Brandon
 - Siguen en la 1.0.10. Antes: subir la versión, valorar cambiar el `productName` «Pedidos» por «Wareorders» (el `identifier` no se toca) y poner el icono nuevo si ya hay logo.
 
-**11. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com` · opcional
+**12. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com` · opcional
 - Con la redirección web de DonDominio.
 
 ### Descartado por ahora
@@ -441,6 +454,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 | `81940e8` | Guía: decisiones del almacén y pendiente Traspasos. |
 | `d0a7fb9` · `a385bb8` · `de9cba8` | **v13** y web: el almacén registra mermas y hace inventarios por restaurante (chips) y área, Excel uno por área; nueva función **Traspasos** De → A con Excel SAP e histórico; abreviatura SAP en los formatos y «No traspasable» en el catálogo. Caché `pedidos-v40`. Traspasos por pasos con la dirección fija. **v13 aplicada y web publicada** (13/12, 20:55). |
 | `5db27c0` · `211d67a` | El almacén ve «¿Qué vas a hacer?» al abrir, con sus cuatro funciones y textos propios. Caché `pedidos-v41`. Publicado. Después, GitHub Pages sirvió `almacen.js` vacío (app en «Cargando…»): republicado con `pedidos-v42` y comprobados todos los archivos. |
+| (este, rama `traspasos-restaurantes`) | **v14** y web: traspasos desde los restaurantes (mismo almacén, solo enviar, recepción con incidencias, Excel del que envía, permiso «Traspasos»). |
 
 ### 12/12/2026
 
