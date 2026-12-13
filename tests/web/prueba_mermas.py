@@ -28,7 +28,7 @@ with sync_playwright() as p:
   espera(pg.locator('#me-arts .me-fila').count()>=3,'Anotar: artículos de la zona del dispositivo')
   espera(pg.locator('#me-arts >> text=Servilletas').count()==0,'no salen artículos de otra zona (Cocina)')
   espera('Anotado hoy' in pg.inner_text('#me-arts'),'lo ya anotado hoy queda marcado')
-  pg.fill('#me-busca','555');pg.wait_for_timeout(200)
+  pg.fill('#me-busca','555');pg.wait_for_timeout(400)
   espera(pg.locator('#me-arts .me-fila').count()==1 and 'Tónica' in pg.inner_text('#me-arts'),'busca por ID SAP')
   pg.fill('#me-busca','');pg.evaluate("MER.busca='';MER.sec='__todo__';pintarAnotar()")
   pg.screenshot(path=str(OUT/'mermas_anotar.png'))

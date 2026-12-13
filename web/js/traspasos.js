@@ -46,13 +46,13 @@ async function cargarTraspasos(){
 // para cambiarla hay que cancelar el traspaso y empezar otro.
 function pasoTr(){return !TRA.de?1:!TRA.a?2:3}
 function pasosVisibles(){return enAlm()?['De dónde sale','A dónde va','Artículos']:['A dónde va','Artículos']}
-function eligeDe(id){TRA.de=id;TRA.a=null;TRA.marca={};TRA.sec='';TRA.busca='';TRA.todos=false;pintarTraspaso();window.scrollTo(0,0)}
-function eligeA(id){if(id===TRA.de)return;TRA.a=id;pintarTraspaso();window.scrollTo(0,0)}
+function eligeDe(id){TRA.zona=undefined;TRA.de=id;TRA.a=null;TRA.marca={};TRA.sec='';TRA.busca='';TRA.todos=false;pintarTraspaso();window.scrollTo(0,0)}
+function eligeA(id){if(id===TRA.de)return;TRA.a=id;TRA.sec='';TRA.secElegida=false;pintarTraspaso();window.scrollTo(0,0)}
 function atrasTr(){if(pasoTr()===2){TRA.de=null;pintarTraspaso()}}
 async function cancelarTr(){
   const n=marcadasTr().length;
   if(n&&!await confirmar(`¿Cancelar este traspaso? Se pierden los ${n} ${n===1?'artículo marcado':'artículos marcados'}.`,'Cancelar traspaso',true))return;
-  TRA.de=enAlm()?null:R.id;TRA.a=null;TRA.marca={};TRA.sec='';TRA.busca='';TRA.todos=false;pintarTraspaso();window.scrollTo(0,0);
+  TRA.zona=undefined;TRA.de=enAlm()?null:R.id;TRA.a=null;TRA.marca={};TRA.sec='';TRA.busca='';TRA.todos=false;pintarTraspaso();window.scrollTo(0,0);
 }
 // Cabecera grande De → A
 function ladoTraspaso(r,et){
@@ -65,11 +65,26 @@ function cabeceraDeA(de,a,extra){
   return `<div class="tr-dea">${ladoTraspaso(de,'De')}<span class="tr-flecha" aria-label="a">${I('chevron-right')}</span>${ladoTraspaso(a,'A')}${extra||''}</div>`;
 }
 // Artículos del surtido de De (una vez cada uno, con su área)
-function articulosTraspaso(){
-  const vistos=new Set(),out=[],porId=new Map((DB.articulos||[]).map(a=>[a.id,a]));
-  surtidoTr(TRA.de).forEach(p=>{const a=porId.get(p.articulo_id);if(!a||vistos.has(a.id))return;vistos.add(a.id);out.push({a,sec:p.area||'Sin área'})});
+// Artículos de De (una vez cada uno). Con zona elegida, solo los de esa zona y con su sección allí.
+function articulosTraspaso(conZona){
+  const vistos=new Set(),out=[],porId=new Map((DB.articulos||[]).map(a=>[a.id,a])),z=conZona?TRA.zona:'';
+  surtidoTr(TRA.de).filter(p=>!z||mismaZona(p.zona||'',z)).forEach(p=>{const a=porId.get(p.articulo_id);if(!a||vistos.has(a.id))return;vistos.add(a.id);out.push({a,sec:p.area||'Sin área',zona:p.zona||''})});
   return out;
 }
+function zonasTr(){return [...new Set(surtidoTr(TRA.de).map(p=>p.zona).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'es'))}
+// Frecuentes: lo que más ha salido de De en traspasos (últimos 60 días)
+async function cargarFrecuentesTr(){
+  const de=TRA.de;if(!de)return;
+  TRA.frec=TRA.frec||{};const f=TRA.frec[de];if(f&&Date.now()-f.t<10*60000)return;
+  try{
+    const desde=new Date();desde.setDate(desde.getDate()-60);
+    const{data:ts}=await sb.from('traspasos').select('id').eq('origen_id',de).is('anulado_at',null).gte('creado',desde.toISOString()).limit(500);
+    const ids=(ts||[]).map(t=>t.id),n={};
+    if(ids.length){const L=await cargarTodasLasFilas(()=>sb.from('traspaso_lineas').select('articulo_id,traspaso_id').in('traspaso_id',ids).order('id'));L.forEach(l=>n[l.articulo_id]=(n[l.articulo_id]||0)+1)}
+    TRA.frec[de]={t:Date.now(),ids:Object.entries(n).sort((a,b)=>b[1]-a[1]).slice(0,20).map(x=>x[0])};
+  }catch(e){TRA.frec[de]={t:Date.now(),ids:[]}}
+}
+function elegirZonaTr(z){TRA.zona=z;TRA.limite=0;if(TRA.sec!=='__frec__')TRA.sec='__todo__';TRA.secElegida=true;pintarTraspaso()}
 function bloqueoTraspaso(a){return !a.id_sap?'Sin ID SAP':a.no_traspasable?'No traspasable':''}
 function pasosTr(n){
   const t=pasosVisibles();if(!enAlm())n=n-1;
@@ -101,35 +116,59 @@ function pintarTraspaso(){
       ${enAlm()?`<button class="btn-link tr-atras" onclick="atrasTr()">${I('chevron-left')} Cambiar el restaurante de origen</button>`:''}`;
     return;
   }
-  // Paso 3: dirección fija
-  const enA=idsSurtido(TRA.a),todos=articulosTraspaso();
-  const fuera=todos.filter(x=>!enA.has(x.a.id)).length;
-  const secs=[...new Set(todos.filter(x=>TRA.todos||enA.has(x.a.id)).map(x=>x.sec))].sort((x,y)=>x.localeCompare(y,'es'));
-  if(TRA.sec&&TRA.sec!=='__todo__'&&!secs.includes(TRA.sec))TRA.sec='';
-  if(!TRA.sec)TRA.sec='__todo__';
-  const q=norm(TRA.busca||'');
-  let V=todos.filter(x=>TRA.todos||enA.has(x.a.id));
-  if(q)V=todos.filter(x=>norm(x.a.nombre).includes(q)||norm(x.a.id_sap||'').includes(q)||norm(x.a.codigo||'').includes(q)||String(x.a.codigo_barras||'')===TRA.busca.trim());
-  else if(TRA.sec!=='__todo__')V=V.filter(x=>x.sec===TRA.sec);
-  const marcadas=todos.filter(x=>(TRA.marca[x.a.id]||{}).cant>0&&!V.includes(x));
-  V=[...marcadas,...V];
-  const chip=(k,t)=>`<button class="chip ${TRA.sec===k&&!q?'active':''}" data-s="${esc(k)}" onclick="TRA.sec=this.dataset.s;TRA.busca='';pintarTraspaso()">${esc(t)}</button>`;
+  // Paso 3: dirección fija. El marco se pinta una vez; la lista va aparte (pintarArtsTr) para que
+  // buscar o marcar no vuelva a dibujar toda la pantalla.
+  if(!TRA.frec||!TRA.frec[TRA.de]){cargarFrecuentesTr().then(()=>{if(pasoTr()===3)pintarTraspaso()})}
+  const zonas=zonasTr();
+  if(TRA.zona===undefined)TRA.zona=!enAlm()&&DEV.origen&&zonas.some(z=>mismaZona(z,DEV.origen))?zonas.find(z=>mismaZona(z,DEV.origen)):'';
+  if(TRA.zona&&!zonas.some(z=>mismaZona(z,TRA.zona)))TRA.zona='';
+  const d=datosTr(),fuera=d.todo.filter(x=>!d.enA.has(x.a.id)).length;
+  if(TRA.sec&&!['__todo__','__frec__'].includes(TRA.sec)&&!d.secs.includes(TRA.sec))TRA.sec='';
+  if(TRA.sec==='__frec__'&&!d.frec.length)TRA.sec='';
+  if(!TRA.sec||(!TRA.secElegida&&d.frec.length&&TRA.sec==='__todo__'))TRA.sec=d.frec.length?'__frec__':'__todo__';
   c.innerHTML=avisoPend+pasosTr(3)+cabeceraDeA(de,a,`<span class="tr-fijo">${I('lock')} Dirección fija</span>`)+
-    `<label class="tr-todos"><input type="checkbox" ${TRA.todos?'checked':''} onchange="TRA.todos=this.checked;pintarTraspaso()">
+    `<label class="tr-todos"><input type="checkbox" ${TRA.todos?'checked':''} onchange="TRA.todos=this.checked;TRA.cache=null;pintarTraspaso()">
         <span>Ver todos los de ${esc(de.nombre)}<small>${fuera?fuera+' que '+esc(a.nombre)+' no tiene en su surtido':'Todo lo de '+esc(de.nombre)+' lo tiene también '+esc(a.nombre)}</small></span></label>
-      <div class="me-busca"><input type="search" class="buscar" id="tr-busca" placeholder="Nombre, ID SAP o código" value="${esc(TRA.busca)}" oninput="TRA.busca=this.value;pintarListaTr()" onkeydown="if(event.key==='Enter')sumarPorCodigoTr(this.value)">
+      <div class="me-busca"><input type="search" class="buscar" id="tr-busca" placeholder="Nombre, ID SAP o código" value="${esc(TRA.busca)}" oninput="buscarTr(this.value)" onkeydown="if(event.key==='Enter')sumarPorCodigoTr(this.value)">
         <button class="btn btn-borde me-esc" onclick="escanearTraspaso()" aria-label="Escanear código de barras">${I('scan')}</button></div>
-      <div class="chips me-chips">${chip('__todo__','Todo')}${secs.map(s=>chip(s,s)).join('')}</div>
-      <div id="tr-arts" class="me-arts">${V.map(x=>filaTraspaso(x.a,x.sec,enA.has(x.a.id),a)).join('')
-        ||`<div class="empty">${q?'Nada con «'+esc(TRA.busca)+'» en '+esc(de.nombre)+'.':TRA.todos?esc(de.nombre)+' no tiene productos en su surtido.':esc(de.nombre)+' y '+esc(a.nombre)+' no tienen artículos en común. Activa «Ver todos».'}</div>`}</div>
+      ${zonas.length>1?`<div class="tr-zonas" role="group" aria-label="Zona">${['',...zonas].map(z=>`<button class="${(TRA.zona||'')===z?'on':''}" data-z="${esc(z)}" onclick="elegirZonaTr(this.dataset.z)">${z?I('pin')+' '+esc(z):'Todas las zonas'}</button>`).join('')}</div>`:''}
+      <div class="chips me-chips" id="tr-chips"></div>
+      <div id="tr-arts" class="me-arts"></div>
       <div class="me-barra" id="tr-barra"></div>
       <button class="btn-link rojo tr-cancelar" onclick="cancelarTr()">${I('x')} Cancelar este traspaso</button>`;
-  pintarBarraTr();
+  pintarArtsTr();pintarBarraTr();
 }
-function pintarListaTr(){
-  const q=TRA.busca;pintarTraspaso();
-  const b=$('tr-busca');if(b){b.focus();b.setSelectionRange(q.length,q.length)}
+// Datos de la lista, calculados una vez por De / A / zona / «ver todos»
+function datosTr(){
+  const k=[TRA.de,TRA.a,TRA.zona,TRA.todos,(DB.articulos||[]).length,surtidoTr(TRA.de).length,(((TRA.frec||{})[TRA.de])||{}).t].join('|');
+  if(TRA.cache&&TRA.cache.k===k)return TRA.cache;
+  const enA=idsSurtido(TRA.a),todo=articulosTraspaso(),todos=articulosTraspaso(true).filter(x=>TRA.todos||enA.has(x.a.id));
+  const porId=new Map(todo.map(x=>[x.a.id,x]));
+  const frec=((((TRA.frec||{})[TRA.de])||{}).ids||[]).map(id=>porId.get(id)).filter(Boolean).filter(x=>TRA.todos||enA.has(x.a.id));
+  const secs=[...new Set(todos.map(x=>x.sec))].sort((x,y)=>x.localeCompare(y,'es'));
+  // Texto de búsqueda ya normalizado, para no repetirlo en cada tecla
+  todo.forEach(x=>{x.q=x.q||(norm(x.a.nombre)+' '+norm(x.a.id_sap||'')+' '+norm(x.a.codigo||''))});
+  return TRA.cache={k,enA,todo,todos,frec,secs,porId};
 }
+const LIMITE_TR=80;
+function pintarArtsTr(){
+  const L=$('tr-arts');if(!L)return;
+  const d=datosTr(),a=restPorId(TRA.a),de=restPorId(TRA.de),q=norm(TRA.busca||''),cb=(TRA.busca||'').trim();
+  let V=TRA.sec==='__frec__'?d.frec:d.todos;
+  if(q)V=d.todo.filter(x=>x.q.includes(q)||String(x.a.codigo_barras||'')===cb);
+  else if(TRA.sec!=='__todo__'&&TRA.sec!=='__frec__')V=V.filter(x=>x.sec===TRA.sec);
+  const marcadas=d.todo.filter(x=>(TRA.marca[x.a.id]||{}).cant>0&&!V.includes(x));
+  V=[...marcadas,...V];
+  const total=V.length,lim=TRA.limite||LIMITE_TR;V=V.slice(0,lim);
+  const chip=(k,t)=>`<button class="chip ${TRA.sec===k&&!q?'active':''}" data-s="${esc(k)}" onclick="TRA.sec=this.dataset.s;TRA.secElegida=true;TRA.busca='';TRA.limite=0;$('tr-busca').value='';pintarArtsTr()">${esc(t)}</button>`;
+  const ch=$('tr-chips');if(ch)ch.innerHTML=(d.frec.length?`<button class="chip frec ${TRA.sec==='__frec__'&&!q?'active':''}" onclick="TRA.sec='__frec__';TRA.secElegida=true;TRA.busca='';TRA.limite=0;$('tr-busca').value='';pintarArtsTr()">${I('star')} Frecuentes</button>`:'')+chip('__todo__','Todo')+d.secs.map(s=>chip(s,s)).join('');
+  L.innerHTML=V.map(x=>filaTraspaso(x.a,x.sec,d.enA.has(x.a.id),a)).join('')
+    +(total>V.length?`<button class="btn btn-borde" onclick="TRA.limite=(TRA.limite||${LIMITE_TR})+${LIMITE_TR};pintarArtsTr()">Ver más (${total-V.length})</button>`:'')
+    ||`<div class="empty">${q?'Nada con «'+esc(TRA.busca)+'» en '+esc(de.nombre)+'.':TRA.todos?esc(de.nombre)+' no tiene productos en su surtido.':esc(de.nombre)+' y '+esc(a.nombre)+' no tienen artículos en común. Activa «Ver todos».'}</div>`;
+}
+// Buscar: espera a que se deje de teclear un momento y solo repinta la lista
+function buscarTr(v){TRA.busca=v;TRA.limite=0;clearTimeout(TRA.tBusca);TRA.tBusca=setTimeout(pintarArtsTr,140)}
+function pintarListaTr(){pintarArtsTr()}
 function filaTraspaso(a,sec,enA,destino){
   const blo=bloqueoTraspaso(a),m=TRA.marca[a.id]||{cant:0,fmt:formatosDe(a)[0]?.nombre||a.unidad||'ud'},on=m.cant>0;
   const fs=formatosDe(a).slice(0,4),f=fs.find(x=>norm(x.nombre)===norm(m.fmt));
@@ -151,7 +190,7 @@ function marcaTr(id){
 }
 function repintarFilaTr(id){
   const el=$('trf-'+id),a=(DB.articulos||[]).find(x=>x.id===id),dest=restPorId(TRA.a);
-  if(el&&a&&dest){const x=articulosTraspaso().find(y=>y.a.id===id);el.outerHTML=filaTraspaso(a,x?x.sec:'',idsSurtido(TRA.a).has(id),dest)}
+  if(el&&a&&dest){const d=datosTr(),x=d.porId.get(id);el.outerHTML=filaTraspaso(a,x?x.sec:'',d.enA.has(id),dest)}
   pintarBarraTr();
 }
 function cantTr(id,d){const m=marcaTr(id);m.cant=Math.max(0,Math.round((m.cant+d)*1000)/1000);repintarFilaTr(id)}
@@ -164,7 +203,7 @@ function cambiaFmtTr(id){
 function marcadasTr(){return Object.entries(TRA.marca).filter(([,m])=>m.cant>0)}
 function pintarBarraTr(){
   const b=$('tr-barra');if(!b)return;
-  const L=marcadasTr(),de=restPorId(TRA.de),a=restPorId(TRA.a),enA=idsSurtido(TRA.a);
+  const L=marcadasTr(),de=restPorId(TRA.de),a=restPorId(TRA.a),enA=datosTr().enA;
   const fuera=L.filter(([id])=>!enA.has(id)).length;
   b.innerHTML=`<div class="me-barra-top"><span class="me-barra-res"><b>${L.length?L.length+(L.length===1?' artículo':' artículos'):'Nada marcado'}</b>
       <small class="${fuera?'rojo':''}">${!L.length?'Pon la cantidad con − / +':fuera?fuera+' que '+esc(a.nombre)+' no tiene':esc(de.nombre)+' → '+esc(a.nombre)}</small></span></div>
@@ -202,7 +241,7 @@ async function hacerTraspaso(){
   const{data,error}=await sb.rpc('traspaso_crear',{p});
   TRA.enviando=false;
   if(error){pintarBarraTr();return toast(esRed(error)?'Sin conexión: el traspaso no se ha guardado. Inténtalo de nuevo con red.':error.message,true)}
-  TRA.marca={};TRA.de=enAlm()?null:R.id;TRA.a=null;TRA.sec='';TRA.todos=false;pintarTraspaso();
+  if(TRA.frec)delete TRA.frec[de.id];TRA.zona=undefined;TRA.marca={};TRA.de=enAlm()?null:R.id;TRA.a=null;TRA.sec='';TRA.todos=false;pintarTraspaso();
   const r=await dialogo({html:`${I('check-circle')} <b>Traspaso guardado</b><div style="margin-top:8px">${esc(de.nombre)} → ${esc(a.nombre)} · ${data?.lineas||L.length} ${(data?.lineas||L.length)===1?'artículo':'artículos'}</div><p class="muted" style="margin-top:6px">${enAlm()?'':esc(a.nombre)+' tiene que confirmar la recepción cuando llegue. '}Descarga el Excel para hacer la operación en SAP.</p>`,
     botones:[{texto:'Más tarde',valor:null},{texto:'Descargar Excel SAP',valor:'x',clase:'btn-azul'}]});
   if(r==='x'&&data?.id)await excelTraspaso(data.id);

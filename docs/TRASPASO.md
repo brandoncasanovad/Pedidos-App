@@ -70,7 +70,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v43`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v44`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.0.10**. Cargan la misma carpeta `web/`. En `tauri.conf.json` el `productName` sigue siendo «Pedidos» (ver pendientes). |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
@@ -288,6 +288,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 **Traspasos desde el restaurante** (v14, publicado el 13/12)
 - Decidido el 13/12: **enlace automático** con los restaurantes enlazados al mismo almacén (sin códigos nuevos); el restaurante **solo envía lo suyo**; la mercancía **va directa** entre locales; el que recibe **confirma la recepción**; **cada restaurante descarga el Excel** de lo que envía.
 - Pantalla: dos pasos (A dónde va · Artículos), el «De» es siempre su restaurante y la dirección queda fija.
+- Artículos (restaurante y almacén): **zonas** (Todas · Sala · Cocina; en el restaurante empieza en la zona del dispositivo), **Frecuentes** (lo más traspasado desde ese restaurante en 60 días, seleccionado al empezar si hay) y secciones. La lista se pinta aparte del resto y de 80 en 80 («Ver más»); el buscador espera 140 ms a que se deje de teclear (antes repintaba toda la pantalla en cada tecla: ~13 veces más lento con Beercode).
 - El que recibe: aviso push, «N por recibir» en «¿Qué vas a hacer?», punto en la pestaña y bloque «Por recibir» con «Confirmar recepción» (corrige lo que no llegó y añade nota; queda «Recibido» o «Recibido con incidencias»).
 - El que envía puede anularlo mientras no se haya recibido. El almacén ve también estos traspasos (sin Excel, que es del restaurante).
 
@@ -450,6 +451,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 | `d0a7fb9` · `a385bb8` · `de9cba8` | **v13** y web: el almacén registra mermas y hace inventarios por restaurante (chips) y área, Excel uno por área; nueva función **Traspasos** De → A con Excel SAP e histórico; abreviatura SAP en los formatos y «No traspasable» en el catálogo. Caché `pedidos-v40`. Traspasos por pasos con la dirección fija. **v13 aplicada y web publicada** (13/12, 20:55). |
 | `5db27c0` · `211d67a` | El almacén ve «¿Qué vas a hacer?» al abrir, con sus cuatro funciones y textos propios. Caché `pedidos-v41`. Publicado. Después, GitHub Pages sirvió `almacen.js` vacío (app en «Cargando…»): republicado con `pedidos-v42` y comprobados todos los archivos. |
 | `18eba5d` | **v14** y web: traspasos desde los restaurantes (mismo almacén, solo enviar, recepción con incidencias, Excel del que envía, permiso «Traspasos»). v14 aplicada y web publicada (`pedidos-v43`); comprobado que ningún archivo llega vacío. |
+| (este, rama `traspasos-zonas`) | Traspasos: zonas, Frecuentes y buscador rápido (solo repinta la lista, con pausa al teclear y de 80 en 80). Buscador de Mermas con la misma pausa. Caché `pedidos-v44`. |
 
 ### 12/12/2026
 
