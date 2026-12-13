@@ -9,7 +9,7 @@
 //  Parte de index.html; comparte sus variables y funciones globales.
 // =====================================================================
 
-const MER={aportes:[],sub:'anotar',sec:'',busca:'',sel:null,f:{},jornada:null,lista:[],motivos:[],frecuentes:[],jornadas:[],abiertas:new Set(),periodo:'30d'};
+const MER={marca:{},aportes:[],sub:'anotar',sec:'',busca:'',sel:null,f:{},jornada:null,lista:[],motivos:[],frecuentes:[],jornadas:[],abiertas:new Set(),periodo:'30d'};
 
 function motivoTexto(cod){
   const m=(MER.motivos||[]).find(x=>x.codigo===cod);
@@ -51,7 +51,9 @@ async function cargarFrecuentesMermas(){
   MER.frecuentes=Object.entries(n).sort((a,b)=>b[1]-a[1]).slice(0,20).map(x=>x[0]);MER.frecT=Date.now();
 }
 
-// ---------- Anotar ----------
+// ---------- Anotar (como Nuevo pedido) ----------
+// MER.marca[articulo] = {cant, mot, fmt, nota, foto, fotoPrev, caducidad_id}. Se anota todo de una vez.
+// Un mismo artículo con dos motivos se anota en dos tandas.
 // Artículos de la zona del dispositivo (surtido del restaurante), con su sección
 function articulosZonaMermas(){
   const zona=DEV.origen||'',arts=DB.articulos||[],porId=new Map(arts.map(a=>[a.id,a])),vistos=new Set(),out=[];
@@ -60,6 +62,12 @@ function articulosZonaMermas(){
   });
   return out;
 }
+function marcaMerma(id){
+  if(!MER.marca)MER.marca={};
+  if(!MER.marca[id]){const a=(DB.articulos||[]).find(x=>x.id===id);MER.marca[id]={cant:0,mot:'',fmt:a?(formatosDe(a)[0]?.nombre||a.unidad||'ud'):'ud'}}
+  return MER.marca[id];
+}
+function marcadasMermas(){return Object.entries(MER.marca||{}).filter(([,m])=>m.cant>0)}
 function pintarAnotar(){
   const c=$('me-anotar');if(!c)return;
   const zona=articulosZonaMermas(),secs=[...new Set(zona.map(x=>x.sec))].sort((a,b)=>a.localeCompare(b,'es'));
@@ -75,82 +83,108 @@ function pintarAnotar(){
   }else if(MER.sec==='__frec__')L=frec;
   else if(MER.sec==='__todo__')L=zona.map(x=>x.a);
   else L=zona.filter(x=>x.sec===MER.sec).map(x=>x.a);
+  // Lo marcado (aunque sea de otra sección) siempre a la vista, arriba
+  const marcadas=marcadasMermas().map(([id])=>(DB.articulos||[]).find(a=>a.id===id)).filter(Boolean);
+  L=[...marcadas.filter(a=>!L.includes(a)),...L];
   const hoy=new Set(MER.lista.filter(m=>!m.anulada_at&&(!DEV.origen||mismaZona(m.zona||'',DEV.origen))).map(m=>m.articulo_id));
   const chip=(k,t)=>`<button class="chip ${MER.sec===k&&!q?'active':''}" onclick="MER.sec='${k}';MER.busca='';$('me-busca').value='';pintarAnotar()">${esc(t)}</button>`;
   const n=MER.lista.filter(m=>!m.anulada_at).length+colaMermas().length;
   c.querySelector('.me-cab-n').textContent=n;
   c.querySelector('.me-zona').textContent=(DEV.origen?DEV.origen:'Todas las zonas')+(DEV.persona?' · '+DEV.persona:'');
   $('me-chips').innerHTML=(frec.length?chip('__frec__','Frecuentes'):'')+chip('__todo__','Todo')+secs.map(s=>`<button class="chip ${MER.sec===s&&!q?'active':''}" data-s="${esc(s)}" onclick="MER.sec=this.dataset.s;MER.busca='';$('me-busca').value='';pintarAnotar()">${esc(s)}</button>`).join('');
-  $('me-arts').innerHTML=L.map(a=>`<button class="me-art ${hoy.has(a.id)?'hecho':''}" onclick="abrirFichaMerma('${a.id}')">
-      <span class="me-art-txt"><b>${esc(a.nombre)}</b><small>${a.id_sap?'ID SAP '+esc(a.id_sap):'<span class="rojo">Sin ID SAP</span>'} · ${esc(formatosDe(a)[0]?.nombre||a.unidad||'ud')}</small></span>
-      <span class="me-art-m">${hoy.has(a.id)?'Anotado hoy':I('plus')}</span></button>`).join('')
+  $('me-arts').innerHTML=L.map(a=>filaMerma(a,hoy.has(a.id))).join('')
     ||`<div class="empty">${q?'Nada con «'+esc(MER.busca)+'». Prueba con el ID SAP o escanea el código.':MER.sec==='__frec__'?'Aún no hay mermas frecuentes.':'No hay artículos en esta sección.'}</div>`;
+  pintarBarraMermas();
 }
-function abrirFichaMerma(id,extra={}){
+function filaMerma(a,hoy){
+  const m=(MER.marca||{})[a.id]||{cant:0,mot:'',fmt:formatosDe(a)[0]?.nombre||a.unidad||'ud'},on=m.cant>0;
+  const fs=formatosDe(a).slice(0,4),f=fs.find(x=>norm(x.nombre)===norm(m.fmt));
+  const fTxt=esc(m.fmt)+(f&&f.factor&&norm(f.nombre)!==norm(a.unidad||'')?' · '+fmtNum(f.factor)+' '+esc(a.unidad||''):'');
+  return `<div class="me-fila ${on?'on':''}" id="mf-${a.id}">
+    <div class="me-fila-top">
+      <div class="me-fila-txt"><b>${esc(a.nombre)}</b>
+        <span class="me-fila-sub">${fs.length>1?`<button class="me-fmt-b" onclick="cambiaFmtMerma('${a.id}')" aria-label="Cambiar formato (${esc(m.fmt)})">${fTxt} ${I('chevron-right')}</button>`:`<span class="me-fmt-b">${fTxt}</span>`}
+        ${hoy&&!on?'<small class="me-hoy">Anotado hoy</small>':''}${m.nota||m.fotoPrev?'<small class="me-hoy">'+I(m.fotoPrev?'camera':'note')+'</small>':''}</span></div>
+      <div class="qty"><button class="qbtn" aria-label="Quitar uno" onclick="cantMerma('${a.id}',-1)">−</button>
+        <input class="qval" inputmode="decimal" aria-label="Cantidad de ${esc(a.nombre)}" value="${on?fmtNum(m.cant).replace('.',','):''}" placeholder="0" onchange="cantMermaTxt('${a.id}',this.value)">
+        <button class="qbtn" aria-label="Añadir uno" onclick="cantMerma('${a.id}',1)">+</button></div>
+    </div>
+    ${on?`<div class="me-mot">
+      <small class="${m.mot?'':'rojo'}">${m.mot?esc(motivoTexto(m.mot)):'Elige el motivo'}</small>
+      <div class="me-mot-fila">${MER.motivos.map(x=>`<button class="${m.mot===x.codigo?'sel':''}" aria-label="${esc(motivoTexto(x.codigo))}" aria-pressed="${m.mot===x.codigo}" onclick="motivoMerma('${a.id}','${x.codigo}')">${x.codigo}</button>`).join('')}</div></div>`:''}
+  </div>`;
+}
+function repintarFilaMerma(id){
+  const el=$('mf-'+id),a=(DB.articulos||[]).find(x=>x.id===id);
+  if(el&&a){const hoy=MER.lista.some(m=>!m.anulada_at&&m.articulo_id===id&&(!DEV.origen||mismaZona(m.zona||'',DEV.origen)));el.outerHTML=filaMerma(a,hoy)}
+  pintarBarraMermas();
+}
+function cantMerma(id,d){const m=marcaMerma(id);m.cant=Math.max(0,Math.round((m.cant+d)*1000)/1000);repintarFilaMerma(id)}
+function cantMermaTxt(id,v){const m=marcaMerma(id);m.cant=Math.max(0,parseFloat(String(v).replace(',','.'))||0);repintarFilaMerma(id)}
+function motivoMerma(id,cod){const m=marcaMerma(id);m.mot=m.mot===cod?'':cod;repintarFilaMerma(id)}
+function cambiaFmtMerma(id){
   const a=(DB.articulos||[]).find(x=>x.id===id);if(!a)return;
-  const fs=formatosDe(a);
-  MER.sel=a;MER.f=Object.assign({cantidad:1,formato:fs[0]?.nombre||a.unidad||'ud',motivo:'',nota:'',foto:null,fotoPrev:null},extra);
-  pintarFichaMerma();
+  const fs=formatosDe(a).slice(0,4),m=marcaMerma(id),i=fs.findIndex(x=>norm(x.nombre)===norm(m.fmt));
+  m.fmt=fs[(i+1)%fs.length].nombre;repintarFilaMerma(id);
 }
-function pintarFichaMerma(){
-  const a=MER.sel,f=MER.f;if(!a)return;
-  const fs=formatosDe(a),listo=!!f.motivo&&f.cantidad>0;
-  abrirHoja(`<div class="hoja-cab"><span class="hoja-quien"><b style="font-size:18px">${esc(a.nombre)}</b><small>${a.id_sap?'ID SAP '+esc(a.id_sap):'Sin ID SAP'}${DEV.origen?' · '+esc(DEV.origen):''}</small></span>
-      <button class="hoja-cerrar" onclick="cerrarHoja()" aria-label="Cerrar">${I('x')}</button></div>
-    ${f.caducidad_id?`<p class="me-aviso">${I('calendar')} Desde caducidades</p>`:''}
-    <div class="me-ficha-fila">
-      <div class="me-cant-g"><button aria-label="Uno menos" onclick="cantFichaMerma(-1)">−</button>
-        <input id="me-cant" inputmode="decimal" aria-label="Cantidad" value="${fmtNum(f.cantidad).replace('.',',')}" oninput="this.value=this.value.replace(/[^0-9.,]/g,'');MER.f.cantidad=parseFloat(this.value.replace(',','.'))||0;actualizarBotonMerma()">
-        <button aria-label="Uno más" onclick="cantFichaMerma(1)">+</button></div>
-      <div class="me-fmts">${fs.slice(0,4).map(x=>`<button class="${norm(x.nombre)===norm(f.formato)?'sel':''}" data-f="${esc(x.nombre)}" onclick="MER.f.formato=this.dataset.f;pintarFichaMerma()">${esc(x.nombre)}<small>${norm(x.nombre)===norm(a.unidad||'')?'unidad base':x.factor?'= '+fmtNum(x.factor)+' '+esc(a.unidad||''):'sin equivalencia'}</small></button>`).join('')}</div></div>
-    <div class="hoja-sec"><span class="hoja-sec-t">Motivo</span>
-      <div class="me-motivos-g">${MER.motivos.map(m=>`<button class="${f.motivo===m.codigo?'sel':''}" aria-label="${esc(motivoTexto(m.codigo))}" onclick="MER.f.motivo='${m.codigo}';pintarFichaMerma()">${m.codigo}</button>`).join('')}</div>
-      <small class="me-motivo-txt">${f.motivo?esc(motivoTexto(f.motivo)):'Elige el código del motivo (01–11)'}</small></div>
-    <div class="me-extra">
-      <input type="text" id="me-nota" value="${esc(f.nota||'')}" placeholder="Nota (opcional)" oninput="MER.f.nota=this.value">
-      <input type="file" id="me-foto-in" accept="image/*" capture="environment" style="display:none" onchange="fotoMerma(event)">
-      ${f.fotoPrev?`<button class="btn btn-borde btn-sm me-foto-ok" onclick="MER.f.foto=null;MER.f.fotoPrev=null;pintarFichaMerma()"><img src="${f.fotoPrev}" alt=""> Quitar</button>`
-        :`<button class="btn btn-borde btn-sm" onclick="$('me-foto-in').click()">${I('camera')} Foto</button>`}</div>
-    <button class="btn me-anotar-b" id="me-ok" onclick="registrarMerma()" ${listo?'':'disabled'}>${I('plus')} ${listo?'Anotar '+fmtNum(f.cantidad)+' × '+esc(f.formato):'Elige el motivo'}</button>`);
+function pintarBarraMermas(){
+  const b=$('me-barra');if(!b)return;
+  const L=marcadasMermas(),sin=L.filter(([,m])=>!m.mot).length,listo=L.length&&!sin;
+  b.querySelector('.me-barra-res').innerHTML=`<b>${L.length?L.length+(L.length===1?' artículo':' artículos'):'Nada marcado'}</b>
+    <small class="${sin?'rojo':''}">${!L.length?'Pon la cantidad con − / +':sin?sin+' sin motivo':'Se suman a la libreta de '+esc(DEV.origen||'tu zona')}</small>`;
+  const ok=$('me-ok');ok.disabled=!listo;
+  ok.innerHTML=I('plus')+' '+(listo?'Anotar '+L.length+(L.length===1?' merma':' mermas'):L.length?'Falta elegir el motivo':'Anotar mermas');
+  $('me-nf').disabled=!L.length;
 }
-function cantFichaMerma(d){MER.f.cantidad=Math.max(0,Math.round(((MER.f.cantidad||0)+d)*1000)/1000);pintarFichaMerma()}
-function actualizarBotonMerma(){
-  const b=$('me-ok'),f=MER.f;if(!b)return;const listo=!!f.motivo&&f.cantidad>0;
-  b.disabled=!listo;b.innerHTML=I('plus')+' '+(listo?'Anotar '+fmtNum(f.cantidad)+' × '+esc(f.formato):f.motivo?'Indica la cantidad':'Elige el motivo');
+// Nota y foto de lo marcado
+function notaFotoMermas(){
+  const L=marcadasMermas();if(!L.length)return;
+  abrirHoja(`<div class="hoja-cab"><span class="hoja-quien"><b style="font-size:18px">Nota o foto</b><small>Opcional, para cada artículo marcado</small></span>
+      <button class="hoja-cerrar" onclick="cerrarHoja();pintarAnotar()" aria-label="Cerrar">${I('x')}</button></div>
+    <div class="hoja-grupo">${L.map(([id,m])=>{const a=(DB.articulos||[]).find(x=>x.id===id)||{};return `<div class="me-nf-fila">
+      <b>${esc(a.nombre||'')} <small class="muted">${fmtNum(m.cant)} ${esc(m.fmt)}</small></b>
+      <div class="me-extra"><input type="text" value="${esc(m.nota||'')}" placeholder="Nota (qué pasó)" aria-label="Nota de ${esc(a.nombre||'')}" oninput="MER.marca['${id}'].nota=this.value">
+        <input type="file" id="mf-foto-${id}" accept="image/*" capture="environment" style="display:none" onchange="fotoMerma(event,'${id}')">
+        ${m.fotoPrev?`<button class="btn btn-borde btn-sm me-foto-ok" onclick="MER.marca['${id}'].foto=null;MER.marca['${id}'].fotoPrev=null;notaFotoMermas()"><img src="${m.fotoPrev}" alt=""> Quitar</button>`
+          :`<button class="btn btn-borde btn-sm" onclick="$('mf-foto-${id}').click()">${I('camera')} Foto</button>`}</div></div>`}).join('')}</div>
+    <button class="btn btn-azul" onclick="cerrarHoja();pintarAnotar()">Listo</button>`);
 }
-async function fotoMerma(ev){
+async function fotoMerma(ev,id){
   const file=ev.target.files[0];ev.target.value='';if(!file)return;
-  try{MER.f.nota=$('me-nota')?.value||MER.f.nota;MER.f.foto=await reducirImagen(file,1280);MER.f.fotoPrev=URL.createObjectURL(MER.f.foto);pintarFichaMerma()}
+  try{const m=marcaMerma(id);m.foto=await reducirImagen(file,1280);m.fotoPrev=URL.createObjectURL(m.foto);notaFotoMermas()}
   catch(e){toast(e.message||'No se pudo leer la foto',true)}
 }
 function nuevoIdMerma(){return crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16))}
 function colaMermas(){return R?lsGet('mermas_cola_'+R.id,[]):[]}
+// Anota todo lo marcado. Cada artículo es una aportación con su propio id: en la misma zona,
+// mismo artículo + motivo + formato se suma a su línea de la libreta.
 async function registrarMerma(){
-  const a=MER.sel,f=MER.f;if(!a)return;
-  if(!(f.cantidad>0))return toast('Indica la cantidad',true);
-  if(!f.motivo)return toast('Elige el motivo',true);
-  // Cada apunte lleva su propio id: dos zonas anotando a la vez nunca se pisan, y un reenvío no se duplica
-  const p={cliente_id:nuevoIdMerma(),restaurante_id:R.id,articulo_id:a.id,nombre:a.nombre,cantidad:f.cantidad,formato:f.formato,factor:factorDe(a,f.formato),
-    motivo:f.motivo,zona:DEV.origen||null,persona:DEV.persona||null,nota:(f.nota||'').trim()||null,caducidad_id:f.caducidad_id||null,fecha:new Date().toISOString()};
-  const b=$('me-ok');if(b)b.disabled=true;
-  try{
-    if(f.foto){
-      const ruta=`${R.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
-      const up=await sb.storage.from('mermas').upload(ruta,f.foto,{contentType:'image/jpeg'});
-      if(up.error)throw up.error;
-      p.foto_url=sb.storage.from('mermas').getPublicUrl(ruta).data.publicUrl;
+  const L=marcadasMermas();if(!L.length)return;
+  if(L.some(([,m])=>!m.mot))return toast('Falta elegir el motivo',true);
+  const b=$('me-ok');b.disabled=true;b.innerHTML='<span class="loader"></span> Anotando…';
+  let ok=0,sumadas=0,cola=0,sinFoto=false;
+  for(const[id,m]of L){
+    const a=(DB.articulos||[]).find(x=>x.id===id);if(!a)continue;
+    const p={cliente_id:nuevoIdMerma(),restaurante_id:R.id,articulo_id:a.id,nombre:a.nombre,cantidad:m.cant,formato:m.fmt,factor:factorDe(a,m.fmt),
+      motivo:m.mot,zona:DEV.origen||null,persona:DEV.persona||null,nota:(m.nota||'').trim()||null,caducidad_id:m.caducidad_id||null,fecha:new Date().toISOString()};
+    try{
+      if(m.foto){
+        const ruta=`${R.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+        const up=await sb.storage.from('mermas').upload(ruta,m.foto,{contentType:'image/jpeg'});
+        if(up.error)throw up.error;
+        p.foto_url=sb.storage.from('mermas').getPublicUrl(ruta).data.publicUrl;
+      }
+      const{data,error}=await sb.rpc('merma_registrar',{p});
+      if(error)throw error;
+      ok++;if(data&&data.sumado)sumadas++;delete MER.marca[id];
+    }catch(e){
+      if(!esRed(e)){toast(a.nombre+': '+(e.message||e),true);continue}
+      const q=colaMermas();q.push(p);lsSet('mermas_cola_'+R.id,q);cola++;if(m.foto)sinFoto=true;delete MER.marca[id];
     }
-    const{data,error}=await sb.rpc('merma_registrar',{p});
-    if(error)throw error;
-    toast(data&&data.sumado?`${I('check')} Sumado a la línea de ${esc(a.nombre)} (${esc(motivoTexto(f.motivo))}): ahora ${fmtNum(data.cantidad)} ${esc(f.formato)}`
-      :`${I('check')} Anotado: ${fmtNum(f.cantidad)} ${esc(f.formato)} de ${esc(a.nombre)} · ${esc(motivoTexto(f.motivo))}`);
-  }catch(e){
-    if(!esRed(e)){if(b)b.disabled=false;return toast(e.message||String(e),true)}
-    const cola=colaMermas();cola.push(p);lsSet('mermas_cola_'+R.id,cola);
-    toast(`${I('wifi-off')} Sin conexión: se enviará sola al volver la red`+(f.foto?' (sin la foto)':''),true);
   }
-  cerrarHoja();MER.sel=null;MER.f={};MER.frecT=0;
-  await cargarJornadaMermas();pintarAnotar();
+  if(ok)toast(`${I('check')} ${ok} ${ok===1?'merma anotada':'mermas anotadas'}${sumadas?` (${sumadas} sumada${sumadas>1?'s':''} a su línea)`:''}`);
+  if(cola)toast(`${I('wifi-off')} Sin conexión: ${cola} se enviará${cola>1?'n':''} sola${cola>1?'s':''} al volver la red${sinFoto?' (sin la foto)':''}`,true);
+  MER.frecT=0;await cargarJornadaMermas();pintarAnotar();
 }
 async function enviarColaMermas(){
   if(!R||MER.enviando)return;const k='mermas_cola_'+R.id;let cola=lsGet(k,[]);if(!cola.length)return;
@@ -164,20 +198,27 @@ async function enviarColaMermas(){
   MER.enviando=false;
 }
 window.addEventListener('online',()=>{if(R)enviarColaMermas().then(()=>{if(UI.tab===8)cargarMermas()})});
+// Desde Caducidades: deja marcado el artículo con su cantidad; falta elegir el motivo
 function mermaDesdeCaducidad(c){
-  UI.modulo='mermas';goTab(8);subMermas('anotar');
   const a=articuloPorTexto(c.producto||'');
-  if(a)setTimeout(()=>abrirFichaMerma(a.id,{cantidad:Number(c.cantidad)||1,caducidad_id:c.id,nota:c.lote?'Lote '+c.lote:''}),300);
-  else toast('«'+c.producto+'» no está en el catálogo maestro: búscalo y anótalo a mano',true);
+  UI.modulo='mermas';goTab(8);subMermas('anotar');
+  if(!a)return toast('«'+c.producto+'» no está en el catálogo maestro: búscalo y anótalo a mano',true);
+  const m=marcaMerma(a.id);m.cant=Number(c.cantidad)||1;m.caducidad_id=c.id;m.nota=c.lote?'Lote '+c.lote:'';
+  setTimeout(()=>{pintarAnotar();$('mf-'+a.id)?.scrollIntoView({block:'center'})},400);
 }
-// Escáner: busca el artículo por código de barras, ID SAP o código y abre su ficha
+// Escáner: cada lectura suma 1 a su artículo (como en pedidos)
+function sumarPorCodigoMerma(code){
+  const t=String(code).trim(),a=(DB.articulos||[]).find(x=>String(x.codigo_barras||'')===t||String(x.id_sap||'')===t||String(x.codigo||'')===t);
+  if(!a)return false;
+  const m=marcaMerma(a.id);m.cant+=1;return a;
+}
 function escanearMerma(){
   ESC.destino=code=>{
-    const t=String(code).trim(),a=(DB.articulos||[]).find(x=>String(x.codigo_barras||'')===t||String(x.id_sap||'')===t||String(x.codigo||'')===t);
-    if(!a){mensajeEscaner(`${I('alert')} ${esc(t)}: no está en el catálogo`,false);return}
-    ESC.destino=null;$('dlg-botones').querySelector('button')?.click();setTimeout(()=>abrirFichaMerma(a.id),150);
+    const a=sumarPorCodigoMerma(code);
+    if(!a){mensajeEscaner(`${I('alert')} ${esc(String(code).trim())}: no está en el catálogo`,false);return}
+    mensajeEscaner(`${I('check')} ${esc(a.nombre)}: ${fmtNum(MER.marca[a.id].cant)} ${esc(MER.marca[a.id].fmt)}`,true);
   };
-  abrirEscanerSimple('Escanear artículo','Apunta al código de barras o escribe el ID SAP.');
+  abrirEscanerSimple('Escanear mermas','Cada lectura suma 1. Al terminar, elige el motivo de cada artículo.').then(()=>pintarAnotar());
 }
 
 // ---------- Libreta de hoy ----------
