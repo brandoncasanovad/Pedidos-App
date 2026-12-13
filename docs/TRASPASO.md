@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 13/12/2026 (21:00).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 13/12/2026 (20:55).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -278,7 +278,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   - Acciones: usar primero, merma, devolver o revisar.
   - Al resolver una como merma, ofrece registrarla.
 
-**Almacén: Mermas, Inventario y Traspasos** (v13, pendiente de publicar)
+**Almacén: Mermas, Inventario y Traspasos** (v13, publicado el 13/12)
 - El almacén sigue entrando directo a Almacén; con el botón de función elige Pedidos, Mermas, Inventarios o Traspasos.
 - **Mermas e Inventario:** fila de chips de restaurante arriba y, debajo, las áreas (secciones de pedidos). Sin zona ni «¿Quién eres?». Libreta e inventario del almacén aparte de los del restaurante.
 - **Excel: uno por área.** Nombre `Mermas|Inventario_<Restaurante>_<Área>_<DD-MM-AAAA>.xlsx`; arriba restaurante, área, fecha, quién y centro SAP; columnas Código SAP · Nombre · Cantidad · Formato (abreviatura SAP si la hay) y, en mermas, código y descripción del motivo.
@@ -327,7 +327,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - **Catálogo maestro:** 333 artículos, **ninguno con ID SAP ni con equivalencia de formatos**.
 - **Motivos de merma:** 01–11 creados, **sin descripción**.
 - **Actividad:** 2 pedidos de prueba y 1 merma de prueba (13/12). Todavía no hay inventarios, ubicaciones, supervisores ni solicitudes de alta.
-- **Usuarios:** solo `brandoncasanovad@gmail.com` (maestro) y `AlmacenAero` (almacén). Aún no hay usuarios de restaurante; al crearlos, activar Mermas e Inventarios (pendiente 4).
+- **Usuarios:** solo `brandoncasanovad@gmail.com` (maestro) y `AlmacenAero` (almacén). Aún no hay usuarios de restaurante; al crearlos, activar Mermas e Inventarios (pendiente 3).
 
 ## 8. Cómo se trabaja y se prueba
 
@@ -365,11 +365,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 ### Siguiente
 
-**1. Publicar la web del almacén (mermas, inventarios y traspasos)** · necesita el OK de Brandon
-- **Hecho:** migración **v13 aplicada en la base real** (13/12, 20:45; avisos de seguridad revisados: solo los de siempre). La web nueva está en la rama `almacen-traspasos` (`pedidos-v40`), con pruebas SQL y web correctas.
-- **Falta:** fusionar la rama en `main` (publica en ~20 s) y comprobar `sw.js` en `app.wareorders.com`. La web actual sigue funcionando igual con v13 (las funciones nuevas son compatibles).
-
-**2. Excel maestro del catálogo** · necesita a Brandon (catálogo de Lagardère y abreviaturas de formato)
+**1. Excel maestro del catálogo** · necesita a Brandon (catálogo de Lagardère y abreviaturas de formato)
 - **Para qué:** dar a los 333 artículos su **ID SAP**, la **equivalencia de formatos** (Caja = 12…) y la **abreviatura SAP de cada formato** (UN, CJ, L, KG…). Sin eso, los Excel SAP de mermas, inventarios y traspasos salen incompletos, y es la base de lo demás.
 - **Falta de Brandon:**
   - El catálogo de productos de Lagardère (un listado exportado de SAP vale).
@@ -381,43 +377,43 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 - **Hay que ampliar la app** para guardar la abreviatura de cada formato y la marca «No traspasable» (migración nueva + importación). Ya hecho en v13 para el editor de Administración («Caja=12 (CJ)» y casilla «No traspasable»). **Falta**: que la importación del Excel lea la columna `No_traspasable` (hoy solo se marca a mano en Administración).
 - **Ya hay un borrador** del 12/12 (chat «Excel maestro catálogo Pedidos PDV»): 257 artículos con «Caja=?» (falta cuántas unidades trae), 76 que solo se cuentan por caja, dos azúcares probablemente duplicados y 17 nombres raros. Sirve de base cuando llegue el catálogo.
 
-**3. Traspasos: plantilla de SAP** · necesita a Brandon
+**2. Traspasos: plantilla de SAP** · necesita a Brandon
 - Un ejemplo (o captura) de la plantilla de SAP para un traspaso entre centros. Con ella se ajustan las columnas del Excel de traspasos (hoy provisionales: Código SAP · Nombre · Cantidad · Formato · Área origen, y arriba De/A con sus centros SAP).
 - **Ojo:** Natoo tiene 0 productos; hasta que cargue su surtido no tendrá artículos en común con nadie.
 
 ### Puesta en marcha
 
-**4. Permisos de Mermas e Inventarios en los usuarios** · necesita a Brandon (o un supervisor)
+**3. Permisos de Mermas e Inventarios en los usuarios** · necesita a Brandon (o un supervisor)
 - **Cómo:** Administración → Usuarios → Editar, marcar Mermas e Inventarios (el supervisor lo hace en Ajustes → «Usuarios de …»). Queda en el historial.
 
-**5. Mermas: correo de cada restaurante y descripciones de los motivos 01–11** · necesita a Brandon
+**4. Mermas: correo de cada restaurante y descripciones de los motivos 01–11** · necesita a Brandon
 - **Cómo:** en Ajustes, con la función Mermas abierta: «Correo al que se envían las mermas» (uno o varios separados por coma) y, solo el maestro, la descripción de cada motivo (opcional; el código va siempre al Excel).
 
-**6. Ubicaciones de inventario** · necesita a Brandon (después del pendiente 2)
+**5. Ubicaciones de inventario** · necesita a Brandon (después del pendiente 1)
 - **Para qué:** definir dónde se cuenta en cada restaurante (Barra, Almacén, Cámara…) y qué artículos hay en cada sitio. Sin ubicaciones no se puede usar Inventarios.
 - **Cómo:** Ajustes → función Inventarios → Ubicaciones de inventario. Se crea cada ubicación y se importa su Excel (Producto, Area y, opcionales, ID_SAP, Codigo, Unidad, Formatos).
 
-**7. Prueba real completa** · necesita a Brandon y dispositivos reales
+**6. Prueba real completa** · necesita a Brandon y dispositivos reales
 - **Circuito:** entrar y «¿Quién eres?» → pedido → prepararlo en el almacén (tablet, colores, albarán) → el rojo entra en el 86 → recepción con incidencia → push con la app cerrada → escáner (cámara y lector) → pedido sin conexión → **mermas con dos personas en la misma zona y otra en otra zona**, cerrar jornada, Excel y correo → abrir y cerrar un inventario → **almacén: merma e inventario de un restaurante (Excel por área) y un traspaso De → A** → enlace por código (almacén o supervisor) → alta de restaurante y aprobarla.
 - Al terminar se anotan los fallos como pendientes nuevos.
 
 ### Mejoras
 
-**8. Correo real** (verificar el correo del alta y recuperar contraseñas) · necesita a Brandon
+**7. Correo real** (verificar el correo del alta y recuperar contraseñas) · necesita a Brandon
 - Resend (o similar) + registros DNS en DonDominio. El correo de Supabase de serie solo envía a las direcciones del equipo del proyecto.
 
-**9. Logo definitivo de Wareorders** · necesita el logo
+**8. Logo definitivo de Wareorders** · necesita el logo
 - Se cambia en `.ware-marca` (`index.html`) y `marcaWare()` (`js/modulos.js`), `web/icon-192.png`, `web/icon-512.png`, `app-icon.png` y el lienzo.
 
-**10. Ideas valoradas** · sin decidir
+**9. Ideas valoradas** · sin decidir
 - Stock mínimo y pedido sugerido · precio de coste en el catálogo (valorar en euros, también para Power BI) · hora de corte y días de reparto · aprobación de pedidos inusuales · lotes y caducidad al recibir.
 
 ### Al final
 
-**11. Compilar las apps** · solo con OK de Brandon
+**10. Compilar las apps** · solo con OK de Brandon
 - Siguen en la 1.0.10. Antes: subir la versión, valorar cambiar el `productName` «Pedidos» por «Wareorders» (el `identifier` no se toca) y poner el icono nuevo si ya hay logo.
 
-**12. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com` · opcional
+**11. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com` · opcional
 - Con la redirección web de DonDominio.
 
 ### Descartado por ahora
@@ -442,7 +438,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 | `6312099` | **v12**: persona de «¿Quién eres?» en los recuentos de inventario. |
 | `d733a24` | Guía: pendientes por prioridad, reglas 9 y 10 y Anexo A (formato visual). |
 | `81940e8` | Guía: decisiones del almacén y pendiente Traspasos. |
-| (este, rama `almacen-traspasos`) | **v13** y web: el almacén registra mermas y hace inventarios por restaurante (chips) y área, Excel uno por área; nueva función **Traspasos** De → A con Excel SAP e histórico; abreviatura SAP en los formatos y «No traspasable» en el catálogo. Caché `pedidos-v40`. |
+| `d0a7fb9` · `a385bb8` · `de9cba8` | **v13** y web: el almacén registra mermas y hace inventarios por restaurante (chips) y área, Excel uno por área; nueva función **Traspasos** De → A con Excel SAP e histórico; abreviatura SAP en los formatos y «No traspasable» en el catálogo. Caché `pedidos-v40`. Traspasos por pasos con la dirección fija. **v13 aplicada y web publicada** (13/12, 20:55). |
 
 ### 12/12/2026
 
