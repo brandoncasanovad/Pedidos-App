@@ -68,7 +68,9 @@ async function cargarAdmin(){
   $('admin-lista').innerHTML='<div class="empty"><span class="loader oscuro"></span></div>';
   const{data,error}=await sb.rpc('admin_restaurantes');
   if(error){$('admin-lista').innerHTML='';return toast(error.message,true)}
-  UI.adminData=data||[];renderAdminPlataforma();pintarFormUsuario();cargarUsuarios();
+  UI.adminData=data||[];
+  const al=await sb.rpc('admin_almacenes');UI.almacenes=al.data||[];
+  renderAdminPlataforma();pintarFormUsuario();cargarUsuarios();pintarAlmacenesAdmin();
 }
 function renderAdminPlataforma(){
   const q=norm(UI.buscaPlat||'');
@@ -96,22 +98,37 @@ const PERMISOS=[['pedidos','Hacer pedidos'],['albaranes','Ver sus albaranes'],['
 // Pinta la elección de restaurantes y permisos según el tipo (pref = prefijo de ids, sel = valores actuales)
 function htmlAccesos(pref,tipo,sel={}){
   const L=UI.adminData||[],ids=sel.restaurante_ids||[],per=sel.permisos||{pedidos:true};
-  const rests=`<span class="muted">${tipo==='almacen'?'Restaurantes de los que recibe pedidos:':'Restaurante:'}</span>`+
-    L.map(r=>`<label class="usr-rest"><input type="${tipo==='almacen'?'checkbox':'radio'}" name="${pref}-r" value="${r.id}" ${ids.includes(r.id)?'checked':''}> ${esc(r.nombre)}</label>`).join('');
-  const perms=tipo==='restaurante'?`<span class="muted">Permisos:</span>`+PERMISOS.map(([k,t])=>`<label class="usr-rest"><input type="checkbox" name="${pref}-p" value="${k}" ${per[k]?'checked':''}> ${t}</label>`).join(''):'<span class="muted">El almacén ve las pestañas Almacén y Albaranes de sus restaurantes.</span>';
+  if(tipo==='almacen'){
+    const ops=(UI.almacenes||[]).map(a=>`<option value="${esc(a.nombre)}">`).join('');
+    return {rests:`<label class="muted" for="${pref}-alm">Almacén al que pertenece (elige uno o escribe uno nuevo):</label>
+      <input type="text" id="${pref}-alm" list="${pref}-alm-l" value="${esc(sel.almacen||'')}" placeholder="p. ej. AlmacenAero" autocomplete="off"><datalist id="${pref}-alm-l">${ops}</datalist>`,
+      perms:'<span class="muted">Sus restaurantes se enlazan con el código de cada restaurante y el restaurante tiene que aceptarlo. Los usuarios del mismo almacén comparten restaurantes.</span>'};
+  }
+  if(tipo==='supervisor')return {rests:'',perms:'<span class="muted">El supervisor ve y gestiona solo los restaurantes que le acepten. Los enlaza él mismo desde su cuenta con el código de cada restaurante.</span>'};
+  const rests='<span class="muted">Restaurante:</span>'+
+    L.map(r=>`<label class="usr-rest"><input type="radio" name="${pref}-r" value="${r.id}" ${ids.includes(r.id)?'checked':''}> ${esc(r.nombre)}</label>`).join('');
+  const perms=`<span class="muted">Permisos:</span>`+PERMISOS.map(([k,t])=>`<label class="usr-rest"><input type="checkbox" name="${pref}-p" value="${k}" ${per[k]?'checked':''}> ${t}</label>`).join('');
   return {rests,perms};
 }
 function leerAccesos(pref){
   return {
     restaurantes:[...document.querySelectorAll(`input[name="${pref}-r"]:checked`)].map(i=>i.value),
+    almacen:(document.getElementById(pref+'-alm')||{}).value?.trim()||null,
     permisos:Object.fromEntries(PERMISOS.map(([k])=>[k,!!document.querySelector(`input[name="${pref}-p"][value="${k}"]:checked`)]))
   };
+}
+function pintarAlmacenesAdmin(){
+  const c=$('almacenes-lista');if(!c)return;
+  const L=UI.almacenes||[];
+  c.innerHTML=L.map(a=>`<div class="lrow usr-row"><span class="nom"><b>${I('warehouse')} ${esc(a.nombre)}</b><br>
+      <small class="muted">${a.restaurantes.length?esc(a.restaurantes.join(', ')):'Sin restaurantes enlazados'}</small><br>
+      <small class="muted">${a.usuarios.length?'Usuarios: '+esc(a.usuarios.join(', ')):'Sin usuarios'}</small></span></div>`).join('')||'<div class="lrow muted">Aún no hay almacenes. Se crean al dar de alta un usuario de tipo Almacén.</div>';
 }
 function pintarFormUsuario(){
   const h=htmlAccesos('nu',$('nu-tipo').value);
   $('nu-rests').innerHTML=h.rests;$('nu-permisos').innerHTML=h.perms;
 }
-const ICONO_TIPO={maestro:'<svg class="ic"><use href="#i-crown"/></svg>',almacen:'<svg class="ic"><use href="#i-warehouse"/></svg>',restaurante:'<svg class="ic"><use href="#i-utensils"/></svg>','sin acceso':'<svg class="ic"><use href="#i-alert"/></svg>'};
+const ICONO_TIPO={maestro:'<svg class="ic"><use href="#i-crown"/></svg>',almacen:'<svg class="ic"><use href="#i-warehouse"/></svg>',supervisor:'<svg class="ic"><use href="#i-users"/></svg>',restaurante:'<svg class="ic"><use href="#i-utensils"/></svg>','sin acceso':'<svg class="ic"><use href="#i-alert"/></svg>'};
 function resumenPermisos(u){
   if(u.tipo!=='restaurante')return '';
   const p=u.permisos||{};return PERMISOS.filter(([k])=>p[k]).map(([,t])=>t.toLowerCase()).join(', ')||'sin permisos';
@@ -120,10 +137,10 @@ async function cargarUsuarios(){
   const{data,error}=await sb.rpc('admin_usuarios');
   if(error)return toast(error.message,true);
   UI.usuarios=data||[];
-  const et={maestro:'b-am',restaurante:'b-v',almacen:'b-az','sin acceso':'b-r'};
+  const et={maestro:'b-am',restaurante:'b-v',almacen:'b-az',supervisor:'b-am','sin acceso':'b-r'};
   $('usuarios-lista').innerHTML=`<div class="lrow usr-cab"><span class="muted">${UI.usuarios.length} ${UI.usuarios.length===1?'usuario':'usuarios'}</span><button class="btn-link" onclick="verRegistroAdmin()">${I('clock')} Historial de cambios</button></div>`+UI.usuarios.map((u,i)=>`<div class="lrow usr-row${u.bloqueado?' usr-bloq':''}">
       <span class="nom"><b>${ICONO_TIPO[u.tipo]||''} ${esc(u.usuario)}</b> <span class="badge ${et[u.tipo]||''}">${esc(u.tipo==='almacen'?'almacén':u.tipo)}</span>${u.bloqueado?' <span class="badge b-r">bloqueado</span>':''}<br>
-        <small class="muted">${u.tipo==='maestro'?'Todos los restaurantes':u.restaurantes.length?esc(u.restaurantes.join(', ')):'—'}${resumenPermisos(u)?' · '+esc(resumenPermisos(u)):''}</small><br>
+        <small class="muted">${u.almacen?esc(u.almacen)+' · ':''}${u.tipo==='maestro'?'Todos los restaurantes':u.restaurantes.length?esc(u.restaurantes.join(', ')):u.tipo==='almacen'||u.tipo==='supervisor'?'sin restaurantes enlazados todavía':'—'}${resumenPermisos(u)?' · '+esc(resumenPermisos(u)):''}</small><br>
         <small class="muted">${u.ultimo_acceso?'Último acceso '+haceCuanto(u.ultimo_acceso):'Nunca ha entrado'}</small></span>
       ${u.tipo==='maestro'?'':`<span class="usr-acc"><button class="btn-link" onclick="editarUsuario(${i})">Editar</button>
       <button class="btn-link" data-u="${esc(u.usuario)}" onclick="cambiarClave(this.dataset.u)">Contraseña</button>
@@ -133,28 +150,32 @@ async function cargarUsuarios(){
 }
 async function crearUsuario(){
   const usuario=$('nu-usuario').value.trim(),clave=$('nu-clave').value,tipo=$('nu-tipo').value;
-  const{restaurantes,permisos}=leerAccesos('nu');
+  const{restaurantes,permisos,almacen}=leerAccesos('nu');
   if(!usuario||!clave)return toast('Escribe usuario y contraseña',true);
   if(usuario.includes('@'))return toast('El usuario no lleva @ (es un nombre, no un email)',true);
-  if(!restaurantes.length)return toast(tipo==='almacen'?'Elige al menos un restaurante':'Elige el restaurante',true);
-  const{error}=await sb.rpc('admin_crear_usuario',{p_usuario:usuario,p_clave:clave,p_tipo:tipo,p_restaurantes:restaurantes,p_permisos:permisos});
+  if(tipo==='restaurante'&&!restaurantes.length)return toast('Elige el restaurante',true);
+  if(tipo==='almacen'&&!almacen)return toast('Elige o escribe el almacén',true);
+  const{error}=await sb.rpc('admin_crear_usuario',{p_usuario:usuario,p_clave:clave,p_tipo:tipo,p_restaurantes:restaurantes,p_permisos:permisos,p_almacen:almacen});
   if(error)return toast(error.message,true);
   $('nu-usuario').value='';$('nu-clave').value='';cargarAdmin();
   await dialogo({html:`<b><svg class="ic"><use href="#i-check"/></svg> Usuario creado</b><br><br>Usuario: <b>${esc(usuario)}</b><br>Contraseña: <b>${esc(clave)}</b><br><br><span class="muted">Apúntala y dásela a quien vaya a usarlo: no se vuelve a mostrar.</span>`,botones:[{texto:'Entendido',valor:true,clase:'btn-azul'}]});
 }
 async function editarUsuario(i){
   const u=UI.usuarios[i];if(!u)return;
-  let tipo=u.tipo==='almacen'?'almacen':'restaurante';
+  let tipo=['almacen','supervisor'].includes(u.tipo)?u.tipo:'restaurante';
   const pinta=()=>{const h=htmlAccesos('ed',tipo,u);return `<b>Editar ${esc(u.usuario)}</b>
-    <div style="margin-top:12px"><select id="ed-tipo" style="width:100%"><option value="restaurante" ${tipo==='restaurante'?'selected':''}>Restaurante: hace pedidos</option><option value="almacen" ${tipo==='almacen'?'selected':''}>Almacén: recibe pedidos</option></select></div>
+    <div style="margin-top:12px"><select id="ed-tipo" style="width:100%"><option value="restaurante" ${tipo==='restaurante'?'selected':''}>Restaurante: hace pedidos</option><option value="almacen" ${tipo==='almacen'?'selected':''}>Almacén: prepara pedidos</option><option value="supervisor" ${tipo==='supervisor'?'selected':''}>Supervisor: managers y area managers</option></select></div>
     <div class="usr-rests" id="ed-rests">${h.rests}</div><div class="usr-rests" id="ed-perms">${h.perms}</div>`};
   const prom=dialogo({html:pinta(),botones:[{texto:'Cancelar',valor:false},{texto:'Guardar',valor:true,clase:'btn-azul'}]});
   $('ed-tipo').onchange=e=>{tipo=e.target.value;const h=htmlAccesos('ed',tipo,{});$('ed-rests').innerHTML=h.rests;$('ed-perms').innerHTML=h.perms};
   // Leer antes de que el diálogo se cierre
   let datos=null;$('dlg-botones').addEventListener('click',()=>{datos=leerAccesos('ed')},{capture:true,once:true});
   if(!await prom)return;
-  if(!datos||!datos.restaurantes.length)return toast('Elige al menos un restaurante',true);
-  const{error}=await sb.rpc('admin_editar_usuario',{p_usuario:u.usuario,p_tipo:tipo,p_restaurantes:datos.restaurantes,p_permisos:datos.permisos});
+  if(!datos)return;
+  if(tipo==='restaurante'&&!datos.restaurantes.length)return toast('Elige el restaurante',true);
+  if(tipo==='almacen'&&!datos.almacen)return toast('Elige o escribe el almacén',true);
+  if(u.tipo==='supervisor'&&tipo!=='supervisor'&&!await confirmar(`${u.usuario} dejará de ser supervisor y perderá sus restaurantes enlazados. ¿Seguir?`,'Cambiar tipo',true))return;
+  const{error}=await sb.rpc('admin_editar_usuario',{p_usuario:u.usuario,p_tipo:tipo,p_restaurantes:datos.restaurantes,p_permisos:datos.permisos,p_almacen:datos.almacen});
   if(error)return toast(error.message,true);
   toast('<svg class="ic"><use href="#i-check"/></svg> '+u.usuario+' actualizado');cargarAdmin();
 }

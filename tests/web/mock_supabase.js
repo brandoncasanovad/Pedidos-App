@@ -7,7 +7,7 @@ const A=(id,nombre,extra={})=>({id,nombre,unidad:'ud',formatos:[],activo:true,..
 const articulos=[A('a1','Limones',{id_sap:'100200',unidad:'kg',formatos:[{nombre:'Caja',factor:10},{nombre:'kg',factor:1}]}),
   A('a2','Tónica 200 ml',{id_sap:'555',codigo:'TON200',codigo_barras:'8412345',formatos:[{nombre:'Caja',factor:24}]}),
   A('a3','Ginebra',{id_sap:'300',unidad:'botella'}),A('a4','Servilletas')];
-const T={restaurantes:[{id:'r1',nombre:'Bar Uno',color:'#c2410c',modulos:{},centro_sap:'C100'},{id:'r2',nombre:'Bar Dos',color:'#15803d',modulos:{}}],
+const T={restaurantes:window.__SINREST?[]:[{id:'r1',nombre:'Bar Uno',color:'#c2410c',modulos:{},centro_sap:'C100'},{id:'r2',nombre:'Bar Dos',color:'#15803d',modulos:{}}],
  zonas:[{id:'z1',restaurante_id:'r1',nombre:'SALA',orden:1},{id:'z2',restaurante_id:'r1',nombre:'COCINA',orden:2}],areas:[],puntos_venta:[],
  productos:[{id:'p1',restaurante_id:'r1',nombre:'Limones',articulo_id:'a1',activo:true}],
  pedidos:window.__PED||[{id:'p1',restaurante_id:'r1',estado:'pendiente',creado:hace(0),origen:'SALA',items:[{nombre:'Cerveza',cantidad:2}]}],
@@ -31,6 +31,12 @@ const RPC={
  mi_rol:()=>window.__ROL||{superadmin:true,accesos:[]},
  productos_almacen:()=>[],
  mis_pedidos:()=>window.__MIS||[],
+ enlace_codigo:()=>'K7QM-4XPA',
+ enlace_regenerar:()=>'B3RT-9WZC',
+ enlaces_ver:()=>window.__ENL||{entrantes:[],mios:[]},
+ enlace_solicitar:a=>/K7QM-?4XPA/i.test(a.p_codigo)?{id:'e9',restaurante:'Bar Uno',estado:'pendiente',repetido:false}:{error:'Ese código no corresponde a ningún restaurante'},
+ enlace_responder:()=>null, enlace_quitar:()=>null,
+ admin_almacenes:()=>[{id:'al1',nombre:'Almacén Central',usuarios:['almacen1'],restaurantes:['Bar Uno','Bar Dos']}],
  inventario_abrir:a=>{const u=T.ubicaciones.find(x=>x.id===a.p_ubicacion);const i={id:'i-'+Math.random(),restaurante_id:u.restaurante_id,ubicacion_id:u.id,ubicacion_nombre:u.nombre,fecha:new Date().toISOString().slice(0,10),tipo:a.p_tipo,areas:a.p_areas,estado:'abierto',creado:new Date().toISOString(),creado_por:'maestro'};T.inventarios.push(i);return i.id},
  inventario_contar:a=>{T.inventario_lineas=T.inventario_lineas.filter(l=>!(l.inventario_id===a.p_inventario&&l.articulo_id===a.p_articulo));
    if(a.p_cantidad!==null||a.p_sin_stock){const ar=articulos.find(x=>x.id===a.p_articulo),ua=T.ubicacion_articulos.find(x=>x.articulo_id===a.p_articulo);

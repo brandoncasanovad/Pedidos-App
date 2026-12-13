@@ -110,7 +110,7 @@ function cerrarHoja(){const ov=$('hoja');if(ov)ov.remove();document.removeEventL
 function hojaTecla(e){if(e.key==='Escape')cerrarHoja()}
 async function menuCuenta(){
   if(!UI.sesionLista){toast('Aún no has iniciado sesión');return}
-  const tc=tipoCuenta(),rol=tc==='maestro'?'Maestro':tc==='almacen'?'Almacén':'Restaurante';
+  const tc=tipoCuenta(),rol=nombreTipo(tc);
   const donde=R&&tc!=='almacen'?' · '+esc(UI.enAlmacen?'Almacén':R.nombre):'';
   const P=UI.P||{},persona=typeof usaQuien==='function'&&usaQuien()&&DEV.persona?DEV.persona:'';
   const fila=(acc,ico,txt,val='')=>`<button class="hoja-fila" onclick="accionCuenta('${acc}')">${I(ico)}<span class="hoja-txt">${txt}</span>${val?`<span class="hoja-val">${val}</span>`:''}${I('chevron-right')}</button>`;
@@ -126,11 +126,16 @@ async function menuCuenta(){
     P.almacen&&R?inter('avisos','Avisos de pedidos','Sonido cuando llega un pedido',!!DEV.avisos):'',
     pushDisponible()&&(P.pedidos||P.almacen)?inter('push','Notificaciones con la app cerrada','También con el móvil bloqueado',await pushActiva()):'',
     P.almacen&&R?inter('grande','Vista grande','Para tablet en el almacén',document.body.classList.contains('grande')):''];
+  const pendE=+(UI.rol?.enlaces_pendientes||0),nEnl=(UI.rol?.accesos||[]).filter(a=>a.tipo===tc).length;
+  const enl=[
+    esEnlazador()?fila('misenlaces','link','Restaurantes enlazados',nEnl?String(nEnl):''):'',
+    R&&P.personalizar&&!UI.enAlmacen&&!esEnlazador()?fila('enlaces','link','Código y enlaces de '+esc(R.nombre),pendE?`<b class="hoja-pend">${pendE} pendiente${pendE>1?'s':''}</b>`:''):'',
+    tc==='supervisor'&&R&&P.personalizar?fila('enlaces','key','Código de '+esc(R.nombre),pendE?`<b class="hoja-pend">${pendE} pendiente${pendE>1?'s':''}</b>`:''):''];
   const cuenta=[fila('clave','key','Cambiar mi contraseña'),UI.rol?.superadmin?fila('admin','shield','Panel de administración'):''];
   const ini=(persona||UI.cuenta||'?').replace(/@.*/,'').slice(0,2).toUpperCase();
   abrirHoja(`<div class="hoja-cab"><span class="hoja-avatar">${esc(ini)}</span><span class="hoja-quien"><b>${esc(UI.cuenta||'')}</b><small>${rol}${donde}</small></span>
       <button class="hoja-cerrar" onclick="cerrarHoja()" aria-label="Cerrar">${I('x')}</button></div>
-    ${sec('Dónde estás',dondeF)}${sec('Este dispositivo',disp)}${sec('Cuenta',cuenta)}
+    ${sec('Dónde estás',dondeF)}${sec('Enlaces',enl)}${sec('Este dispositivo',disp)}${sec('Cuenta',cuenta)}
     <button class="hoja-salir" onclick="accionCuenta('salir')">Cerrar sesión</button>`);
 }
 async function accionCuenta(v){
@@ -138,6 +143,8 @@ async function accionCuenta(v){
   if(!interruptor)cerrarHoja();
   if(v==='cambiar')mostrarSelector();
   else if(v==='admin')goTab(4);
+  else if(v==='enlaces')hojaEnlacesRestaurante();
+  else if(v==='misenlaces')hojaMisEnlaces();
   else if(v==='modulo')mostrarLanzador();
   else if(v==='zona')abrirOrigen();
   else if(v==='persona'){try{sessionStorage.removeItem(claveQuien())}catch(e){}UI.quienSel='';mostrarLanzador()}
@@ -298,12 +305,13 @@ async function abrirMiRestaurante(user){
     if((rol.error&&esRed(rol.error))||(lista.error&&esRed(lista.error))){const c=lsGet(cs,null);if(c){rol={data:c.rol};lista={data:c.restaurantes};UI.sinRed=true;toast('Sin conexión: trabajando con los datos guardados',true)}}
     if(rol.error)throw rol.error;if(lista.error)throw lista.error;
     lsSet(cs,{rol:rol.data,restaurantes:lista.data});
-    UI.rol=rol.data||{};UI.restaurantes=lista.data||[];UI.sesionLista=true;refrescarPush();
+    UI.rol=rol.data||{};UI.restaurantes=lista.data||[];UI.sesionLista=true;refrescarPush();pintarPuntoEnlaces();
     $('tab-admin').classList.toggle('oculto',!UI.rol.superadmin);
     document.body.classList.toggle('multi',puedeCambiar()&&tipoCuenta()!=='almacen');
     const meta=UI.user?.user_metadata||{};
     if(!UI.restaurantes.length){
       if(UI.rol.superadmin){$('overlay-rest').classList.remove('show');goTab(4);return}
+      if(esEnlazador()){mostrarEnlazar();return}
       if(UI.rol.propio&&!UI.rol.propio.activo)return aviso('Restaurante desactivado','Tu restaurante está desactivado. Contacta con el administrador de la plataforma para reactivarlo.');
       if(meta.restaurante&&!meta.maestro){
         const r=await sb.rpc('crear_mi_restaurante',{p_nombre:meta.restaurante});
@@ -320,7 +328,8 @@ async function abrirMiRestaurante(user){
 // Tipo de la cuenta: maestro (todo), almacen (recibe pedidos) o restaurante (hace pedidos)
 function tipoCuenta(){
   if(UI.rol?.superadmin)return 'maestro';
-  if((UI.rol?.accesos||[]).some(a=>a.tipo==='almacen'))return 'almacen';
+  if(UI.rol?.tipo==='supervisor')return 'supervisor';
+  if(UI.rol?.tipo==='almacen'||(UI.rol?.accesos||[]).some(a=>a.tipo==='almacen'))return 'almacen';
   return 'restaurante';
 }
 // Vista de almacén: la cuenta de almacén siempre; el maestro cuando la elige en el selector
@@ -341,6 +350,7 @@ function permisosDe(r){
   const a=(UI.rol?.accesos||[]).find(x=>x.restaurante_id===r.id);
   if(!a)return {};
   if(a.tipo==='almacen')return {almacen:true,albaranes:true,caducidades:true};
+  if(a.tipo==='supervisor')return {...todo,almacen:false};   // supervisor: todo menos preparar pedidos
   const p=a.permisos||{};
   return {pedidos:p.pedidos!==false,albaranes:!!p.albaranes,catalogo:!!p.catalogo,personalizar:!!p.personalizar,caducidades:!!p.caducidades,informes:!!p.informes,mermas:!!p.mermas,inventarios:!!p.inventarios};
 }
@@ -349,7 +359,7 @@ function mostrarSelector(){
   const L=UI.restaurantes||[];
   $('selector-lista').innerHTML=L.map((r,i)=>{
     const t=tipoAcceso(r);
-    const et=t==='propio'?'<span class="badge b-v">Tuyo</span>':t==='almacen'?'<span class="badge b-az">Almacén</span>':t==='admin'?'<span class="badge b-am">Maestro</span>':'';
+    const et=t==='propio'?'<span class="badge b-v">Tuyo</span>':t==='almacen'?'<span class="badge b-az">Almacén</span>':t==='supervisor'?'<span class="badge b-am">Supervisor</span>':t==='admin'?'<span class="badge b-am">Maestro</span>':'';
     const ini=esc((r.nombre||'?').trim().charAt(0).toUpperCase());
     return `<button class="sel-rest ${R&&R.id===r.id&&!UI.enAlmacen?'actual':''}" onclick="abrirRestaurante(UI.restaurantes[${i}])">
       <span class="sel-logo ${r.logo_url?'img':''}" style="background:${esc(r.color||'#185FA5')}">${r.logo_url?`<img src="${esc(r.logo_url)}" alt="">`:ini}</span>
@@ -378,12 +388,12 @@ async function abrirRestaurante(r,almacen=false){
   const modAntes=UI.modulo;decidirModulo();
   pintarMarca();
   // Primera pestaña permitida: el almacén empieza en Almacén
-  if(UI.tab===4||!pestanaVisible(UI.tab)||(!UI.yaAbierto&&tipoCuenta()==='maestro')||antes!==UI.enAlmacen||modAntes!==UI.modulo)goTab(primeraPestana());
+  if(UI.tab===4||!pestanaVisible(UI.tab)||(!UI.yaAbierto&&['maestro','supervisor'].includes(tipoCuenta()))||antes!==UI.enAlmacen||modAntes!==UI.modulo)goTab(primeraPestana());
   UI.yaAbierto=true;
   await cargarTodo();
   suscribir();
   if(UI.tab===3)pintarAjustes();
-  if(!DEV.origen&&UI.P.pedidos&&tipoCuenta()!=='maestro'&&UI.modulo==='pedidos')abrirOrigen();
+  if(!DEV.origen&&UI.P.pedidos&&!['maestro','supervisor'].includes(tipoCuenta())&&UI.modulo==='pedidos')abrirOrigen();
 }
 function clicMarca(){if(UI.sesionLista&&puedeCambiar()&&tipoCuenta()!=='almacen')mostrarSelector()}
 async function crearConNombre(){
@@ -451,7 +461,7 @@ function pestanaPermitida(n){
 }
 function pestanaVisible(n){return pestanaPermitida(n)&&(typeof enModulo!=='function'||enModulo(n))}
 function primeraPestana(){
-  const orden=UI.modulo==='mermas'?[8,5,3,4]:UI.modulo==='inventarios'?[9,3,4]:tipoCuenta()==='maestro'&&!UI.enAlmacen?[6,1,0,2,5,7,3,4]:[1,0,2,5,6,7,3,4];
+  const orden=UI.modulo==='mermas'?[8,5,3,4]:UI.modulo==='inventarios'?[9,3,4]:(tipoCuenta()==='maestro'&&!UI.enAlmacen)||tipoCuenta()==='supervisor'?[6,1,0,2,5,7,3,4]:[1,0,2,5,6,7,3,4];
   return orden.find(pestanaVisible)??0;
 }
 

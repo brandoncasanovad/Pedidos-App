@@ -360,3 +360,28 @@ body.grande .am{width:64px;height:56px}
 .mp-botones .btn{flex:1;min-height:44px;justify-content:center;white-space:nowrap}
 .mp .pbody{margin:0;padding:0}
 .mp .pbody:not(.open){display:none}
+
+/* ---------- Enlaces por código ---------- */
+.dot-cuenta{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--rojo);color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center}
+.tab-cuenta{position:relative}
+.hoja-pend{color:#A32D2C;font-weight:600}
+.enl-codigo{padding:16px;display:flex;flex-direction:column;gap:10px}
+.enl-codigo .muted{margin:0;line-height:1.45}
+.enl-cod{font-family:var(--titulos);font-size:30px;font-weight:600;letter-spacing:3px;text-align:center;padding:8px 0;user-select:all}
+.enl-acc{display:flex;gap:8px;flex-wrap:wrap}
+.enl-acc .btn{flex:1;min-height:44px;justify-content:center;white-space:nowrap}
+.enl-fila{display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap}
+.enl-fila+.enl-fila{border-top:1px solid #EEF1F4}
+.enl-ico{width:40px;height:40px;border-radius:12px;background:var(--fondo);color:var(--gris);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;color:#fff;font-weight:700}
+.enl-ico .ic{width:20px;height:20px;color:var(--gris)}
+.enl-ico img{max-width:34px;max-height:28px}
+.enl-txt{flex:1;min-width:150px;display:flex;flex-direction:column;gap:3px}
+.enl-txt small{font-size:12.5px;color:var(--gris)}
+.enl-fila>.enl-acc{flex-basis:100%}
+.enl-quitar{color:#A32D2C;min-height:44px}
+.enl-vacio{padding:16px;margin:0;text-align:center}
+.enl-meter{display:flex;gap:8px}
+.enl-meter input{flex:1;font-family:var(--titulos);font-size:20px;letter-spacing:2px;text-transform:uppercase;text-align:center;min-width:0}
+.enlazar-form{margin-bottom:14px;text-align:left}
+.enlazar-form .hoja-grupo{background:#fff}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
