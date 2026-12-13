@@ -34,7 +34,7 @@ def pagina(b,ancho,alto=860):
   return pg,errs
 def almacen(pg):
   pg.evaluate('abrirAlmacen()');pg.wait_for_timeout(700)
-  pg.evaluate("goTab(1)");pg.wait_for_timeout(500)
+  pg.evaluate("elegirModulo('pedidos');goTab(1)");pg.wait_for_timeout(500)
 with sync_playwright() as p:
   exe=next((x for x in ['/usr/bin/google-chrome','/usr/bin/chromium'] if os.path.exists(x)),None)
   b=p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()

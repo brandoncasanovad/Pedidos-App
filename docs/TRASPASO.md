@@ -70,7 +70,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v40`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v41`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.0.10**. Cargan la misma carpeta `web/`. En `tauri.conf.json` el `productName` sigue siendo «Pedidos» (ver pendientes). |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
@@ -219,7 +219,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - **«¿Qué vas a hacer?»:**
   - Saluda («Hola, Laura») y muestra las funciones con su estado: pedidos en curso o productos en el 86, mermas sin exportar e inventarios abiertos.
   - Arriba está «No soy Laura».
-  - Con una sola función, entra directo.
+  - Con una sola función, entra directo. El almacén también pasa por aquí (Pedidos, Mermas, Inventarios y Traspasos).
 - El maestro y el almacén no pasan por «¿Quién eres?».
 - **Menú de cuenta:**
   - Panel que sube desde abajo, con tres secciones: «Dónde estás» (persona, restaurante, función y zona), «Este dispositivo» (interruptores de avisos, notificaciones y vista grande) y «Cuenta» (cambiar mi contraseña y panel de administración).
@@ -279,7 +279,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   - Al resolver una como merma, ofrece registrarla.
 
 **Almacén: Mermas, Inventario y Traspasos** (v13, publicado el 13/12)
-- El almacén sigue entrando directo a Almacén; con el botón de función elige Pedidos, Mermas, Inventarios o Traspasos.
+- Al abrir la app, el almacén ve «¿Qué vas a hacer?» con cuatro funciones (Pedidos, Mermas, Inventarios y Traspasos), como los restaurantes; Pedidos lleva a preparar pedidos. Pedido por Brandon el 13/12: entrar directo escondía las funciones.
 - **Mermas e Inventario:** fila de chips de restaurante arriba y, debajo, las áreas (secciones de pedidos). Sin zona ni «¿Quién eres?». Libreta e inventario del almacén aparte de los del restaurante.
 - **Excel: uno por área.** Nombre `Mermas|Inventario_<Restaurante>_<Área>_<DD-MM-AAAA>.xlsx`; arriba restaurante, área, fecha, quién y centro SAP; columnas Código SAP · Nombre · Cantidad · Formato (abreviatura SAP si la hay) y, en mermas, código y descripción del motivo.
 - **Traspasos, por pasos** (pedido por Brandon el 13/12): 1) De dónde sale · 2) A dónde va (cada restaurante con cuántos artículos comparte; se puede volver al paso 1) · 3) Artículos. El «De → A» va arriba en grande (logo y color) y **en el paso 3 la dirección queda fija**: no se puede cambiar ni invertir; solo «Cancelar este traspaso» y empezar otro. Al guardar vuelve al paso 1. Por defecto lo que tienen los dos y con «Ver todos» el resto con el aviso «X no lo tiene»; sin ID SAP o no traspasable no se puede elegir; escáner; resumen antes de guardar con nota; Excel `Traspaso_<De>_a_<A>_<fecha>.xlsx` (columnas **provisionales**: Código SAP · Nombre · Cantidad · Formato · Área origen); histórico con anular.
@@ -439,6 +439,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 | `d733a24` | Guía: pendientes por prioridad, reglas 9 y 10 y Anexo A (formato visual). |
 | `81940e8` | Guía: decisiones del almacén y pendiente Traspasos. |
 | `d0a7fb9` · `a385bb8` · `de9cba8` | **v13** y web: el almacén registra mermas y hace inventarios por restaurante (chips) y área, Excel uno por área; nueva función **Traspasos** De → A con Excel SAP e histórico; abreviatura SAP en los formatos y «No traspasable» en el catálogo. Caché `pedidos-v40`. Traspasos por pasos con la dirección fija. **v13 aplicada y web publicada** (13/12, 20:55). |
+| (este) | El almacén ve «¿Qué vas a hacer?» al abrir, con sus cuatro funciones y textos propios. Caché `pedidos-v41`. Publicado. |
 
 ### 12/12/2026
 

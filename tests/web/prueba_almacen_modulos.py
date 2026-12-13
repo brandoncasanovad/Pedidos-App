@@ -26,12 +26,14 @@ with sync_playwright() as p:
   b=p.chromium.launch(executable_path=exe) if exe else p.chromium.launch()
   pg,errs=pagina(b)
 
-  # El almacén entra directo a Almacén; con el botón de función ve las cuatro
-  espera(pg.evaluate('UI.modulo')=='pedidos' and pg.evaluate('UI.tab')==1,'el almacén sigue entrando directo a preparar pedidos')
+  # Al abrir, el almacén ve «¿Qué vas a hacer?» con sus cuatro funciones (como los restaurantes)
+  espera(pg.evaluate('UI.modulo') is None and pg.evaluate("document.body.classList.contains('lanzador-on')"),'al abrir, el almacén ve «¿Qué vas a hacer?»')
   espera(pg.evaluate('modulosDisponibles()')==['pedidos','mermas','inventarios','traspasos'],'el almacén tiene Pedidos, Mermas, Inventarios y Traspasos')
-  pg.evaluate('mostrarLanzador()');pg.wait_for_timeout(300)
-  espera(pg.locator('.lz-card:has-text("Traspasos")').count()==1,'«¿Qué vas a hacer?» muestra Traspasos')
+  espera(pg.locator('.lz-card').count()==4 and pg.locator('.lz-card:has-text("Traspasos")').count()==1,'cuatro tarjetas, con Traspasos')
   pg.screenshot(path=str(OUT/'almacen_funciones.png'))
+  pg.click('.lz-card:has-text("Pedidos")');pg.wait_for_timeout(600)
+  espera(pg.evaluate('UI.tab')==1,'Pedidos lleva a preparar pedidos (Almacén)')
+  pg.evaluate('mostrarLanzador()');pg.wait_for_timeout(300)
 
   # ===== Mermas del almacén =====
   pg.click('.lz-card:has-text("Mermas")');pg.wait_for_timeout(900)

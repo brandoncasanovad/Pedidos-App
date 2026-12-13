@@ -11,6 +11,8 @@ const MODULOS={
   inventarios:{nombre:'Inventarios',icono:'clipboard',txt:'Contar por ubicación y exportar a SAP'},
   traspasos:{nombre:'Traspasos',icono:'swap',txt:'Pasar mercancía de un restaurante a otro'}
 };
+// Lo que hace cada función vista desde el almacén
+const TXT_ALM={pedidos:'Preparar los pedidos de los restaurantes, albaranes y lista 86',mermas:'Mermas de cada restaurante por área, con Excel por área',inventarios:'Contar el surtido de cada restaurante por área'};
 // En el almacén, Mermas e Inventario trabajan sobre el restaurante elegido en los chips (RM);
 // en un restaurante, RM es el propio restaurante (R).
 function enAlm(){return typeof vistaAlmacen==='function'&&vistaAlmacen()}
@@ -93,8 +95,6 @@ function enModulo(n){
 function decidirModulo(){
   const mods=modulosDisponibles();
   if(!mods.includes(UI.modulo))UI.modulo=mods.length===1?mods[0]:null;
-  // El almacén entra directo a preparar pedidos; Mermas, Inventario y Traspasos desde el botón de función
-  if(vistaAlmacen()&&!UI.modulo)UI.modulo='pedidos';
   const b=$('btn-modulo');
   if(b){b.style.display=mods.length>1?'flex':'none';$('btn-modulo-txt').textContent=UI.modulo?MODULOS[UI.modulo].nombre:'Inicio'}
   // En los dispositivos de restaurante se pregunta primero quién lo usa
@@ -171,11 +171,11 @@ function pintarFunciones(){
   const nombre=usaQuien()&&DEV.persona?DEV.persona:(UI.cuenta&&!UI.cuenta.includes('@')?UI.cuenta:'');
   const arriba=usaQuien()&&DEV.persona?`<button class="lz-volver" onclick="noSoyYo()">${I('chevron-left')} No soy ${esc(DEV.persona)}</button>${mods.length>1?'<span class="lz-paso">Paso 2 de 2</span>':''}`:marcaWare();
   $('lanzador').innerHTML=bandaEntrada(arriba,
-      `<div class="lz-hola"><span class="lz-ini">${esc((nombre||(R?R.nombre:'?')).charAt(0).toUpperCase())}</span><span><b>${nombre?'Hola, '+esc(nombre):esc(R?(vistaAlmacen()?'Almacén':R.nombre):'Wareorders')}</b><small>${esc(R?(vistaAlmacen()?'Almacén':R.nombre):'')}${usaQuien()&&DEV.origen?' · '+esc(DEV.origen):''}</small></span></div>`)+
+      `<div class="lz-hola"><span class="lz-ini">${esc((nombre||(R?(vistaAlmacen()?'Almacén':R.nombre):'?')).charAt(0).toUpperCase())}</span><span><b>${nombre?'Hola, '+esc(nombre):esc(R?(vistaAlmacen()?'Almacén':R.nombre):'Wareorders')}</b><small>${esc(R?(vistaAlmacen()?'Almacén':R.nombre):'')}${usaQuien()&&DEV.origen?' · '+esc(DEV.origen):''}</small></span></div>`)+
     `<div class="lz-hoja lz-hoja-gris"><div class="lz-hoja-in">
       <h1 class="lz-tit">¿Qué vas a hacer?</h1>
       <div class="lz-funciones">${mods.map(k=>`<button class="lz-fun lz-card" onclick="elegirModulo('${k}')"><span class="lz-fun-ico">${I(MODULOS[k].icono)}</span>
-        <span class="lz-fun-txt"><b>${MODULOS[k].nombre}</b><small>${MODULOS[k].txt}</small><span class="lz-estado" id="lz-est-${k}"></span></span>${I('chevron-right')}</button>`).join('')}</div>
+        <span class="lz-fun-txt"><b>${MODULOS[k].nombre}</b><small>${vistaAlmacen()&&TXT_ALM[k]||MODULOS[k].txt}</small><span class="lz-estado" id="lz-est-${k}"></span></span>${I('chevron-right')}</button>`).join('')}</div>
       ${multi?`<button class="btn-link lz-cambiar" onclick="mostrarSelector()">${I('swap')} Cambiar de restaurante</button>`:''}
     </div></div>`;
   estadosFunciones(mods);
