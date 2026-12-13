@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 13/12/2026.
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 13/12/2026 (13:30).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -35,6 +35,8 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 6. No tocar las tareas programadas existentes si no lo pide.
 7. **Responder en español.** A Brandon le importa sobre todo el uso real del día a día. Suele estar con varias cosas a la vez: conviene avanzar solo lo que no necesita su atención y agrupar las preguntas.
 8. Datos de prueba siempre genéricos: no usar nombres ni correos reales en pruebas.
+9. **La lista de pendientes (sección 9) solo tiene lo que falta, por orden de prioridad.** Cada vez que una tarea se hace o se descarta, **se borra de la sección 9** y se anota en «Cambios» (sección 10); si aparece una tarea nueva, se mete en su sitio según la prioridad y se renumera. Se actualiza en el mismo commit que el trabajo.
+10. **Cuando Brandon pida los pendientes («el árbol», «qué falta»), se le enseñan siempre en visual**, con el formato del Anexo A (árbol con tarjetas por bloque, número, tarea y pastilla de quién la hace). Nunca en texto plano ni con un árbol de caracteres.
 
 ## 3. Enlaces y servicios
 
@@ -101,12 +103,12 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 | `01_estructura.sql` | Script maestro, idempotente. Incluye v2 (seguimiento, recepción, notas, plantillas, caducidades), v3 (push) y v4 (stock, fotos, informes). |
 | `v5_faltantes.sql` | Lista 86, automática con los albaranes, con sus notificaciones. |
 | `v6_modulos.sql` | Permisos por módulo, catálogo maestro (`articulos`), inventarios, mermas y centro SAP. |
-| `v12_inventario_persona.sql` | `inventario_lineas.persona` y `inventario_contar(…, p_persona)`: cada recuento guarda quién lo contó («¿Quién eres?»); sale en la fila y en el Excel («Contado por»). |
-| `v11_mermas_jornada.sql` | Mermas con jornada: `mermas_motivos` (01–11, descripción opcional que edita el maestro), `mermas_jornadas` (una abierta por restaurante; cierre automático al usar Mermas otro día), `mermas` = líneas (índice único jornada+zona+artículo+motivo+formato), `mermas_aportes` (cada aportación, `cliente_id` único: un reenvío no suma dos veces); RPC `aporte_quitar`, `restaurantes.correo_mermas`. RPC `jornada_actual`, `jornada_cerrar`, `jornada_enviada`, `motivo_merma_guardar`, `restaurante_correo_mermas`. |
-| `v10_altas_supervisor.sql` | Alta abierta con aprobación (`altas_restaurante`; `alta_solicitar` y `alta_estado` también sin sesión; `admin_altas`, `admin_alta_resolver`). Supervisor gestiona usuarios de sus restaurantes (`sup_usuarios`, `sup_crear_usuario`, `sup_editar_permisos`, `sup_cambiar_clave`, `sup_bloquear`). `crear_cuenta` interna. |
-| `v9_enlaces.sql` | Enlaces por código: `restaurante_privado.codigo_enlace` (XXXX-XXXX, regenerable), `almacenes` y `almacen_usuarios`, `enlaces` (pendiente → aceptado/rechazado/quitado) y `enlace_intentos` (máx. 10 fallos por hora). Tipo de acceso `supervisor`. RPC `enlace_codigo`, `enlace_regenerar`, `enlace_solicitar`, `enlace_responder`, `enlace_quitar`, `enlaces_ver`, `admin_almacenes`. Los accesos de almacén y supervisor salen de los enlaces aceptados (`recalcular_accesos`). |
-| `v8_limpieza_seguridad.sql` | Limpieza de avisos de Supabase: `search_path` fijo en `email_de_usuario`, `marcar_item` y `marcar_todo`; funciones de trigger fuera de la API; `puede_foto` solo para usuarios con sesión. |
 | `v7_seguridad.sql` | Importación segura del catálogo (`articulos_importar_v2`), historial del catálogo (`articulos_historial`, por trigger) y gestión de usuarios (`admin_registro`, `admin_bloquear_usuario`; `admin_usuarios` devuelve `bloqueado`). |
+| `v8_limpieza_seguridad.sql` | Limpieza de avisos de Supabase: `search_path` fijo en `email_de_usuario`, `marcar_item` y `marcar_todo`; funciones de trigger fuera de la API; `puede_foto` solo para usuarios con sesión. |
+| `v9_enlaces.sql` | Enlaces por código: `restaurante_privado.codigo_enlace` (XXXX-XXXX, regenerable), `almacenes` y `almacen_usuarios`, `enlaces` (pendiente → aceptado/rechazado/quitado) y `enlace_intentos` (máx. 10 fallos por hora). Tipo de acceso `supervisor`. RPC `enlace_codigo`, `enlace_regenerar`, `enlace_solicitar`, `enlace_responder`, `enlace_quitar`, `enlaces_ver`, `admin_almacenes`. Los accesos de almacén y supervisor salen de los enlaces aceptados (`recalcular_accesos`). |
+| `v10_altas_supervisor.sql` | Alta abierta con aprobación (`altas_restaurante`; `alta_solicitar` y `alta_estado` también sin sesión; `admin_altas`, `admin_alta_resolver`). Supervisor gestiona usuarios de sus restaurantes (`sup_usuarios`, `sup_crear_usuario`, `sup_editar_permisos`, `sup_cambiar_clave`, `sup_bloquear`). `crear_cuenta` interna. |
+| `v11_mermas_jornada.sql` | Mermas con jornada: `mermas_motivos` (01–11, descripción opcional que edita el maestro), `mermas_jornadas` (una abierta por restaurante; cierre automático al usar Mermas otro día), `mermas` = líneas (índice único jornada+zona+artículo+motivo+formato), `mermas_aportes` (cada aportación, `cliente_id` único: un reenvío no suma dos veces); RPC `aporte_quitar`, `restaurantes.correo_mermas`. RPC `jornada_actual`, `jornada_cerrar`, `jornada_enviada`, `motivo_merma_guardar`, `restaurante_correo_mermas`. |
+| `v12_inventario_persona.sql` | `inventario_lineas.persona` y `inventario_contar(…, p_persona)`: cada recuento guarda quién lo contó («¿Quién eres?»); sale en la fila y en el Excel («Contado por»). |
 
 ## 5. Modelo de datos y permisos
 
@@ -140,11 +142,16 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 **Inventarios (v6)**
 - `ubicaciones` (con `centro_sap` opcional) → `ubicacion_articulos` (artículo y área) → `inventarios` → `inventario_lineas`.
 - Solo puede haber un inventario abierto por ubicación. Estados: abierto → revisión → cerrado, o anulado.
-- Se escribe con las RPC `inventario_abrir`, `inventario_contar`, `inventario_estado`, `inventario_exportado`, `ubicacion_importar` y `ubicacion_anadir`.
+- Se escribe con las RPC `inventario_abrir`, `inventario_contar` (con `p_persona` desde v12), `inventario_estado`, `inventario_exportado`, `ubicacion_importar` y `ubicacion_anadir`.
+- `inventario_lineas.persona` (v12): quién contó cada línea según «¿Quién eres?».
 
-**Mermas (v6)**
-- `mermas`: artículo, cantidad, formato, factor, motivo, zona, nota, foto, `caducidad_id`, `anulada_*` y `exportada_*`.
-- RPC: `merma_registrar`, `merma_anular` y `mermas_exportadas`.
+**Mermas (v6 + v11)**
+- `mermas_motivos`: códigos fijos 01–11 (SAP) con descripción opcional que edita el maestro (`motivo_merma_guardar`).
+- `mermas_jornadas`: la libreta; **una abierta por restaurante** (índice único). Se cierra con `jornada_cerrar` o sola al usar Mermas otro día (`mermas_cierre_automatico`). `jornada_enviada` marca la jornada y sus líneas como exportadas.
+- `mermas` = **líneas** de la libreta: artículo, cantidad total, formato, factor, motivo (01–11), zona, `jornada_id`, `anulada_*`, `exportada_*`. Índice único jornada + zona + artículo + motivo + formato (solo líneas vivas): `merma_registrar` hace `insert … on conflict do update set cantidad = cantidad + …`, así que **en la misma zona lo mismo se suma** y la base suma de una en una.
+- `mermas_aportes`: cada aportación (cantidad, persona, cuenta, fecha, nota, foto, `cliente_id` único para no sumar dos veces un reenvío). `aporte_quitar` resta de su línea; si llega a 0, la línea queda anulada. `merma_anular` anula la línea entera.
+- `restaurantes.correo_mermas` (`restaurante_correo_mermas`): destino de «Enviar por correo».
+- Las mermas y los inventarios **van siempre ligados a un restaurante** (`restaurante_id`). El almacén todavía no puede hacer ni una cosa ni otra (ver pendiente 2).
 
 **Usuarios**
 - Se entra con **nombre de usuario**, que internamente se convierte en `usuario@usuarios.pedidos.local`.
@@ -295,15 +302,18 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - Funcionamiento: triggers → `avisar_push()` con pg_net → Edge Function `enviar-push`.
 - Las claves VAPID y el secreto están en Vault. La clave pública está en `config.js`.
 
-## 7. Datos reales (12/12/2026)
+## 7. Datos reales (13/12/2026)
 
 - **Restaurantes:**
-  - Beercode: 313 productos, zonas SALA y COCINA. 64 productos están dos veces, una en cada zona (es normal), y 1 está repetido dentro de la misma zona: revisar.
+  - Beercode: 313 productos (uno dado de baja: el atún repetido de «Frigorifico»), zonas SALA y COCINA. 64 productos están en las dos zonas, es normal.
   - Reserva Ibérica: 170 productos.
   - Natoo: 0 productos, con la estructura estándar.
+  - Los tres tienen su **código de enlace**. Ninguno tiene aún **correo de mermas**.
+- **Almacenes:** `AlmacenAero`, enlazado y aceptado con los tres restaurantes.
 - **Catálogo maestro:** 333 artículos, **ninguno con ID SAP ni con equivalencia de formatos**.
-- **Actividad:** 2 pedidos de prueba. Todavía no hay mermas, inventarios ni ubicaciones.
-- **Usuarios:** `brandoncasanovad@gmail.com` (maestro) y `AlmacenAero` (almacén de los 3 restaurantes).
+- **Motivos de merma:** 01–11 creados, **sin descripción**.
+- **Actividad:** 2 pedidos de prueba y 1 merma de prueba (13/12). Todavía no hay inventarios, ubicaciones, supervisores ni solicitudes de alta.
+- **Usuarios:** solo `brandoncasanovad@gmail.com` (maestro) y `AlmacenAero` (almacén). Aún no hay usuarios de restaurante; al crearlos, activar Mermas e Inventarios (pendiente 3).
 
 ## 8. Cómo se trabaja y se prueba
 
@@ -319,10 +329,10 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   | `tests/web/prueba_modulos.py` | Inicio, Inventarios, Mermas, catálogo, permisos y «¿Quién eres?» |
   | `tests/web/prueba_pedidos.py` | Todas las pestañas, Inicio de Pedidos y barra en móvil y escritorio |
   | `tests/web/prueba_almacen_mis.py` | Almacén en tablet (lista y detalle, marcar, cambiar de pedido, girar) y Mis pedidos (línea de estados y «Confirmar recepción») |
-| `tests/web/prueba_mermas.py` | Mermas: anotar con motivo 01–11, dos zonas a la vez, libreta, cerrar jornada, Excel SAP, histórico y ajustes |
-| `tests/web/prueba_altas.py` | Alta con colores del logo, aviso de alta pendiente al entrar, aprobar en Administración y usuarios del supervisor en Ajustes |
-| `tests/web/prueba_enlaces.py` | Código y solicitudes del restaurante, supervisor sin restaurantes, supervisor con restaurantes y alta de almacén/supervisor |
-| `tests/web/prueba_seguridad.py` | Importación con un Excel real (necesita `openpyxl`), historial, bloqueo y cambiar mi contraseña |
+  | `tests/web/prueba_mermas.py` | Mermas: anotar como en pedidos con motivo 01–11, suma en la misma zona, libreta por zonas, quitar aportaciones, cerrar jornada, Excel SAP, histórico y ajustes |
+  | `tests/web/prueba_altas.py` | Alta con colores del logo, aviso de alta pendiente al entrar, aprobar en Administración y usuarios del supervisor en Ajustes |
+  | `tests/web/prueba_enlaces.py` | Código y solicitudes del restaurante, supervisor sin restaurantes, supervisor con restaurantes y alta de almacén/supervisor |
+  | `tests/web/prueba_seguridad.py` | Importación con un Excel real (necesita `openpyxl`), historial, bloqueo y cambiar mi contraseña |
 
 - **Diseño:**
   - Antes de tocar pantallas importantes, se hacen muestras en el lienzo de diseño para que Brandon elija.
@@ -334,118 +344,87 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
 ---
 
-## 9. Pendientes
+## 9. Pendientes (por orden de prioridad)
 
-Ordenados por cuándo toca cada uno. Para cada uno se indica **para qué sirve**, **cómo hacerlo** y si necesita a Brandon.
+Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota en la sección 10 (regla 9). Para enseñarlo a Brandon, usar el formato visual del **Anexo A** (regla 10).
 
 ### Siguiente
 
-**1. Excel maestro del catálogo** · necesita a Brandon
-- **Para qué:** dar a los 333 artículos su **ID SAP** y la **equivalencia de formatos** (Caja = 12…). Sin eso, las exportaciones a SAP de mermas e inventarios salen incompletas, y es la base de todo lo demás.
+**1. Excel maestro del catálogo** · necesita a Brandon (catálogo de Lagardère)
+- **Para qué:** dar a los 333 artículos su **ID SAP** y la **equivalencia de formatos** (Caja = 12…). Sin eso, los Excel SAP de mermas e inventarios salen incompletos, y es la base de lo demás.
 - **Cómo:**
-  1. Brandon aporta el catálogo de productos de Lagardère.
-  2. En un chat aparte se cruza con los 333 artículos, que se leen de Supabase **solo en lectura**.
-     - **Orden del cruce:** por ID SAP, luego por nombre normalizado y, por último, por parecido. El parecido solo propone candidatos.
-     - **Hojas del Excel resultante:**
-       - **Articulos**, con las columnas Producto · ID_SAP · Codigo · Codigo_barras · Unidad · Formatos («Caja=12, Botella=1») · Categoria · Baja.
-       - **Revisar**, con los cruces dudosos y una columna «Decisión».
-       - **Nuevos_en_catalogo**.
-       - **Resumen**.
-     - **Reglas:** no inventar ID SAP ni factores, no dar de baja nada y no escribir en Supabase.
-  3. Brandon revisa la hoja «Revisar».
-  4. Se importa en **Administración → Catálogo maestro**. La vista previa enseña qué cambia; en modo «solo rellenar vacíos» completa justo lo que falta.
-- **Ojo:** para que funcione el aviso de Excel antiguo, conviene partir de «Descargar catálogo en Excel» y no borrar la hoja **Info**.
+  1. Brandon aporta el catálogo de productos de Lagardère (un listado exportado de SAP vale).
+  2. Se cruza con los 333 artículos, que se leen de Supabase **solo en lectura**. Orden del cruce: por ID SAP, luego por nombre normalizado y, por último, por parecido (el parecido solo propone candidatos).
+  3. Excel resultante con las hojas **Articulos** (Producto · ID_SAP · Codigo · Codigo_barras · Unidad · Formatos «Caja=12, Botella=1» · Categoria · Baja), **Revisar** (cruces dudosos con columna «Decisión»), **Nuevos_en_catalogo** y **Resumen**. Reglas: no inventar ID SAP ni factores, no dar de baja nada y no escribir en Supabase.
+  4. Brandon revisa «Revisar» y se importa en **Administración → Catálogo maestro** (vista previa; modo «solo rellenar vacíos»). Conviene partir de «Descargar catálogo en Excel» y no borrar la hoja **Info**.
+- **Ya hay un borrador** del 12/12 (chat «Excel maestro catálogo Pedidos PDV»): 257 artículos con «Caja=?» (falta cuántas unidades trae), 76 que solo se cuentan por caja, dos azúcares probablemente duplicados y 17 nombres raros. Sirve de base cuando llegue el catálogo.
+
+**2. Almacén: mermas e inventarios con los productos de todos sus restaurantes** · decidir con Brandon y luego lo hace Claude
+- **Para qué:** que el almacén también registre mermas y haga inventarios, viendo los productos de todos los restaurantes con los que está enlazado.
+- **Qué hay que decidir primero (con muestras en el lienzo):**
+  - **Cómo se filtra:** (a) **filtros** dentro de una sola pantalla (chips «Todos · Beercode · Reserva Ibérica · Natoo» + secciones), (b) **interfaces internas** por restaurante (el almacén elige primero el restaurante, como el selector), o (c) una mezcla: lista única del catálogo de sus restaurantes con un filtro de restaurante opcional.
+  - **De quién son esas mermas e inventarios:** ¿del propio almacén (su stock, con su centro SAP) o se imputan a cada restaurante? Hoy `mermas`, `mermas_jornadas`, `ubicaciones` e `inventarios` van ligados a `restaurante_id`; si son del almacén hará falta `almacen_id` (la ficha `almacenes` ya existe desde v9), su propia libreta y sus ubicaciones.
+  - **Si un artículo está en varios restaurantes:** sale una sola vez (catálogo maestro) o una vez por restaurante.
+- **Cómo (cuando esté decidido):** migración nueva (permisos `mermas`/`inventarios` para el almacén y, si toca, `almacen_id`), pestañas Mermas e Inventario en la vista Almacén, pruebas SQL y web, muestras y capturas antes de publicar.
 
 ### Puesta en marcha
 
-**2. Ubicaciones de inventario** · necesita a Brandon (después del Excel maestro)
-- **Para qué:** definir dónde se cuenta en cada restaurante (Barra, Almacén, Cámara…) y qué artículos hay en cada sitio. Sin ubicaciones, la función Inventarios no se puede usar.
-- **Cómo:** en Ajustes, dentro de la función Inventarios → Ubicaciones de inventario. Se crea cada ubicación y se importa su Excel (Producto, Area y, de forma opcional, ID_SAP, Codigo, Unidad y Formatos). Con el catálogo ya limpio, los artículos se enlazan bien.
+**3. Permisos de Mermas e Inventarios en los usuarios** · necesita a Brandon (o un supervisor)
+- **Cómo:** Administración → Usuarios → Editar, marcar Mermas e Inventarios (el supervisor lo hace en Ajustes → «Usuarios de …»). Queda en el historial.
 
-**3. Permisos de Mermas e Inventarios** · necesita a Brandon
-- **Para qué:** que los usuarios de cada restaurante vean esas funciones.
-- **Cómo:** en Administración → Usuarios → Editar, marcar Mermas e Inventarios. Queda registrado en el historial de usuarios.
+**4. Mermas: correo de cada restaurante y descripciones de los motivos 01–11** · necesita a Brandon
+- **Cómo:** en Ajustes, con la función Mermas abierta: «Correo al que se envían las mermas» (uno o varios separados por coma) y, solo el maestro, la descripción de cada motivo (opcional; el código va siempre al Excel).
 
-**4. Prueba real completa** · necesita a Brandon y dispositivos reales
-- **Para qué:** validar el circuito antes de usarlo en un turno de verdad.
-- **Cómo:** con un usuario de restaurante en un móvil o tablet, recorrer el circuito completo:
-  1. Entrar.
-  2. Responder «¿Quién eres?».
-  3. Hacer un pedido.
-  4. Prepararlo en el almacén, marcando colores y generando el albarán.
-  5. Comprobar que el rojo entra en el 86.
-  6. Confirmar la recepción con una incidencia.
-  7. Probar las notificaciones push con la app cerrada.
-  8. Probar el escáner por cámara y con lector.
-  9. Hacer un pedido sin conexión.
-  10. Registrar una merma.
-  11. Abrir y cerrar un inventario.
-- Al terminar, se anotan los fallos.
+**5. Ubicaciones de inventario** · necesita a Brandon (después del pendiente 1)
+- **Para qué:** definir dónde se cuenta en cada restaurante (Barra, Almacén, Cámara…) y qué artículos hay en cada sitio. Sin ubicaciones no se puede usar Inventarios.
+- **Cómo:** Ajustes → función Inventarios → Ubicaciones de inventario. Se crea cada ubicación y se importa su Excel (Producto, Area y, opcionales, ID_SAP, Codigo, Unidad, Formatos).
 
-**5. Limpieza de seguridad de Supabase** · hecho el 13/12/2026 (v8)
-- Aplicada en la base real. Quedan solo los avisos intencionados: «funciones SECURITY DEFINER que puede ejecutar un usuario con sesión» (cada una comprueba `permiso()` o `es_superadmin()`) y «RLS sin políticas» en `accesos`, `maestro_restaurantes`, `restaurante_privado` y `superadmins` (solo se leen por funciones).
-- Brandon activó la protección contra contraseñas filtradas; si el revisor sigue avisando, comprobar que se guardó (en algunos planes de Supabase no está disponible).
+**6. Prueba real completa** · necesita a Brandon y dispositivos reales
+- **Circuito:** entrar y «¿Quién eres?» → pedido → prepararlo en el almacén (tablet, colores, albarán) → el rojo entra en el 86 → recepción con incidencia → push con la app cerrada → escáner (cámara y lector) → pedido sin conexión → **mermas con dos personas en la misma zona y otra en otra zona**, cerrar jornada, Excel y correo → abrir y cerrar un inventario → enlace por código (almacén o supervisor) → alta de restaurante y aprobarla.
+- Al terminar se anotan los fallos como pendientes nuevos.
 
-**6. Producto repetido en Beercode** · hecho el 13/12/2026
-- «ATUN BOLSA DELINA SKIPJACK 1K (P.N.E. 950 GR)» (COCINA) queda en **Seco**; el de **Frigorifico** (`8cbc19fc-…`) está dado de baja (`activo=false`), sin borrar.
+### Mejoras
 
-### Plataforma de cuentas (pedido por Brandon el 13/12/2026)
+**7. Correo real** (verificar el correo del alta y recuperar contraseñas) · necesita a Brandon
+- Resend (o similar) + registros DNS en DonDominio. El correo de Supabase de serie solo envía a las direcciones del equipo del proyecto.
 
-**Fase 1 · Enlaces por código** · hecho el 13/12/2026 (v9 y v10)
-- El supervisor gestiona los usuarios de sus restaurantes en Ajustes → «Usuarios de …»: crear, permisos, contraseña y bloqueo.
+**8. Logo definitivo de Wareorders** · necesita el logo
+- Se cambia en `.ware-marca` (`index.html`) y `marcaWare()` (`js/modulos.js`), `web/icon-192.png`, `web/icon-512.png`, `app-icon.png` y el lienzo.
 
-**Fase 2 · Alta de restaurante** · hecho el 13/12/2026 (v10)
-- En la entrada, «Dar de alta un restaurante»: nombre, correo, contraseña, logo y color (se proponen colores sacados del logo, todos legibles con texto blanco).
-- Se guarda como solicitud (contraseña cifrada, sin cuenta). El maestro la aprueba o rechaza en Administración → «Solicitudes de alta» (le llega notificación). Al aprobar se crean la cuenta (entra con su correo, todos los permisos), el restaurante con logo y color, la estructura estándar y su código de enlace.
-- Si intenta entrar antes, la app le dice que está pendiente (o el motivo del rechazo). Límites: 30 pendientes y 15 por hora.
+**9. Ideas valoradas** · sin decidir
+- Stock mínimo y pedido sugerido · precio de coste en el catálogo (valorar en euros, también para Power BI) · hora de corte y días de reparto · aprobación de pedidos inusuales · lotes y caducidad al recibir.
 
-**Fase 3 · Correo real** · pendiente (decidido dejarlo para después)
-- Resend (o similar) + registros DNS en DonDominio, para verificar el correo del alta y recuperar contraseñas.
+### Al final
 
-### Mejoras (cuando se quiera)
+**10. Compilar las apps** · solo con OK de Brandon
+- Siguen en la 1.0.10. Antes: subir la versión, valorar cambiar el `productName` «Pedidos» por «Wareorders» (el `identifier` no se toca) y poner el icono nuevo si ya hay logo.
 
-**7. Almacén y Mis pedidos con el diseño de las muestras** · hecho el 13/12/2026 (ver «Qué hace la app hoy»)
-
-**8. Persona en mermas e inventarios** · hecho el 13/12/2026 (v11 y v12)
-
-**9. Logo de Wareorders**
-- **Para qué:** sustituir el símbolo provisional «W» por el logo definitivo de la marca.
-- **Dónde se cambia:**
-  - El SVG de la entrada: `.ware-marca` en `index.html` y `marcaWare()` en `js/modulos.js`.
-  - `web/icon-192.png` y `web/icon-512.png` (icono de la PWA).
-  - `app-icon.png` (apps) y el lienzo de diseño.
-
-**10. Ideas valoradas (no decididas)**
-- **Stock mínimo y pedido sugerido:** cada restaurante fija cuánto quiere tener y la app propone cantidades.
-- **Precio de coste en el catálogo:** pedidos, mermas e inventario valorados en euros, también para Power BI. Podría venir en el Excel maestro.
-- **Hora de corte y días de reparto:** «antes de las 11:00, sale por la tarde».
-- **Aprobación de pedidos inusuales** por un responsable antes de prepararlos.
-- **Lotes y caducidad al recibir:** que entren solos en Caducidades.
-- **Recuperar la contraseña por correo:** necesita un servicio de envío propio (SMTP, por ejemplo Resend). El correo de Supabase de serie solo envía a las direcciones del equipo del proyecto.
-
-### Al final (junto con el compilado)
-
-**11. Compilar las apps** · solo con OK de Brandon
-- **Para qué:** que las apps de Windows, Mac y Android lleven todo lo nuevo (siguen en la 1.0.10).
-- **Antes de compilar:**
-  - Subir la versión.
-  - Valorar cambiar el `productName` de «Pedidos» a «Wareorders». El `identifier` no se toca, para que se actualicen las apps instaladas.
-  - Poner el icono nuevo si ya hay logo.
-
-**12. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com`
-- **Cómo:** con la redirección web de DonDominio. No hace falta para que la app funcione.
+**11. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com` · opcional
+- Con la redirección web de DonDominio.
 
 ### Descartado por ahora
 
-- Idioma inglés.
-- Informes avanzados de mermas e inventarios (se hacen en Power BI).
-- Firma fija para Android.
-- Copias de seguridad automáticas.
-- **Visión a futuro**, si se ofrece a más clientes: un nivel «Empresa» por encima de los restaurantes, usuarios por empresa, alta controlada, RGPD y publicación en las tiendas de apps.
+- Idioma inglés · informes avanzados de mermas e inventarios (se hacen en Power BI) · firma fija para Android · copias de seguridad automáticas.
+- **Visión a futuro**, si se ofrece a más clientes: nivel «Empresa» por encima de los restaurantes, RGPD y publicación en las tiendas de apps.
 
 ---
 
-## 10. Cambios del 12/12/2026
+## 10. Cambios
+
+### 13/12/2026
+
+| Commit | Cambio |
+|---|---|
+| `4a28751` | Almacén en tablet (lista + detalle) y Mis pedidos con línea de estados vertical. **v8**: limpieza de seguridad de Supabase. |
+| `bf13cb9` | Atún repetido de Beercode: queda el de «Seco»; el de «Frigorifico» dado de baja. |
+| `c37950a` · `5982da4` | **v9**: enlaces por código entre restaurantes, almacenes (ficha propia) y supervisores. |
+| `1f9b1dc` | **v10**: alta de restaurante abierta con aprobación del maestro y colores sacados del logo; el supervisor gestiona los usuarios de sus restaurantes. |
+| `e5876fe` · `c7f6e02` · `bbb3e89` | **v11**: Mermas rediseñado a partir de la app antigua: motivos 01–11, libreta compartida por jornada (en la misma zona lo mismo se suma; aportaciones guardadas y quitables), Excel SAP, correo e histórico. |
+| `ae7c0e6` | Mermas · Anotar como Nuevo pedido: −/+ por fila, motivos en la fila y anotar todo de una vez. |
+| `6312099` | **v12**: persona de «¿Quién eres?» en los recuentos de inventario. |
+| (este) | Guía: pendientes por prioridad, reglas 9 y 10 y Anexo A (formato visual). |
+
+### 12/12/2026
 
 | Commit | Cambio |
 |---|---|
@@ -454,3 +433,34 @@ Ordenados por cuándo toca cada uno. Para cada uno se indica **para qué sirve**
 | `90381c0` | Nuevo aspecto: colores de siempre, pestañas abajo en móvil e Inicio en Pedidos. |
 | `68956d9` · `a610cd7` | v7: importación segura del catálogo, historial y gestión de usuarios. |
 | `e9634c1` | Entrada a la app: marca Wareorders, inicio de sesión «tinta», «¿Quién eres?», «¿Qué vas a hacer?» y menú de cuenta en panel. |
+
+---
+
+## Anexo A · Formato visual de los pendientes
+
+Cuando Brandon pida los pendientes, se dibujan con la herramienta de visuales (`show_widget`, HTML) con **exactamente este formato**: un árbol con una línea vertical a la izquierda y una tarjeta por bloque (Para empezar a usarlo / Mejoras / Al final), cada fila con **número · tarea · pastilla** de quién la hace. Pastillas: ámbar = necesita a Brandon (`br`), azul = lo hace Claude solo (`cl`), gris = sin decidir u opcional (`ne`), verde = hecho (`ok`, solo si se enseña lo hecho ese día). Debajo, una frase como mucho. Plantilla (rellenar con la sección 9):
+
+```html
+<style>
+.g{border:0.5px solid var(--border);border-radius:12px;padding:12px 14px;margin:0 0 10px 18px;position:relative}
+.g:before{content:"";position:absolute;left:-18px;top:22px;width:18px;border-top:0.5px solid var(--border-strong)}
+.h{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;color:var(--text-primary);margin-bottom:6px}
+.it{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:0.5px solid var(--border);font-size:14px;color:var(--text-primary)}
+.it:first-of-type{border-top:none}
+.n{width:24px;color:var(--text-muted);font-size:13px}.t{flex:1}
+.p{font-size:12px;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.ok{background:var(--bg-success);color:var(--text-success)}.br{background:var(--bg-warning);color:var(--text-warning)}
+.cl{background:var(--bg-accent);color:var(--text-accent)}.ne{background:var(--bg-neutral);color:var(--text-secondary)}
+.sub{font-size:12px;color:var(--text-secondary);padding:2px 0 4px 34px}
+</style>
+<h2 class="sr-only">Pendientes de Wareorders por bloque y con quién los hace</h2>
+<div style="padding:0.5rem 0;border-left:0.5px solid var(--border-strong);margin-left:8px">
+  <div style="display:flex;align-items:center;gap:8px;margin:0 0 12px 10px;font-size:16px;font-weight:500;color:var(--text-primary)"><i class="ti ti-list-tree" aria-hidden="true"></i>Lo que falta · Wareorders · DD/MM/AAAA</div>
+  <div class="g"><div class="h"><i class="ti ti-player-play" aria-hidden="true"></i>Para empezar a usarlo</div>
+    <div class="it"><span class="n">1</span><span class="t">Tarea</span><span class="p br">Brandon · detalle</span></div>
+    <div class="sub">Detalle corto opcional</div>
+  </div>
+  <div class="g"><div class="h"><i class="ti ti-sparkles" aria-hidden="true"></i>Mejoras</div>…</div>
+  <div class="g" style="margin-bottom:0"><div class="h"><i class="ti ti-flag" aria-hidden="true"></i>Al final</div>…</div>
+</div>
+```
