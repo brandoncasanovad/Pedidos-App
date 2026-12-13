@@ -3,8 +3,11 @@
 --  Idempotente: se puede ejecutar varias veces.
 --
 --  · MOTIVOS: códigos fijos 01–11 (los de SAP). La descripción es opcional y la edita el maestro.
---  · JORNADA: una libreta abierta por restaurante. Sala y Cocina anotan a la vez en la misma
---    jornada, cada merma es un apunte propio (nunca se juntan ni se pisan).
+--  · JORNADA: una libreta abierta por restaurante, en la que escriben varias personas a la vez.
+--  · LÍNEAS: dentro de la misma zona, el mismo artículo con el mismo motivo (y formato) SE SUMA a la
+--    línea que ya hay; otro motivo es otra línea. Cada zona lleva sus propias líneas.
+--    La suma la hace la base de una en una (nunca se pierde una suma aunque dos personas anoten a la vez)
+--    y cada aportación queda guardada aparte (quién, cuánto, cuándo, nota y foto) en mermas_aportes.
 --    Si nadie la cierra, se cierra sola la primera vez que alguien usa Mermas otro día.
 --  · SIN DUPLICADOS: cada apunte lleva un id del dispositivo (cliente_id); si se reenvía
 --    al volver la red, no se repite.
@@ -137,30 +140,58 @@ begin
   return n;
 end $$;
 
--- ---------- Apuntes de merma ----------
+-- ---------- Líneas de merma y aportaciones ----------
 alter table public.mermas add column if not exists jornada_id uuid references public.mermas_jornadas(id);
 alter table public.mermas add column if not exists persona text;
 alter table public.mermas add column if not exists cliente_id uuid;
 create unique index if not exists mermas_cliente_idx on public.mermas (cliente_id) where cliente_id is not null;
 create index if not exists mermas_jornada_idx on public.mermas (jornada_id);
+-- Una línea viva por jornada + zona + artículo + motivo + formato: lo que coincide se suma
+create unique index if not exists mermas_linea_idx on public.mermas
+  (jornada_id, (coalesce(zona, '')), articulo_id, motivo, (lower(coalesce(formato, ''))))
+  where anulada_at is null and jornada_id is not null;
 -- Motivo: ahora el código 01–11 (las mermas antiguas, si las hubiera, se respetan)
 alter table public.mermas drop constraint if exists mermas_motivo_check;
 alter table public.mermas add constraint mermas_motivo_check check (motivo ~ '^(0[1-9]|1[01])$') not valid;
 
+create table if not exists public.mermas_aportes (
+  id             uuid primary key default gen_random_uuid(),
+  merma_id       uuid not null references public.mermas(id) on delete cascade,
+  restaurante_id uuid not null references public.restaurantes(id) on delete cascade,
+  cantidad       numeric not null check (cantidad > 0),
+  persona        text,
+  creado_por     text,
+  cliente_id     uuid unique,              -- id del dispositivo: un reenvío no suma dos veces
+  fecha          timestamptz not null default now(),
+  nota           text,
+  foto_url       text,
+  caducidad_id   uuid references public.caducidades(id) on delete set null,
+  anulado_at     timestamptz, anulado_por text, anulado_motivo text
+);
+create index if not exists mermas_aportes_merma_idx on public.mermas_aportes (merma_id);
+alter table public.mermas_aportes enable row level security;
+revoke all on public.mermas_aportes from anon, authenticated;
+grant select on public.mermas_aportes to authenticated;
+drop policy if exists "leer" on public.mermas_aportes;
+create policy "leer" on public.mermas_aportes for select to authenticated using (public.permiso(restaurante_id, 'mermas'));
+do $$ begin alter publication supabase_realtime add table public.mermas_aportes; exception when duplicate_object or undefined_object then null; end $$;
+
+drop function if exists public.merma_registrar(jsonb);
 create or replace function public.merma_registrar(p jsonb)
-returns uuid language plpgsql security definer set search_path = public as $$
+returns json language plpgsql security definer set search_path = public as $$
 declare
   r   uuid := (p->>'restaurante_id')::uuid;
   cid uuid := nullif(p->>'cliente_id', '')::uuid;
-  aid uuid; a articulos; mid uuid; jid uuid; f timestamptz;
+  q   numeric := (p->>'cantidad')::numeric;
+  aid uuid; a articulos; m mermas; jid uuid; f timestamptz; previa numeric;
 begin
   if not permiso(r, 'mermas') then raise exception 'No tienes permiso de mermas'; end if;
-  -- Reenvío de un apunte que ya llegó: no se repite
+  -- Reenvío de una aportación que ya llegó: no se suma otra vez
   if cid is not null then
-    select id into mid from mermas where cliente_id = cid;
-    if mid is not null then return mid; end if;
+    select m2.* into m from mermas_aportes ap join mermas m2 on m2.id = ap.merma_id where ap.cliente_id = cid;
+    if m.id is not null then return json_build_object('id', m.id, 'cantidad', m.cantidad, 'sumado', false, 'repetido', true); end if;
   end if;
-  if coalesce((p->>'cantidad')::numeric, 0) <= 0 then raise exception 'Indica la cantidad'; end if;
+  if coalesce(q, 0) <= 0 then raise exception 'Indica la cantidad'; end if;
   if coalesce(p->>'motivo', '') !~ '^(0[1-9]|1[01])$' then raise exception 'Elige el motivo (01–11)'; end if;
   aid := coalesce(nullif(p->>'articulo_id', '')::uuid, articulo_de(p->>'nombre'));
   select * into a from articulos where id = aid;
@@ -168,32 +199,60 @@ begin
   -- Hora en que se anotó en el dispositivo (si llega más tarde por falta de red), nunca en el futuro
   f := least(coalesce(nullif(p->>'fecha', '')::timestamptz, now()), now());
   if f < now() - interval '3 days' then f := now(); end if;
+  -- Misma zona + artículo + motivo + formato → se suma (atómico); si no, línea nueva
   insert into mermas (restaurante_id, articulo_id, nombre, id_sap, codigo, unidad, cantidad, formato, factor, motivo, zona, nota,
-                      foto_url, caducidad_id, creado_por, persona, jornada_id, cliente_id, fecha)
-  values (r, aid, coalesce(a.nombre, trim(p->>'nombre')), a.id_sap, a.codigo, coalesce(a.unidad, 'ud'), (p->>'cantidad')::numeric,
+                      foto_url, caducidad_id, creado_por, persona, jornada_id, fecha)
+  values (r, aid, coalesce(a.nombre, trim(p->>'nombre')), a.id_sap, a.codigo, coalesce(a.unidad, 'ud'), q,
           coalesce(nullif(trim(p->>'formato'), ''), a.unidad, 'ud'), nullif(p->>'factor', '')::numeric, p->>'motivo',
-          nullif(trim(p->>'zona'), ''), nullif(trim(p->>'nota'), ''), nullif(p->>'foto_url', ''), nullif(p->>'caducidad_id', '')::uuid,
-          nombre_usuario(), nullif(trim(p->>'persona'), ''), jid, cid, f)
-  on conflict (cliente_id) where cliente_id is not null do nothing
-  returning id into mid;
-  if mid is null then select id into mid from mermas where cliente_id = cid; end if;
-  return mid;
+          nullif(trim(p->>'zona'), ''), null, null, null, nombre_usuario(), nullif(trim(p->>'persona'), ''), jid, f)
+  on conflict (jornada_id, (coalesce(zona, '')), articulo_id, motivo, (lower(coalesce(formato, ''))))
+    where anulada_at is null and jornada_id is not null
+  do update set cantidad = mermas.cantidad + excluded.cantidad
+  returning * into m;
+  insert into mermas_aportes (merma_id, restaurante_id, cantidad, persona, creado_por, cliente_id, fecha, nota, foto_url, caducidad_id)
+  values (m.id, r, q, nullif(trim(p->>'persona'), ''), nombre_usuario(), cid, f,
+          nullif(trim(p->>'nota'), ''), nullif(p->>'foto_url', ''), nullif(p->>'caducidad_id', '')::uuid);
+  return json_build_object('id', m.id, 'cantidad', m.cantidad, 'formato', m.formato, 'sumado', m.cantidad > q, 'repetido', false);
 end $$;
 
--- Anular: en la jornada abierta cualquiera con permiso de mermas; cerrada, solo un responsable
+-- Quitar una aportación: resta de su línea (si llega a 0, la línea queda anulada)
+create or replace function public.aporte_quitar(p_aporte uuid, p_motivo text default null)
+returns json language plpgsql security definer set search_path = public as $$
+declare ap mermas_aportes; m mermas; abierta boolean;
+begin
+  select * into ap from mermas_aportes where id = p_aporte;
+  if ap.id is null or not permiso(ap.restaurante_id, 'mermas') then raise exception 'Sin permiso'; end if;
+  if ap.anulado_at is not null then raise exception 'Ya estaba quitada'; end if;
+  select * into m from mermas where id = ap.merma_id for update;   -- de una en una con las sumas
+  select estado = 'abierta' into abierta from mermas_jornadas where id = m.jornada_id;
+  if (m.exportada_at is not null or not coalesce(abierta, false)) and not (permiso(m.restaurante_id, 'catalogo') or es_superadmin()) then
+    raise exception 'La jornada ya está cerrada: solo un responsable puede cambiarla';
+  end if;
+  update mermas_aportes set anulado_at = now(), anulado_por = nombre_usuario(), anulado_motivo = nullif(trim(coalesce(p_motivo, '')), '') where id = p_aporte;
+  if m.cantidad - ap.cantidad <= 0 then
+    update mermas set cantidad = ap.cantidad, anulada_at = now(), anulada_por = nombre_usuario(), anulada_motivo = coalesce(nullif(trim(coalesce(p_motivo, '')), ''), 'Sin aportaciones')
+     where id = m.id returning * into m;
+  else
+    update mermas set cantidad = cantidad - ap.cantidad where id = m.id returning * into m;
+  end if;
+  return json_build_object('id', m.id, 'cantidad', m.cantidad, 'anulada', m.anulada_at is not null);
+end $$;
+
+-- Anular la línea entera: en la jornada abierta cualquiera con permiso de mermas; cerrada, solo un responsable
 create or replace function public.merma_anular(p_id uuid, p_motivo text default null)
 returns void language plpgsql security definer set search_path = public as $$
 declare m mermas; abierta boolean;
 begin
-  select * into m from mermas where id = p_id;
+  select * into m from mermas where id = p_id for update;
   if not found or not permiso(m.restaurante_id, 'mermas') then raise exception 'Sin permiso'; end if;
   if m.anulada_at is not null then raise exception 'Ya estaba anulada'; end if;
   select estado = 'abierta' into abierta from mermas_jornadas where id = m.jornada_id;
-  if (m.exportada_at is not null or not coalesce(abierta, false))
+  if (m.exportada_at is not null or (m.jornada_id is not null and not coalesce(abierta, false)))
      and not (permiso(m.restaurante_id, 'catalogo') or es_superadmin()) then
     raise exception 'La jornada ya está cerrada: solo un responsable puede anularla';
   end if;
   update mermas set anulada_at = now(), anulada_por = nombre_usuario(), anulada_motivo = nullif(trim(coalesce(p_motivo, '')), '') where id = p_id;
+  update mermas_aportes set anulado_at = now(), anulado_por = nombre_usuario(), anulado_motivo = 'Línea anulada' where merma_id = p_id and anulado_at is null;
 end $$;
 
 -- ---------- Permisos de ejecución ----------
@@ -203,7 +262,7 @@ begin
   foreach f in array array[
     'public.motivo_merma_guardar(text, text)', 'public.restaurante_correo_mermas(uuid, text)',
     'public.jornada_actual(uuid)', 'public.jornada_cerrar(uuid, text)', 'public.jornada_enviada(uuid)',
-    'public.merma_registrar(jsonb)', 'public.merma_anular(uuid, text)'] loop
+    'public.merma_registrar(jsonb)', 'public.merma_anular(uuid, text)', 'public.aporte_quitar(uuid, text)'] loop
     execute format('revoke execute on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated', f);
   end loop;

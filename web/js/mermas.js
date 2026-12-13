@@ -1,13 +1,15 @@
 // =====================================================================
 //  Módulo Mermas (como la libreta de la app antigua, sobre el catálogo maestro)
 //  · Anotar: artículos de la zona del dispositivo, ficha rápida (cantidad, formato, motivo 01–11, nota, foto).
-//  · Libreta de hoy: la jornada del restaurante. Sala y Cocina anotan a la vez: cada merma es un apunte propio.
+//  · Libreta de hoy: la jornada del restaurante, compartida. En la misma zona, el mismo artículo con el mismo
+//    motivo y formato se SUMA a su línea (la base suma de una en una); otro motivo u otra zona, otra línea.
+//    Cada aportación (quién, cuánto, cuándo) queda guardada y se puede quitar.
 //  · Histórico: una tarjeta por jornada, Excel SAP y envío por correo.
 //  Sin conexión: el apunte queda en el dispositivo con su id y se envía solo, sin duplicarse.
 //  Parte de index.html; comparte sus variables y funciones globales.
 // =====================================================================
 
-const MER={sub:'anotar',sec:'',busca:'',sel:null,f:{},jornada:null,lista:[],motivos:[],frecuentes:[],jornadas:[],abiertas:new Set(),periodo:'30d'};
+const MER={aportes:[],sub:'anotar',sec:'',busca:'',sel:null,f:{},jornada:null,lista:[],motivos:[],frecuentes:[],jornadas:[],abiertas:new Set(),periodo:'30d'};
 
 function motivoTexto(cod){
   const m=(MER.motivos||[]).find(x=>x.codigo===cod);
@@ -34,7 +36,9 @@ async function cargarJornadaMermas(){
     MER.jornada=data||null;
     if(MER.jornada){
       MER.lista=await cargarTodasLasFilas(()=>sb.from('mermas').select('*').eq('jornada_id',MER.jornada.id).order('fecha',{ascending:false}).order('id'));
-    }else MER.lista=[];
+      const ids=MER.lista.map(m=>m.id);
+      MER.aportes=ids.length?await cargarTodasLasFilas(()=>sb.from('mermas_aportes').select('*').in('merma_id',ids).order('fecha').order('id')):[];
+    }else{MER.lista=[];MER.aportes=[]}
   }catch(e){if(!esRed(e))toast('Error: '+(e.message||e),true)}
   const n=MER.lista.filter(m=>!m.anulada_at).length+colaMermas().length,d=$('dot-libreta');
   if(d){d.style.display=n&&MER.jornada?.estado!=='cerrada'?'inline-flex':'none';d.textContent=n}
@@ -71,7 +75,7 @@ function pintarAnotar(){
   }else if(MER.sec==='__frec__')L=frec;
   else if(MER.sec==='__todo__')L=zona.map(x=>x.a);
   else L=zona.filter(x=>x.sec===MER.sec).map(x=>x.a);
-  const hoy=new Set(MER.lista.filter(m=>!m.anulada_at).map(m=>m.articulo_id));
+  const hoy=new Set(MER.lista.filter(m=>!m.anulada_at&&(!DEV.origen||mismaZona(m.zona||'',DEV.origen))).map(m=>m.articulo_id));
   const chip=(k,t)=>`<button class="chip ${MER.sec===k&&!q?'active':''}" onclick="MER.sec='${k}';MER.busca='';$('me-busca').value='';pintarAnotar()">${esc(t)}</button>`;
   const n=MER.lista.filter(m=>!m.anulada_at).length+colaMermas().length;
   c.querySelector('.me-cab-n').textContent=n;
@@ -136,9 +140,10 @@ async function registrarMerma(){
       if(up.error)throw up.error;
       p.foto_url=sb.storage.from('mermas').getPublicUrl(ruta).data.publicUrl;
     }
-    const{error}=await sb.rpc('merma_registrar',{p});
+    const{data,error}=await sb.rpc('merma_registrar',{p});
     if(error)throw error;
-    toast(`${I('check')} Anotado: ${fmtNum(f.cantidad)} ${esc(f.formato)} de ${esc(a.nombre)} · ${esc(motivoTexto(f.motivo))}`);
+    toast(data&&data.sumado?`${I('check')} Sumado a la línea de ${esc(a.nombre)} (${esc(motivoTexto(f.motivo))}): ahora ${fmtNum(data.cantidad)} ${esc(f.formato)}`
+      :`${I('check')} Anotado: ${fmtNum(f.cantidad)} ${esc(f.formato)} de ${esc(a.nombre)} · ${esc(motivoTexto(f.motivo))}`);
   }catch(e){
     if(!esRed(e)){if(b)b.disabled=false;return toast(e.message||String(e),true)}
     const cola=colaMermas();cola.push(p);lsSet('mermas_cola_'+R.id,cola);
@@ -176,36 +181,69 @@ function escanearMerma(){
 }
 
 // ---------- Libreta de hoy ----------
+function aportesDe(mid){return (MER.aportes||[]).filter(x=>x.merma_id===mid&&!x.anulado_at)}
+function personasDe(m){const L=aportesDe(m.id);const P=[...new Set(L.map(x=>x.persona||corto86(x.creado_por||'')).filter(Boolean))];return P.length?P:[m.persona||corto86(m.creado_por||'')]}
 function pintarLibreta(){
   const c=$('me-libreta');if(!c)return;
   const j=MER.jornada,cerrada=j&&j.estado==='cerrada',L=MER.lista.filter(m=>!m.anulada_at),cola=colaMermas();
-  const personas=new Set(L.map(m=>m.persona||m.creado_por)).size,motivos=new Set(L.map(m=>m.motivo)).size;
+  const personas=new Set((MER.aportes||[]).filter(x=>!x.anulado_at).map(x=>x.persona||x.creado_por)).size||new Set(L.map(m=>m.persona||m.creado_por)).size;
   const fecha=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'numeric'});
+  // Mi zona primero; dentro, lo último tocado arriba
+  const zonas=[...new Set(L.map(m=>m.zona||'Sin zona'))].sort((x,y)=>(mismaZona(y,DEV.origen||'')-mismaZona(x,DEV.origen||''))||x.localeCompare(y,'es'));
+  const ultima=m=>{const A=aportesDe(m.id);return A.length?A[A.length-1].fecha:m.fecha};
+  const linea=m=>{const A=aportesDe(m.id),P=personasDe(m);return `<div class="me-linea">
+      <span class="me-cod" title="${esc(motivoTexto(m.motivo))}" aria-label="${esc(motivoTexto(m.motivo))}">${esc(m.motivo)}</span>
+      <button class="me-linea-txt" onclick="verLineaMerma('${m.id}')"><b>${esc(m.nombre)}</b>
+        <small>${esc(P.join(', '))}${A.length>1?' · '+A.length+' aportaciones':''} · ${horaES(ultima(m))}${A.some(x=>x.nota)?' · '+I('note'):''}${A.some(x=>x.foto_url)?' · '+I('camera'):''}</small></button>
+      <span class="me-linea-cant"><b>${fmtNum(m.cantidad)}</b><small>${esc(m.formato||'')}</small></span></div>`};
   c.innerHTML=`<div class="me-estado ${cerrada?'cerrada':''}">
       <span class="me-estado-ico">${I(cerrada?'lock':'note')}</span>
       <span><b>${!j?'Sin mermas hoy':cerrada?'Jornada cerrada'+(j.cerrada_at?' a las '+horaES(j.cerrada_at):''):'Jornada abierta'}</b>
-      <small>${!j?'La jornada se abre sola con la primera merma.':cerrada?(j.automatico?'Cierre automático':'Cerrada por '+esc(j.cerrada_por||''))+(j.enviada_at?' · enviada':' · falta enviarla'):'Todas las zonas anotan aquí, cada una en su apunte. Se puede corregir hasta cerrarla.'}</small></span></div>
+      <small>${!j?'La libreta se abre sola con la primera merma.':cerrada?(j.automatico?'Cierre automático':'Cerrada por '+esc(j.cerrada_por||''))+(j.enviada_at?' · enviada':' · falta enviarla'):'Libreta compartida: en tu zona, el mismo artículo con el mismo motivo se suma a su línea.'}</small></span></div>
     <p class="muted me-fecha">${esc(fecha.charAt(0).toUpperCase()+fecha.slice(1))}</p>
-    ${L.length?`<div class="me-totales"><div><b>${L.length}</b><small>anotadas</small></div><div><b>${personas}</b><small>${personas===1?'persona':'personas'}</small></div><div><b>${motivos}</b><small>${motivos===1?'motivo':'motivos'}</small></div></div>`:''}
+    ${L.length?`<div class="me-totales"><div><b>${L.length}</b><small>${L.length===1?'línea':'líneas'}</small></div><div><b>${personas}</b><small>${personas===1?'persona':'personas'}</small></div><div><b>${zonas.length}</b><small>${zonas.length===1?'zona':'zonas'}</small></div></div>`:''}
     ${cola.length?`<p class="me-aviso">${I('wifi-off')} ${cola.length} ${cola.length===1?'merma pendiente':'mermas pendientes'} de enviar desde este dispositivo</p>`:''}
-    <div class="me-lineas">${L.map(m=>`<div class="me-linea">
-        <span class="me-cod" title="${esc(motivoTexto(m.motivo))}" aria-label="${esc(motivoTexto(m.motivo))}">${esc(m.motivo)}</span>
-        <button class="me-linea-txt" onclick="verMerma('${m.id}')"><b>${esc(m.nombre)}</b>
-          <small>${fmtNum(m.cantidad)} ${esc(m.formato||'')} · ${esc(m.zona||'—')} · ${esc(m.persona||corto86(m.creado_por||''))} ${horaES(m.fecha)}${m.nota?' · '+I('note'):''}${m.foto_url?' · '+I('camera'):''}</small></button>
-        ${!cerrada?`<button class="me-borrar" aria-label="Anular ${esc(m.nombre)}" onclick="anularMerma('${m.id}')">${I('trash')}</button>`:''}</div>`).join('')
-      ||'<div class="empty">Nada anotado todavía.</div>'}</div>
+    ${zonas.map(z=>`<h3 class="sec-t me-zona-t">${I('pin')} ${esc(z)}${mismaZona(z,DEV.origen||'')?' <span class="badge b-az">tu zona</span>':''}</h3>
+      <div class="me-lineas">${L.filter(m=>(m.zona||'Sin zona')===z).sort((x,y)=>new Date(ultima(y))-new Date(ultima(x))).map(linea).join('')}</div>`).join('')
+      ||'<div class="empty">Nada anotado todavía.</div>'}
     <div class="me-pie">${j&&!cerrada?`<button class="btn me-anotar-b" onclick="cerrarJornadaMermas()" ${L.length?'':'disabled'}>${I('lock')} Cerrar jornada</button>
-        <small class="muted">Si nadie la cierra, se cierra sola al abrir la app otro día.</small>`
+        <small class="muted">Se cierra para todas las zonas. Si nadie la cierra, se cierra sola al abrir la app otro día.</small>`
       :cerrada?`<div class="me-pie-g"><button class="btn btn-borde" onclick="excelJornada('${j.id}')">${I('download')} Excel SAP</button>
         <button class="btn me-anotar-b" onclick="correoJornada('${j.id}')">${I('mail')} Enviar por correo</button></div>
         <small class="muted">${R.correo_mermas?'Se descarga el Excel y se abre el correo para '+esc(R.correo_mermas):'Sin correo de mermas: ponlo en Ajustes'}</small>`:''}</div>`;
 }
-async function anularMerma(id){
-  const m=MER.lista.find(x=>x.id===id);if(!m)return;
-  const motivo=await pedirTexto(`¿Anular ${fmtNum(m.cantidad)} ${m.formato||''} de ${m.nombre}? Puedes decir por qué (opcional).`,'');if(motivo===null)return;
+// Detalle de una línea: quién aportó cuánto; quitar una aportación o anular la línea
+async function verLineaMerma(id,hist){
+  let m=(hist?MER.lineasHist:MER.lista).find(x=>x.id===id)||MER.lista.find(x=>x.id===id);if(!m)return;
+  let A=(MER.aportes||[]).filter(x=>x.merma_id===id);
+  if(hist||!A.length){const r=await sb.from('mermas_aportes').select('*').eq('merma_id',id).order('fecha');A=r.data||[]}
+  const abierta=!hist&&MER.jornada&&MER.jornada.id===m.jornada_id&&MER.jornada.estado==='abierta'&&!m.anulada_at;
+  const v=await dialogo({html:`<b>${esc(m.nombre)}</b><div style="text-align:left;margin-top:10px;font-size:14px;line-height:1.55">
+      <b>${fmtNum(m.cantidad)} ${esc(m.formato||'')}</b>${m.factor?` (= ${fmtNum(cantidadBase(m.cantidad,m.factor))} ${esc(m.unidad||'')})`:''} · ${esc(motivoTexto(m.motivo))} · ${esc(m.zona||'—')}<br>
+      ${m.id_sap?'ID SAP '+esc(m.id_sap)+'<br>':''}
+      ${m.anulada_at?`<span class="rojo">Anulada ${fechaCorta(m.anulada_at)} por ${esc(corto86(m.anulada_por||''))}${m.anulada_motivo?': '+esc(m.anulada_motivo):''}</span><br>`:''}
+      <div class="me-aportes">${A.map(x=>`<div class="me-aporte ${x.anulado_at?'quitado':''}"><span><b>+${fmtNum(x.cantidad)}</b> ${esc(x.persona||corto86(x.creado_por||''))} · ${horaES(x.fecha)}
+          ${x.nota?'<br><small>'+I('note')+' '+esc(x.nota)+'</small>':''}${x.anulado_at?'<br><small class="rojo">Quitada por '+esc(corto86(x.anulado_por||''))+(x.anulado_motivo?': '+esc(x.anulado_motivo):'')+'</small>':''}
+          ${x.foto_url?`<img class="foto-grande" src="${esc(x.foto_url)}" alt="" style="margin-top:6px">`:''}</span>
+          ${abierta&&!x.anulado_at?`<button class="btn-link rojo" onclick="quitarAporte('${x.id}')">Quitar</button>`:''}</div>`).join('')||'<p class="muted">Sin detalle de aportaciones.</p>'}</div></div>`,
+    botones:[...(abierta||(hist&&!m.anulada_at)?[{texto:'Anular la línea',valor:'anular',clase:'btn-rojo-b'}]:[]),{texto:'Cerrar',valor:null,clase:'btn-azul'}]});
+  if(v==='anular')anularMerma(id,hist);
+}
+async function quitarAporte(aid){
+  const x=(MER.aportes||[]).find(a=>a.id===aid);
+  $('dlg-botones').querySelector('button:last-child')?.click();
+  const motivo=await pedirTexto(`¿Quitar ${x?fmtNum(x.cantidad):''} de ${x?esc(x.persona||''):''} de esta línea? Puedes decir por qué (opcional).`,'');if(motivo===null)return;
+  const{data,error}=await sb.rpc('aporte_quitar',{p_aporte:aid,p_motivo:motivo});
+  if(error)return toast(error.message,true);
+  toast(data&&data.anulada?'Aportación quitada: la línea queda vacía y anulada':'Aportación quitada: la línea queda en '+fmtNum(data?.cantidad));cargarMermas();
+}
+async function anularMerma(id,hist){
+  const m=(hist?MER.lineasHist:MER.lista).find(x=>x.id===id)||MER.lista.find(x=>x.id===id);if(!m)return;
+  const n=aportesDe(id).length;
+  const motivo=await pedirTexto(`¿Anular la línea entera (${fmtNum(m.cantidad)} ${m.formato||''} de ${m.nombre}${n>1?', '+n+' aportaciones':''})? Puedes decir por qué (opcional).`,'');if(motivo===null)return;
   const{error}=await sb.rpc('merma_anular',{p_id:id,p_motivo:motivo});
   if(error)return toast(error.message,true);
-  toast('Apunte anulado');cargarMermas();
+  toast('Línea anulada');hist?cargarHistoricoMermas():cargarMermas();
 }
 async function cerrarJornadaMermas(){
   const j=MER.jornada;if(!j)return;
@@ -218,18 +256,23 @@ async function cerrarJornadaMermas(){
 
 // ---------- Excel SAP y correo ----------
 async function filasJornada(jid){
-  const L=await cargarTodasLasFilas(()=>sb.from('mermas').select('*').eq('jornada_id',jid).is('anulada_at',null).order('fecha').order('id'));
+  const L=await cargarTodasLasFilas(()=>sb.from('mermas').select('*').eq('jornada_id',jid).is('anulada_at',null).order('zona').order('fecha').order('id'));
+  const ids=L.map(m=>m.id);
+  const A=ids.length?await cargarTodasLasFilas(()=>sb.from('mermas_aportes').select('*').in('merma_id',ids).is('anulado_at',null).order('fecha').order('id')):[];
+  const de=id=>A.filter(x=>x.merma_id===id);
   const centro=R.centro_sap||'';
   return L.map(m=>({'ID SAP':m.id_sap||'','Código Producto':m.codigo||'','Producto':m.nombre,'Área':m.zona||'','Cantidad':Number(m.cantidad),'Formato':m.formato||'',
     'Código Motivo':m.motivo,'Motivo':(MER.motivos.find(x=>x.codigo===m.motivo)||{}).descripcion||'','Cantidad en unidad base':cantidadBase(m.cantidad,m.factor),'Unidad':m.unidad||'',
-    'Centro SAP':centro,'Fecha':isoDe(new Date(m.fecha)),'Hora':horaES(m.fecha),'Persona':m.persona||'','Registrado por':m.creado_por||'','Nota':m.nota||'','Foto':m.foto_url||''}));
+    'Centro SAP':centro,'Fecha':isoDe(new Date(m.fecha)),'Hora':horaES(m.fecha),
+    'Personas':[...new Set(de(m.id).map(x=>x.persona||corto86(x.creado_por||'')).filter(Boolean))].join(', ')||m.persona||'',
+    'Aportaciones':de(m.id).length||1,'Nota':de(m.id).map(x=>x.nota).filter(Boolean).join(' · ')||m.nota||'','Foto':de(m.id).map(x=>x.foto_url).filter(Boolean).join(' ')||m.foto_url||''}));
 }
 async function excelJornada(jid,sinMarcar){
   const j=(MER.jornadas||[]).find(x=>x.id===jid)||MER.jornada;
   const filas=await filasJornada(jid);
   if(!filas.length){toast('Esta jornada no tiene mermas',true);return false}
   const nombre=`Mermas_${R.nombre}_${j?.fecha||isoDe(new Date())}.xlsx`;
-  if(!descargarExcel(nombre,'Mermas',filas,[14,16,34,12,10,12,13,26,14,10,12,11,7,14,16,24,30]))return false;
+  if(!descargarExcel(nombre,'Mermas',filas,[14,16,34,12,10,12,13,26,14,10,12,11,7,22,12,28,30]))return false;
   if(!sinMarcar){const{error}=await sb.rpc('jornada_enviada',{p_jornada:jid});if(error)toast(error.message,true)}
   return true;
 }
@@ -270,27 +313,10 @@ function pintarHistoricoMermas(){
           <small>${Object.entries(pm).sort().map(([k,n])=>`<span class="me-cod-s">${k}</span>×${n}`).join(' ')}</small></span>
           ${est}</button>
         ${open?`<div class="me-lineas">${L.map(m=>`<div class="me-linea ${m.anulada_at?'anulada':''}"><span class="me-cod">${esc(m.motivo)}</span>
-            <button class="me-linea-txt" onclick="verMerma('${m.id}',true)"><b>${esc(m.nombre)}</b><small>${fmtNum(m.cantidad)} ${esc(m.formato||'')} · ${esc(m.zona||'—')} · ${esc(m.persona||corto86(m.creado_por||''))} ${horaES(m.fecha)}${m.anulada_at?' · <span class="rojo">anulada</span>':''}</small></button></div>`).join('')||'<div class="empty">Sin mermas.</div>'}</div>
+            <button class="me-linea-txt" onclick="verLineaMerma('${m.id}',true)"><b>${esc(m.nombre)}</b><small>${esc(m.zona||'—')} · ${horaES(m.fecha)}${m.anulada_at?' · <span class="rojo">anulada</span>':''}</small></button><span class="me-linea-cant"><b>${fmtNum(m.cantidad)}</b><small>${esc(m.formato||'')}</small></span></div>`).join('')||'<div class="empty">Sin mermas.</div>'}</div>
           ${j.estado==='cerrada'&&V.length?`<div class="me-pie-g"><button class="btn btn-borde btn-sm" onclick="excelJornada('${j.id}')">${I('download')} Excel SAP</button><button class="btn btn-azul btn-sm" onclick="correoJornada('${j.id}')">${I('mail')} Enviar por correo</button></div>`:''}`:''}
       </div>`}).join('')||'<div class="empty">No hay jornadas en este periodo.</div>'}`;
 }
-async function verMerma(id,hist){
-  const m=(hist?MER.lineasHist:MER.lista).find(x=>x.id===id)||MER.lista.find(x=>x.id===id);if(!m)return;
-  const v=await dialogo({html:`<b>${esc(m.nombre)}</b><div style="text-align:left;margin-top:10px;font-size:14px;line-height:1.6">
-      ${fmtNum(m.cantidad)} ${esc(m.formato||'')}${m.factor?` (= ${fmtNum(cantidadBase(m.cantidad,m.factor))} ${esc(m.unidad||'')})`:''} · ${esc(motivoTexto(m.motivo))}<br>
-      ${m.id_sap?'ID SAP '+esc(m.id_sap)+'<br>':''}${fechaCorta(m.fecha)}${m.zona?' · '+esc(m.zona):''} · ${esc(m.persona||'')}${m.persona?' ('+esc(corto86(m.creado_por||''))+')':esc(m.creado_por||'')}<br>
-      ${m.nota?I('note')+' '+esc(m.nota)+'<br>':''}
-      ${m.exportada_at?'Exportada '+fechaCorta(m.exportada_at)+' por '+esc(corto86(m.exportada_por||''))+'<br>':''}
-      ${m.anulada_at?`<span class="rojo">Anulada ${fechaCorta(m.anulada_at)} por ${esc(corto86(m.anulada_por||''))}${m.anulada_motivo?': '+esc(m.anulada_motivo):''}</span>`:''}
-      ${m.foto_url?`<img class="foto-grande" src="${esc(m.foto_url)}" alt="" style="margin-top:10px">`:''}</div>`,
-    botones:[...(m.anulada_at?[]:[{texto:'Anular',valor:'anular',clase:'btn-rojo-b'}]),{texto:'Cerrar',valor:null,clase:'btn-azul'}]});
-  if(v!=='anular')return;
-  const motivo=await pedirTexto('¿Por qué se anula? (opcional)','');if(motivo===null)return;
-  const{error}=await sb.rpc('merma_anular',{p_id:id,p_motivo:motivo});
-  if(error)return toast(error.message,true);
-  toast('Merma anulada');cargarMermas();
-}
-
 // ---------- Ajustes de Mermas: correo del restaurante y motivos 01–11 ----------
 async function htmlAjustesMermas(){
   const P=UI.P||{};

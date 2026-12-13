@@ -41,7 +41,7 @@ select pg_temp.espera((select reabierto_por from inventarios)='maestro@x','reape
 -- Mermas
 select pg_temp.como('00000000-0000-0000-0000-00000000000c');
 create temp table m(i uuid) on commit drop; grant all on m to authenticated;
-insert into m select merma_registrar('{"restaurante_id":"11111111-0000-0000-0000-000000000001","nombre":"limones","cantidad":2,"formato":"Unidad","motivo":"02","zona":"SALA"}');
+insert into m select (merma_registrar('{"restaurante_id":"11111111-0000-0000-0000-000000000001","nombre":"limones","cantidad":2,"formato":"Unidad","motivo":"02","zona":"SALA"}')->>'id')::uuid;
 select pg_temp.espera((select nombre||id_sap||creado_por from mermas)='Limones100200barra1','merma enlazada al maestro');
 select pg_temp.falla($$select merma_registrar('{"restaurante_id":"11111111-0000-0000-0000-000000000001","nombre":"x","cantidad":0,"motivo":"02"}')$$,'cantidad 0');
 select pg_temp.falla($$select merma_registrar('{"restaurante_id":"11111111-0000-0000-0000-000000000001","nombre":"x","cantidad":1,"motivo":"inventado"}')$$,'motivo fuera de lista');

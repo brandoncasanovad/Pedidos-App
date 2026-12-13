@@ -18,6 +18,7 @@ const T={restaurantes:window.__SINREST?[]:[{id:'r1',nombre:'Bar Uno',color:'#c24
  inventarios:[{id:'i-old',restaurante_id:'r1',ubicacion_id:'u-barra',ubicacion_nombre:'Barra',fecha:'2026-11-30',tipo:'completo',estado:'cerrado',creado:hace(12*864e5),creado_por:'barra1',cerrado_at:hace(12*864e5),cerrado_por:'barra1'}],
  inventario_lineas:[{id:'l-old1',inventario_id:'i-old',articulo_id:'a1',nombre:'Limones',area:'Fruta',cantidad:2,formato:'Caja',factor:10},{id:'l-old2',inventario_id:'i-old',articulo_id:'a2',nombre:'Tónica 200 ml',area:'Refrescos',cantidad:3,formato:'Caja',factor:24}],
  mermas:[{id:'m1',restaurante_id:'r1',articulo_id:'a3',nombre:'Ginebra',id_sap:'300',cantidad:1,formato:'botella',unidad:'botella',motivo:'02',zona:'SALA',persona:'Persona B',fecha:hace(2*36e5),creado_por:'barra1',jornada_id:'j1'}],
+ mermas_aportes:[{id:'ap0',merma_id:'m1',restaurante_id:'r1',cantidad:1,persona:'Persona B',fecha:hace(2*36e5)}],
  mermas_jornadas:[{id:'j1',restaurante_id:'r1',fecha:new Date().toISOString().slice(0,10),estado:'abierta',abierta_at:hace(3*36e5)}],
  mermas_motivos:Array.from({length:11},(_,i)=>({codigo:String(i+1).padStart(2,'0'),descripcion:i===0?'Caducidad':null}))};
 window.__T=T;
@@ -50,7 +51,14 @@ const RPC={
    if(a.p_cantidad!==null||a.p_sin_stock){const ar=articulos.find(x=>x.id===a.p_articulo),ua=T.ubicacion_articulos.find(x=>x.articulo_id===a.p_articulo);
    T.inventario_lineas.push({id:'l'+Math.random(),inventario_id:a.p_inventario,articulo_id:a.p_articulo,nombre:ar.nombre,id_sap:ar.id_sap,area:ua&&ua.area,cantidad:a.p_cantidad||0,formato:a.p_formato,factor:a.p_factor,sin_stock:a.p_sin_stock})}},
  inventario_estado:a=>{const i=T.inventarios.find(x=>x.id===a.p_inventario);i.estado=a.p_estado;if(a.p_estado==='cerrado'){i.cerrado_at=new Date().toISOString();i.cerrado_por='maestro'}},
- merma_registrar:a=>{if(T.mermas.some(m=>m.cliente_id&&m.cliente_id===a.p.cliente_id))return 'dup';let j=T.mermas_jornadas.find(x=>x.estado==='abierta');if(!j){j={id:'j'+Math.random(),restaurante_id:a.p.restaurante_id,fecha:new Date().toISOString().slice(0,10),estado:'abierta'};T.mermas_jornadas.push(j)}const ar=articulos.find(x=>x.id===a.p.articulo_id)||{};T.mermas.unshift({id:'m'+Math.random(),...a.p,nombre:ar.nombre||a.p.nombre,id_sap:ar.id_sap,jornada_id:j.id,fecha:new Date().toISOString(),creado_por:'maestro'});return 'x'},
+ merma_registrar:a=>{const p=a.p;if((T.mermas_aportes||[]).some(x=>x.cliente_id&&x.cliente_id===p.cliente_id))return {repetido:true};
+   let j=T.mermas_jornadas.find(x=>x.estado==='abierta');if(!j){j={id:'j'+Math.random(),restaurante_id:p.restaurante_id,fecha:new Date().toISOString().slice(0,10),estado:'abierta'};T.mermas_jornadas.push(j)}
+   const ar=articulos.find(x=>x.id===p.articulo_id)||{};
+   let m=T.mermas.find(x=>!x.anulada_at&&x.jornada_id===j.id&&(x.zona||'')===(p.zona||'')&&x.articulo_id===p.articulo_id&&x.motivo===p.motivo&&String(x.formato).toLowerCase()===String(p.formato).toLowerCase());
+   if(m)m.cantidad+=p.cantidad;else{m={id:'m'+Math.random(),restaurante_id:p.restaurante_id,articulo_id:p.articulo_id,nombre:ar.nombre||p.nombre,id_sap:ar.id_sap,cantidad:p.cantidad,formato:p.formato,factor:p.factor,motivo:p.motivo,zona:p.zona,persona:p.persona,jornada_id:j.id,fecha:new Date().toISOString(),creado_por:'maestro'};T.mermas.unshift(m)}
+   (T.mermas_aportes=T.mermas_aportes||[]).push({id:'ap'+Math.random(),merma_id:m.id,restaurante_id:p.restaurante_id,cantidad:p.cantidad,persona:p.persona,cliente_id:p.cliente_id,fecha:new Date().toISOString(),nota:p.nota,creado_por:'maestro'});
+   return {id:m.id,cantidad:m.cantidad,sumado:m.cantidad>p.cantidad}},
+ aporte_quitar:a=>{const x=T.mermas_aportes.find(y=>y.id===a.p_aporte);x.anulado_at=new Date().toISOString();const m=T.mermas.find(y=>y.id===x.merma_id);m.cantidad-=x.cantidad;if(m.cantidad<=0)m.anulada_at=x.anulado_at;return {id:m.id,cantidad:m.cantidad,anulada:!!m.anulada_at}},
  jornada_actual:()=>T.mermas_jornadas.find(x=>x.estado==='abierta')||T.mermas_jornadas[T.mermas_jornadas.length-1]||null,
  jornada_cerrar:a=>{const j=T.mermas_jornadas.find(x=>x.id===a.p_jornada);j.estado='cerrada';j.cerrada_at=new Date().toISOString();j.cerrada_por=a.p_persona||'maestro';return j},
  jornada_enviada:a=>{const j=T.mermas_jornadas.find(x=>x.id===a.p_jornada);j.enviada_at=new Date().toISOString();return 1},

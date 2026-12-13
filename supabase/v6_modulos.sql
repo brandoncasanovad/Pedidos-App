@@ -447,6 +447,7 @@ create table if not exists public.mermas (
 );
 create index if not exists mermas_rest_idx on public.mermas (restaurante_id, fecha desc);
 
+drop function if exists public.merma_registrar(jsonb);   -- v11 la cambia para devolver json
 create or replace function public.merma_registrar(p jsonb)
 returns uuid language plpgsql security definer set search_path = public as $$
 declare r uuid := (p->>'restaurante_id')::uuid; aid uuid; a articulos; mid uuid;
