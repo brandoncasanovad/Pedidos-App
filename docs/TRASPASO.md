@@ -356,6 +356,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   1. Subir la caché en `web/sw.js`.
   2. Hacer commit y push a `main`. El workflow publica en unos 20 s.
   3. Comprobar en `app.wareorders.com` que se sirve la versión nueva (`sw.js`).
+  4. Comprobar también que **ningún archivo JS llega vacío** (el 13/12 GitHub Pages sirvió `almacen.js` vacío tras un despliegue lento y la app se quedó en «Cargando…»). Si pasa, se relanza el workflow «Publicar web» y se sube la caché.
 
 ---
 
@@ -439,7 +440,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 | `d733a24` | Guía: pendientes por prioridad, reglas 9 y 10 y Anexo A (formato visual). |
 | `81940e8` | Guía: decisiones del almacén y pendiente Traspasos. |
 | `d0a7fb9` · `a385bb8` · `de9cba8` | **v13** y web: el almacén registra mermas y hace inventarios por restaurante (chips) y área, Excel uno por área; nueva función **Traspasos** De → A con Excel SAP e histórico; abreviatura SAP en los formatos y «No traspasable» en el catálogo. Caché `pedidos-v40`. Traspasos por pasos con la dirección fija. **v13 aplicada y web publicada** (13/12, 20:55). |
-| (este) | El almacén ve «¿Qué vas a hacer?» al abrir, con sus cuatro funciones y textos propios. Caché `pedidos-v41`. Publicado. |
+| `5db27c0` · `211d67a` | El almacén ve «¿Qué vas a hacer?» al abrir, con sus cuatro funciones y textos propios. Caché `pedidos-v41`. Publicado. Después, GitHub Pages sirvió `almacen.js` vacío (app en «Cargando…»): republicado con `pedidos-v42` y comprobados todos los archivos. |
 
 ### 12/12/2026
 
