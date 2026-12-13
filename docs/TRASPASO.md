@@ -97,7 +97,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
-**SQL** (`supabase/`). **Aplicado en la base real hasta v12; v13 está preparada y probada, falta aplicarla (pendiente 1).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13**.
+**SQL** (`supabase/`). **Todo está aplicado en la base real (v13 el 13/12 a las 20:45).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13**.
 
 | Archivo | Contenido |
 |---|---|
@@ -365,10 +365,9 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 ### Siguiente
 
-**1. Publicar almacén: mermas, inventarios y traspasos** · necesita el OK de Brandon
-- **Qué está hecho (rama `almacen-traspasos`, sin publicar):** migración **v13** y la web (`pedidos-v40`). Pruebas SQL y web correctas; capturas en móvil, tablet y escritorio.
-- **Cómo:** (1) aplicar `v13_almacen_traspasos.sql` en la base real con `apply_migration` (hoy no hay ninguna jornada de mermas abierta, así que el cambio de índice es seguro); (2) `get_advisors`; (3) fusionar la rama en `main` (publica la web en ~20 s) y comprobar `sw.js`.
-- **Orden obligatorio:** primero la base y luego la web (la web nueva llama a funciones de v13).
+**1. Publicar la web del almacén (mermas, inventarios y traspasos)** · necesita el OK de Brandon
+- **Hecho:** migración **v13 aplicada en la base real** (13/12, 20:45; avisos de seguridad revisados: solo los de siempre). La web nueva está en la rama `almacen-traspasos` (`pedidos-v40`), con pruebas SQL y web correctas.
+- **Falta:** fusionar la rama en `main` (publica en ~20 s) y comprobar `sw.js` en `app.wareorders.com`. La web actual sigue funcionando igual con v13 (las funciones nuevas son compatibles).
 
 **2. Excel maestro del catálogo** · necesita a Brandon (catálogo de Lagardère y abreviaturas de formato)
 - **Para qué:** dar a los 333 artículos su **ID SAP**, la **equivalencia de formatos** (Caja = 12…) y la **abreviatura SAP de cada formato** (UN, CJ, L, KG…). Sin eso, los Excel SAP de mermas, inventarios y traspasos salen incompletos, y es la base de lo demás.
