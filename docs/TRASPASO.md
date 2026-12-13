@@ -451,7 +451,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 | `d0a7fb9` · `a385bb8` · `de9cba8` | **v13** y web: el almacén registra mermas y hace inventarios por restaurante (chips) y área, Excel uno por área; nueva función **Traspasos** De → A con Excel SAP e histórico; abreviatura SAP en los formatos y «No traspasable» en el catálogo. Caché `pedidos-v40`. Traspasos por pasos con la dirección fija. **v13 aplicada y web publicada** (13/12, 20:55). |
 | `5db27c0` · `211d67a` | El almacén ve «¿Qué vas a hacer?» al abrir, con sus cuatro funciones y textos propios. Caché `pedidos-v41`. Publicado. Después, GitHub Pages sirvió `almacen.js` vacío (app en «Cargando…»): republicado con `pedidos-v42` y comprobados todos los archivos. |
 | `18eba5d` | **v14** y web: traspasos desde los restaurantes (mismo almacén, solo enviar, recepción con incidencias, Excel del que envía, permiso «Traspasos»). v14 aplicada y web publicada (`pedidos-v43`); comprobado que ningún archivo llega vacío. |
-| (este, rama `traspasos-zonas`) | Traspasos: zonas, Frecuentes y buscador rápido (solo repinta la lista, con pausa al teclear y de 80 en 80). Buscador de Mermas con la misma pausa. Caché `pedidos-v44`. |
+| `8eb6d2b` | Traspasos: zonas, Frecuentes y buscador rápido (solo repinta la lista, con pausa al teclear y de 80 en 80). Buscador de Mermas con la misma pausa. Caché `pedidos-v44`. Publicado y comprobado (ningún archivo vacío). |
 
 ### 12/12/2026
 
