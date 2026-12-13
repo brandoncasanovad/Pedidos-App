@@ -509,3 +509,49 @@ span.me-fmt-b{cursor:default}
 @media (max-width:560px){.me-barra{bottom:calc(84px + env(safe-area-inset-bottom))}}
 .me-nf-fila{display:flex;flex-direction:column;gap:8px;padding:12px 14px}
 .me-nf-fila+.me-nf-fila{border-top:1px solid #EEF1F4}
+
+/* ===== Almacén: chips de restaurante (Mermas, Inventario y Traspasos) ===== */
+.alm-rests{margin-bottom:12px}
+.alm-rests-t{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--gris);text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px 2px}
+.alm-rests-t .ic{width:14px;height:14px}
+.alm-chips{flex-wrap:wrap}
+.chip.alm-chip{gap:8px;padding:0 14px 0 6px;min-height:44px}
+.chip.alm-chip.active{background:var(--rc);border-color:var(--rc);color:#fff}
+.logo-mini{width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;overflow:hidden;flex:none}
+.logo-mini img{width:100%;height:100%;object-fit:contain;background:#fff}
+.chip.alm-chip.active .logo-mini{box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+
+/* ===== Traspasos: De → A grande ===== */
+.tr-dea{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;gap:10px;margin-bottom:14px}
+.tr-lado{background:#fff;border:2px solid var(--rc);border-radius:20px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}
+.tr-lado small{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--rc)}
+.tr-lado b{font-family:'Space Grotesk',Inter,sans-serif;font-size:20px;line-height:1.15;overflow-wrap:anywhere}
+.tr-lado.vacio{border-style:dashed;background:transparent}
+.tr-lado.vacio b{font-size:15px;color:var(--gris);font-family:inherit;font-weight:600}
+.tr-logo{width:56px;height:56px;border-radius:16px;background:var(--rc);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;overflow:hidden}
+.tr-logo img{width:100%;height:100%;object-fit:contain;background:#fff}
+.tr-flecha{align-self:center;width:44px;height:44px;border-radius:50%;background:var(--tinta,#1C2733);color:#fff;display:flex;align-items:center;justify-content:center}
+.tr-flecha .ic{width:24px;height:24px}
+.tr-invertir{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);width:36px;height:36px;border-radius:50%;border:1px solid var(--borde);background:#fff;color:var(--gris);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--sombra)}
+.tr-invertir .ic{width:16px;height:16px}
+.tr-paso{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}
+.tr-et{flex:none;width:30px;padding-top:12px;font-size:13px;font-weight:700;color:var(--gris)}
+.tr-paso .chips{flex:1;flex-wrap:wrap;margin:0}
+.tr-comun{font-weight:500;opacity:.75;margin-left:2px}
+.tr-ayuda{display:flex;align-items:center;gap:10px;margin-top:6px}
+.tr-ayuda .ic{flex:none;width:22px;height:22px;color:var(--gris)}
+.tr-todos{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--borde);border-radius:14px;padding:10px 14px;margin:6px 0 10px;cursor:pointer}
+.tr-todos input{width:22px;height:22px;flex:none}
+.tr-todos span{display:flex;flex-direction:column;font-weight:600;font-size:14px}
+.tr-todos small{font-weight:400;color:var(--gris);font-size:12.5px}
+.me-fila.tr-bloq{opacity:.6;background:var(--fondo)}
+.me-fila .badge .ic{width:12px;height:12px;vertical-align:-2px}
+.tr-res-l{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--borde)}
+.tr-hist-cab{width:100%;border:none;background:none;text-align:left;padding:14px;display:flex;flex-direction:column;gap:4px;cursor:pointer;position:relative}
+.tr-hist-cab .badge{position:absolute;top:14px;right:14px}
+.tr-hist-cab small{color:var(--gris);font-size:12.5px;padding-right:90px}
+.tr-hist-dea{display:flex;align-items:center;gap:6px;font-weight:700;font-size:16px;padding-right:90px;flex-wrap:wrap}
+.tr-hist-dea .ic{width:18px;height:18px;color:var(--gris)}
+.tr-n{border-left:4px solid var(--rc);padding-left:7px}
+.tr-hist.anulado .tr-hist-dea{text-decoration:line-through;opacity:.6}
+@media (max-width:420px){.tr-lado{padding:10px}.tr-lado b{font-size:16px}.tr-logo{width:44px;height:44px;font-size:20px}.tr-flecha{width:36px;height:36px}}

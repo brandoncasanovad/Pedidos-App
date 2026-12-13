@@ -8,13 +8,72 @@ const FORMATOS_BASE=['Unidad','Caja','Saco','Palet','Bolsa','Botella','Garrafa',
 const MODULOS={
   pedidos:{nombre:'Pedidos',icono:'cart',txt:'Pedir al almacén, lista 86 y albaranes'},
   mermas:{nombre:'Mermas',icono:'merma',txt:'Registrar mermas y caducidades y exportarlas al ERP'},
-  inventarios:{nombre:'Inventarios',icono:'clipboard',txt:'Contar por ubicación y exportar a SAP'}
+  inventarios:{nombre:'Inventarios',icono:'clipboard',txt:'Contar por ubicación y exportar a SAP'},
+  traspasos:{nombre:'Traspasos',icono:'swap',txt:'Pasar mercancía de un restaurante a otro'}
 };
+// En el almacén, Mermas e Inventario trabajan sobre el restaurante elegido en los chips (RM);
+// en un restaurante, RM es el propio restaurante (R).
+function enAlm(){return typeof vistaAlmacen==='function'&&vistaAlmacen()}
+Object.defineProperty(window,'RM',{configurable:true,get(){
+  if(!enAlm())return R;
+  const L=UI.restaurantes||[];return L.find(r=>r.id===UI.restAlm)||L[0]||R;
+}});
+// Surtido de pedidos de un restaurante (el almacén lo necesita de varios)
+async function cargarProdAlm(id){
+  DB.prodAlm=DB.prodAlm||{};
+  if(DB.prodAlm[id]&&Date.now()-(DB.prodAlm[id]._t||0)<5*60000)return DB.prodAlm[id];
+  try{
+    const L=await cargarTodasLasFilas(()=>sb.from('productos').select('id,articulo_id,area,zona,activo,nombre').eq('restaurante_id',id).eq('activo',true).order('nombre').order('id'));
+    L._t=Date.now();DB.prodAlm[id]=L;lsSet('prodalm_'+id,L);
+  }catch(e){DB.prodAlm[id]=lsGet('prodalm_'+id,[]);if(!esRed(e))toast('Error: '+(e.message||e),true)}
+  return DB.prodAlm[id];
+}
+function prodsDe(id){return enAlm()?((DB.prodAlm||{})[id]||[]):(DB.productos||[])}
+// Área (sección de pedidos) de un artículo en un restaurante
+function areaDe(rid,aid){const p=prodsDe(rid).find(x=>x.articulo_id===aid);return p?(p.area||'Sin área'):''}
+// Chips de restaurante del almacén (arriba de Mermas e Inventario)
+function pintarRestsAlm(cont,fn){
+  const c=$(cont);if(!c)return;
+  if(!enAlm()){c.innerHTML='';c.style.display='none';return}
+  const L=UI.restaurantes||[],act=RM;
+  c.style.display='block';
+  c.innerHTML=`<div class="alm-rests-t">${I('store')} Restaurante</div><div class="chips alm-chips">${L.map(r=>`<button class="chip alm-chip ${act&&act.id===r.id?'active':''}" style="--rc:${esc(r.color||'#334155')}" onclick="UI.restAlm='${r.id}';${fn}()">${logoMini(r)}${esc(r.nombre)}</button>`).join('')}</div>`;
+}
+function logoMini(r){return `<span class="logo-mini" style="background:${esc(r.color||'#334155')}">${r.logo_url?`<img src="${esc(r.logo_url)}" alt="">`:esc((r.nombre||'?').charAt(0))}</span>`}
+// Formato con la abreviatura de SAP si el catálogo la tiene ("sap":"CJ"); si no, el nombre
+function formatoSap(aid,formato){
+  const a=(DB.articulos||[]).find(x=>x.id===aid);
+  const f=a&&formatosDe(a).find(x=>norm(x.nombre)===norm(formato||''));
+  return (f&&f.sap)||formato||'';
+}
+function fechaArchivo(d){const x=d?new Date(String(d).length===10?d+'T12:00':d):new Date();return String(x.getDate()).padStart(2,'0')+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+x.getFullYear()}
+// Excel con cabecera (datos del documento arriba) y la tabla debajo
+function descargarExcelCab(nombreArchivo,hoja,cab,cols,filas,anchos){
+  if(typeof XLSX==='undefined'){toast('Cargando Excel… vuelve a intentarlo en un momento',true);return false}
+  const aoa=[...cab,[],cols,...filas.map(f=>cols.map(c=>f[c]??''))];
+  const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(aoa);
+  if(anchos)ws['!cols']=anchos.map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,ws,hoja);
+  XLSX.writeFile(wb,nombreArchivo.replace(/[^\wÀ-ÿ.\- ]+/g,'_'));
+  return true;
+}
+// Un Excel por área (almacén): Tipo_Restaurante_Area_DD-MM-AAAA.xlsx
+async function excelsPorArea(tipo,rest,fecha,quien,cols,filas,anchos,extraCab){
+  const areas={};filas.forEach(f=>{const a=f._area||'Sin área';(areas[a]=areas[a]||[]).push(f)});
+  const L=Object.keys(areas).sort((a,b)=>a.localeCompare(b,'es'));let n=0;
+  for(const a of L){
+    const cab=[['Restaurante',rest],['Área',a],['Fecha',fechaArchivo(fecha).replace(/-/g,'/')],['Hecho por',quien||''],...(extraCab||[])];
+    if(descargarExcelCab(`${tipo}_${rest}_${a}_${fechaArchivo(fecha)}.xlsx`,tipo,cab,cols,areas[a],anchos))n++;
+    await new Promise(r=>setTimeout(r,450));     // varias descargas seguidas: el navegador las acepta mejor con una pausa
+  }
+  if(n>1)toast(`${I('download')} ${n} Excel descargados, uno por área`);
+  return n;
+}
 
 // ---------- Módulos disponibles para la cuenta en este restaurante ----------
 function modulosDisponibles(){
   if(!R)return [];
-  if(vistaAlmacen())return ['pedidos'];
+  if(vistaAlmacen()){const P=UI.P||{};return ['pedidos',...(P.mermas?['mermas']:[]),...(P.inventarios?['inventarios']:[]),...(P.traspasos?['traspasos']:[])]}
   const P=UI.P||{},m=[];
   if(P.pedidos||P.almacen||P.albaranes||P.informes||P.catalogo)m.push('pedidos');
   if(P.mermas||P.caducidades)m.push('mermas');
@@ -25,14 +84,17 @@ function modulosDisponibles(){
 function enModulo(n){
   if(n===3||n===4)return true;
   const m=UI.modulo||'pedidos';
-  if(n===5)return m==='mermas'||vistaAlmacen();
+  if(n===5)return m==='mermas'||(vistaAlmacen()&&m==='pedidos');
   if(n===8)return m==='mermas';
   if(n===9)return m==='inventarios';
+  if(n===10)return m==='traspasos';
   return m==='pedidos';
 }
 function decidirModulo(){
   const mods=modulosDisponibles();
   if(!mods.includes(UI.modulo))UI.modulo=mods.length===1?mods[0]:null;
+  // El almacén entra directo a preparar pedidos; Mermas, Inventario y Traspasos desde el botón de función
+  if(vistaAlmacen()&&!UI.modulo)UI.modulo='pedidos';
   const b=$('btn-modulo');
   if(b){b.style.display=mods.length>1?'flex':'none';$('btn-modulo-txt').textContent=UI.modulo?MODULOS[UI.modulo].nombre:'Inicio'}
   // En los dispositivos de restaurante se pregunta primero quién lo usa
@@ -169,12 +231,15 @@ function formatosDe(a){
   return L;
 }
 function factorDe(a,formato){const f=formatosDe(a).find(x=>norm(x.nombre)===norm(formato));return f&&f.factor?Number(f.factor):null}
-function textoFormatos(fs){return (fs||[]).map(f=>typeof f==='string'?f:(f.factor?f.nombre+'='+fmtNum(f.factor):f.nombre)).join(', ')}
+function textoFormatos(fs){return (fs||[]).map(f=>typeof f==='string'?f:(f.factor?f.nombre+'='+fmtNum(f.factor):f.nombre)+(f.sap?' ('+f.sap+')':'')).join(', ')}
 // "Caja=12, Botella" → [{nombre:'Caja',factor:12},{nombre:'Botella',factor:null}]
+// "Caja=12 (CJ)": la abreviatura de SAP entre paréntesis es opcional
 function leerFormatos(txt){
   return String(txt||'').split(/[,;]/).map(x=>x.trim()).filter(Boolean).map(x=>{
+    let sap=null;const ab=x.match(/\s*\(\s*([A-Za-z0-9]{1,6})\s*\)\s*$/);if(ab){sap=ab[1].toUpperCase();x=x.slice(0,ab.index).trim()}
     const m=x.match(/^(.+?)\s*[=:x×]\s*([0-9]+(?:[.,][0-9]+)?)$/i);
-    return m?{nombre:m[1].trim(),factor:parseFloat(m[2].replace(',','.'))}:{nombre:x,factor:null};
+    const f=m?{nombre:m[1].trim(),factor:parseFloat(m[2].replace(',','.'))}:{nombre:x,factor:null};
+    if(sap)f.sap=sap;return f;
   });
 }
 function cantidadBase(cantidad,factor){return factor?Math.round(Number(cantidad)*Number(factor)*1000)/1000:''}
@@ -231,15 +296,18 @@ async function editarArticulo(id){
   const v=await dialogo({html:`<b>${id?'Editar artículo':'Nuevo artículo'}</b><div style="margin-top:12px;text-align:left">
       ${campo('nombre','Nombre',a.nombre)}${campo('id_sap','ID SAP (material)',a.id_sap)}${campo('codigo','Código',a.codigo)}
       ${campo('codigo_barras','Código de barras',a.codigo_barras)}${campo('unidad','Unidad base',a.unidad,'ud, kg, botella…')}
-      ${campo('formatos','Formatos con equivalencia',textoFormatos(a.formatos),'Caja=12, Botella=1')}${campo('categoria','Categoría',a.categoria)}
+      ${campo('formatos','Formatos con equivalencia y abreviatura SAP',textoFormatos(a.formatos),'Caja=12 (CJ), Unidad=1 (UN)')}${campo('categoria','Categoría',a.categoria)}
+      <label class="dlg-check"><input type="checkbox" id="ea-notras" ${a.no_traspasable?'checked':''}> No traspasable (el almacén no lo puede pasar de un restaurante a otro)</label>
       ${id?`<label class="dlg-check"><input type="checkbox" id="ea-baja"> Dar de baja (deja de aparecer)</label>`:''}</div>`,
     botones:[{texto:'Cancelar',valor:null},{texto:'Guardar',valor:'ok',clase:'btn-azul'}]});
   if(!v)return;
   const g=k=>$('ea-'+k).value.trim();
   const p={id:id||null,nombre:g('nombre'),id_sap:g('id_sap'),codigo:g('codigo'),codigo_barras:g('codigo_barras'),unidad:g('unidad'),formatos:leerFormatos(g('formatos')),categoria:g('categoria')};
   if(id&&$('ea-baja').checked){if(!await confirmar('¿Dar de baja «'+a.nombre+'»? Deja de aparecer en mermas e inventarios. Los registros antiguos no cambian.','Dar de baja',true))return;p.activo=false}
-  const{error}=await sb.rpc('articulo_guardar',{p});
+  const notras=$('ea-notras').checked;
+  const{data:nid,error}=await sb.rpc('articulo_guardar',{p});
   if(error)return toast(error.message,true);
+  if(notras!==!!a.no_traspasable&&(id||nid)){const r=await sb.rpc('articulo_traspasable',{p_articulo:id||nid,p_traspasable:!notras});if(r.error)toast(r.error.message,true)}
   toast(I('check')+' Artículo guardado');cargarMaestroAdmin();
 }
 async function importarMaestro(ev){
@@ -343,7 +411,7 @@ async function pintarUbicacionesAjustes(){
     sb.from('ubicaciones').select('*').eq('restaurante_id',R.id).eq('activo',true).order('orden').order('nombre'),
     sb.from('ubicacion_articulos').select('ubicacion_id')]);
   if(u.error){cont.innerHTML=`<div class="card card-pad muted">${esc(u.error.message)}</div>`;return}
-  DB.ubicaciones=u.data||[];
+  DB.ubicaciones=(u.data||[]).filter(x=>!x.del_almacen);
   const n=id=>(ua.data||[]).filter(x=>x.ubicacion_id===id).length;
   cont.innerHTML=`<h2>${I('clipboard')} Mermas e inventarios</h2>
     <div class="card card-pad"><div class="cfg-row"><label>Centro SAP del restaurante (se exporta en mermas e inventarios)</label>

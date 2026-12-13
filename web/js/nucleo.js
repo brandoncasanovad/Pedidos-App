@@ -330,11 +330,11 @@ function tipoAcceso(r){
 function permisosDe(r){
   const todo={pedidos:true,albaranes:true,catalogo:true,personalizar:true,almacen:true,caducidades:true,informes:true,mermas:true,inventarios:true};
   if(!r)return {};
-  if(UI.rol?.superadmin&&UI.enAlmacen)return {almacen:true,albaranes:true,caducidades:true};   // el maestro viendo el almacén
+  if(UI.rol?.superadmin&&UI.enAlmacen)return {almacen:true,albaranes:true,caducidades:true,mermas:true,inventarios:true,traspasos:true};   // el maestro viendo el almacén
   if(UI.rol?.superadmin||r.owner_id===UI.user?.id)return todo;
   const a=(UI.rol?.accesos||[]).find(x=>x.restaurante_id===r.id);
   if(!a)return {};
-  if(a.tipo==='almacen')return {almacen:true,albaranes:true,caducidades:true};
+  if(a.tipo==='almacen')return {almacen:true,albaranes:true,caducidades:true,mermas:true,inventarios:true,traspasos:true};
   if(a.tipo==='supervisor')return {...todo,almacen:false};   // supervisor: todo menos preparar pedidos
   const p=a.permisos||{};
   return {pedidos:p.pedidos!==false,albaranes:!!p.albaranes,catalogo:!!p.catalogo,personalizar:!!p.personalizar,caducidades:!!p.caducidades,informes:!!p.informes,mermas:!!p.mermas,inventarios:!!p.inventarios};
@@ -390,7 +390,7 @@ async function crearConNombre(){
 }
 function limpiarSesion(){
   if(canal&&sb)sb.removeChannel(canal);canal=null;
-  UI.sesionLista=false;UI.enAlmacen=false;UI.modulo=null;document.body.classList.remove('lanzador-on');UI.rol={};UI.restaurantes=[];UI.user=null;$('tab-admin').classList.add('oculto');
+  UI.sesionLista=false;UI.enAlmacen=false;UI.restAlm=null;UI.modulo=null;document.body.classList.remove('lanzador-on');UI.rol={};UI.restaurantes=[];UI.user=null;$('tab-admin').classList.add('oculto');
   R=null;AJ={};UI.cant={};UI.notas={};UI.editando=null;UI.mis=[];UI.pinOk=false;UI.pin=null;DB={pvs:[],zonas:[],areas:[],productos:[],pedidos:[],albaranes:[],caducidades:[],faltantes:[]};
   aplicarTema('#185FA5');document.title='Wareorders';
   $('brand-nombre').textContent='Wareorders';$('brand-logo').style.display='none';$('live').classList.remove('on');
@@ -442,11 +442,12 @@ function pestanaPermitida(n){
   if(n===7)return !!R&&!!(P.pedidos||P.almacen||P.informes||P.catalogo);
   if(n===8)return !!R&&!!P.mermas;
   if(n===9)return !!R&&!!P.inventarios;
+  if(n===10)return !!R&&vistaAlmacen()&&!!P.traspasos;
   return false;
 }
 function pestanaVisible(n){return pestanaPermitida(n)&&(typeof enModulo!=='function'||enModulo(n))}
 function primeraPestana(){
-  const orden=UI.modulo==='mermas'?[8,5,3,4]:UI.modulo==='inventarios'?[9,3,4]:(tipoCuenta()==='maestro'&&!UI.enAlmacen)||tipoCuenta()==='supervisor'?[6,1,0,2,5,7,3,4]:[1,0,2,5,6,7,3,4];
+  const orden=UI.modulo==='mermas'?[8,5,3,4]:UI.modulo==='inventarios'?[9,3,4]:UI.modulo==='traspasos'?[10,3,4]:(tipoCuenta()==='maestro'&&!UI.enAlmacen)||tipoCuenta()==='supervisor'?[6,1,0,2,5,7,3,4]:[1,0,2,5,6,7,3,4];
   return orden.find(pestanaVisible)??0;
 }
 
@@ -605,6 +606,7 @@ function goTab(n){
   if(n===4){cargarAdmin();cargarMaestroAdmin()}
   if(n===8)cargarMermas();
   if(n===9){if(INV.sub==='historico')cargarHistoricoInv();else cargarInventario()}
+  if(n===10)cargarTraspasos();
   if(n===5)cargarCaducidades();
   if(n===7)cargarFaltantes();
   if(n===6){cargarResumen();pollTimer=setInterval(cargarResumen,120000)}

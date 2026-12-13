@@ -9,7 +9,9 @@ const articulos=[A('a1','Limones',{id_sap:'100200',unidad:'kg',formatos:[{nombre
   A('a3','Ginebra',{id_sap:'300',unidad:'botella'}),A('a4','Servilletas')];
 const T={restaurantes:window.__SINREST?[]:[{id:'r1',nombre:'Bar Uno',color:'#c2410c',modulos:{},centro_sap:'C100'},{id:'r2',nombre:'Bar Dos',color:'#15803d',modulos:{}}],
  zonas:[{id:'z1',restaurante_id:'r1',nombre:'SALA',orden:1},{id:'z2',restaurante_id:'r1',nombre:'COCINA',orden:2}],areas:[],puntos_venta:[],
- productos:[{id:'p1',restaurante_id:'r1',nombre:'Limones',articulo_id:'a1',activo:true,zona:'SALA',area:'Fruta'},{id:'p2',restaurante_id:'r1',nombre:'Tónica 200 ml',articulo_id:'a2',activo:true,zona:'SALA',area:'Refrescos'},{id:'p3',restaurante_id:'r1',nombre:'Ginebra',articulo_id:'a3',activo:true,zona:'SALA',area:'Destilados'},{id:'p4',restaurante_id:'r1',nombre:'Servilletas',articulo_id:'a4',activo:true,zona:'COCINA',area:'Limpieza'}],
+ productos:[{id:'p1',restaurante_id:'r1',nombre:'Limones',articulo_id:'a1',activo:true,zona:'SALA',area:'Fruta'},{id:'p2',restaurante_id:'r1',nombre:'Tónica 200 ml',articulo_id:'a2',activo:true,zona:'SALA',area:'Refrescos'},{id:'p3',restaurante_id:'r1',nombre:'Ginebra',articulo_id:'a3',activo:true,zona:'SALA',area:'Destilados'},{id:'p4',restaurante_id:'r1',nombre:'Servilletas',articulo_id:'a4',activo:true,zona:'COCINA',area:'Limpieza'},
+   {id:'p5',restaurante_id:'r2',nombre:'Limones',articulo_id:'a1',activo:true,zona:'COCINA',area:'Fruta'},{id:'p6',restaurante_id:'r2',nombre:'Tónica 200 ml',articulo_id:'a2',activo:true,zona:'SALA',area:'Bebidas'}],
+ traspasos:[],traspaso_lineas:[],
  pedidos:window.__PED||[{id:'p1',restaurante_id:'r1',estado:'pendiente',creado:hace(0),origen:'SALA',items:[{nombre:'Cerveza',cantidad:2}]}],
  albaranes:[],caducidades:[],plantillas:[],articulos,
  faltantes:[{id:'f1',restaurante_id:'r1',nombre:'Limones',zona:'SALA',origen:'albaran',albaran_numero:'ALB-1004',creado:hace(36e5),creado_por:'almacen1',estado:'pedido'}],
@@ -52,14 +54,28 @@ const RPC={
    T.inventario_lineas.push({id:'l'+Math.random(),inventario_id:a.p_inventario,articulo_id:a.p_articulo,nombre:ar.nombre,id_sap:ar.id_sap,area:ua&&ua.area,cantidad:a.p_cantidad||0,formato:a.p_formato,factor:a.p_factor,sin_stock:a.p_sin_stock})}},
  inventario_estado:a=>{const i=T.inventarios.find(x=>x.id===a.p_inventario);i.estado=a.p_estado;if(a.p_estado==='cerrado'){i.cerrado_at=new Date().toISOString();i.cerrado_por='maestro'}},
  merma_registrar:a=>{const p=a.p;if((T.mermas_aportes||[]).some(x=>x.cliente_id&&x.cliente_id===p.cliente_id))return {repetido:true};
-   let j=T.mermas_jornadas.find(x=>x.estado==='abierta');if(!j){j={id:'j'+Math.random(),restaurante_id:p.restaurante_id,fecha:new Date().toISOString().slice(0,10),estado:'abierta'};T.mermas_jornadas.push(j)}
+   let j=T.mermas_jornadas.find(x=>x.estado==='abierta'&&!!x.del_almacen===!!p.almacen&&(!p.almacen||x.restaurante_id===p.restaurante_id));if(!j){j={id:'j'+Math.random(),restaurante_id:p.restaurante_id,fecha:new Date().toISOString().slice(0,10),estado:'abierta',del_almacen:!!p.almacen};T.mermas_jornadas.push(j)}
    const ar=articulos.find(x=>x.id===p.articulo_id)||{};
    let m=T.mermas.find(x=>!x.anulada_at&&x.jornada_id===j.id&&(x.zona||'')===(p.zona||'')&&x.articulo_id===p.articulo_id&&x.motivo===p.motivo&&String(x.formato).toLowerCase()===String(p.formato).toLowerCase());
-   if(m)m.cantidad+=p.cantidad;else{m={id:'m'+Math.random(),restaurante_id:p.restaurante_id,articulo_id:p.articulo_id,nombre:ar.nombre||p.nombre,id_sap:ar.id_sap,cantidad:p.cantidad,formato:p.formato,factor:p.factor,motivo:p.motivo,zona:p.zona,persona:p.persona,jornada_id:j.id,fecha:new Date().toISOString(),creado_por:'maestro'};T.mermas.unshift(m)}
+   if(m)m.cantidad+=p.cantidad;else{m={id:'m'+Math.random(),restaurante_id:p.restaurante_id,articulo_id:p.articulo_id,nombre:ar.nombre||p.nombre,id_sap:ar.id_sap,cantidad:p.cantidad,formato:p.formato,factor:p.factor,motivo:p.motivo,zona:p.zona,area:p.area,persona:p.persona,jornada_id:j.id,fecha:new Date().toISOString(),creado_por:'maestro'};T.mermas.unshift(m)}
    (T.mermas_aportes=T.mermas_aportes||[]).push({id:'ap'+Math.random(),merma_id:m.id,restaurante_id:p.restaurante_id,cantidad:p.cantidad,persona:p.persona,cliente_id:p.cliente_id,fecha:new Date().toISOString(),nota:p.nota,creado_por:'maestro'});
    return {id:m.id,cantidad:m.cantidad,sumado:m.cantidad>p.cantidad}},
  aporte_quitar:a=>{const x=T.mermas_aportes.find(y=>y.id===a.p_aporte);x.anulado_at=new Date().toISOString();const m=T.mermas.find(y=>y.id===x.merma_id);m.cantidad-=x.cantidad;if(m.cantidad<=0)m.anulada_at=x.anulado_at;return {id:m.id,cantidad:m.cantidad,anulada:!!m.anulada_at}},
- jornada_actual:()=>T.mermas_jornadas.find(x=>x.estado==='abierta')||T.mermas_jornadas[T.mermas_jornadas.length-1]||null,
+ jornada_actual:a=>{const J=T.mermas_jornadas.filter(x=>!!x.del_almacen===!!a.p_almacen&&(!a.p_almacen||x.restaurante_id===a.p_restaurante));return J.find(x=>x.estado==='abierta')||J[J.length-1]||null},
+ almacen_ubicacion:a=>{let u=T.ubicaciones.find(x=>x.restaurante_id===a.p_restaurante&&x.del_almacen);
+   if(!u){u={id:'u-alm-'+a.p_restaurante,restaurante_id:a.p_restaurante,nombre:'Almacén Central (almacén)',del_almacen:true,activo:true,orden:999};T.ubicaciones.push(u)}
+   T.ubicacion_articulos=T.ubicacion_articulos.filter(x=>x.ubicacion_id!==u.id);
+   const vistos=new Set();T.productos.filter(p=>p.restaurante_id===a.p_restaurante&&p.activo).forEach(p=>{if(vistos.has(p.articulo_id))return;vistos.add(p.articulo_id);T.ubicacion_articulos.push({ubicacion_id:u.id,articulo_id:p.articulo_id,area:p.area||'General',orden:0,articulos:articulos.find(x=>x.id===p.articulo_id)})});
+   return u.id},
+ traspaso_crear:a=>{const p=a.p,R=T.restaurantes;const t={id:'t'+Math.random(),origen_id:p.origen,destino_id:p.destino,origen_nombre:R.find(r=>r.id===p.origen).nombre,destino_nombre:R.find(r=>r.id===p.destino).nombre,
+     centro_origen:R.find(r=>r.id===p.origen).centro_sap||null,centro_destino:R.find(r=>r.id===p.destino).centro_sap||null,fecha:new Date().toISOString().slice(0,10),creado:new Date().toISOString(),creado_por:'almacen1',nota:p.nota};
+   T.traspasos.unshift(t);let fuera=0;
+   p.lineas.forEach(l=>{const ar=articulos.find(x=>x.id===l.articulo_id);if(!ar.id_sap)throw new Error('sin ID SAP');const en=T.productos.some(x=>x.restaurante_id===p.destino&&x.articulo_id===l.articulo_id);if(!en)fuera++;
+     T.traspaso_lineas.push({id:'tl'+Math.random(),traspaso_id:t.id,articulo_id:l.articulo_id,nombre:ar.nombre,id_sap:ar.id_sap,area:(T.productos.find(x=>x.restaurante_id===p.origen&&x.articulo_id===l.articulo_id)||{}).area,cantidad:l.cantidad,formato:l.formato,formato_sap:l.formato_sap,en_destino:en})});
+   return {id:t.id,lineas:p.lineas.length,fuera_de_surtido:fuera}},
+ traspaso_anular:a=>{const t=T.traspasos.find(x=>x.id===a.p_id);t.anulado_at=new Date().toISOString();t.anulado_por='almacen1';t.anulado_motivo=a.p_motivo},
+ traspaso_exportado:a=>{const t=T.traspasos.find(x=>x.id===a.p_id);t.exportado_at=t.exportado_at||new Date().toISOString()},
+ articulo_traspasable:a=>{articulos.find(x=>x.id===a.p_articulo).no_traspasable=!a.p_traspasable},
  jornada_cerrar:a=>{const j=T.mermas_jornadas.find(x=>x.id===a.p_jornada);j.estado='cerrada';j.cerrada_at=new Date().toISOString();j.cerrada_por=a.p_persona||'maestro';return j},
  jornada_enviada:a=>{const j=T.mermas_jornadas.find(x=>x.id===a.p_jornada);j.enviada_at=new Date().toISOString();return 1},
  motivo_merma_guardar:()=>null, restaurante_correo_mermas:()=>null,

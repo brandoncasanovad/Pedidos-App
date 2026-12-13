@@ -1,0 +1,220 @@
+// =====================================================================
+//  Traspasos (solo almacén): mercancía de un restaurante a otro, pasando por el almacén.
+//  · Siempre a la vista y en grande: De → A (logo y color de cada restaurante).
+//  · Artículos: los del surtido de De que también tiene A. Con «Ver todos» salen los demás,
+//    con el aviso «A no lo tiene» (avisa, no bloquea).
+//  · Sin ID SAP o marcado «No traspasable» en el catálogo maestro: no se puede elegir.
+//  · Excel para hacer la operación en SAP (columnas provisionales hasta tener la plantilla de SAP).
+//  Parte de index.html; comparte sus variables y funciones globales.
+// =====================================================================
+
+const TRA={sub:'nuevo',de:null,a:null,todos:false,marca:{},busca:'',sec:'',hist:[],lineas:{},abiertos:new Set(),enviando:false};
+
+function restPorId(id){return (UI.restaurantes||[]).find(r=>r.id===id)||null}
+function idsSurtido(rid){return new Set(((DB.prodAlm||{})[rid]||[]).map(p=>p.articulo_id).filter(Boolean))}
+function subTraspasos(v){
+  TRA.sub=v;
+  $('tr-st-nuevo').classList.toggle('on',v==='nuevo');$('tr-st-hist').classList.toggle('on',v==='historico');
+  $('tr-nuevo').style.display=v==='nuevo'?'block':'none';$('tr-historico').style.display=v==='historico'?'block':'none';
+  cargarTraspasos();
+}
+async function cargarTraspasos(){
+  if(!enAlm()||!(UI.P||{}).traspasos)return;
+  await cargarArticulos();
+  await Promise.all((UI.restaurantes||[]).map(r=>cargarProdAlm(r.id)));
+  if(TRA.de&&!restPorId(TRA.de))TRA.de=null;
+  if(TRA.a&&(!restPorId(TRA.a)||TRA.a===TRA.de))TRA.a=null;
+  if(TRA.sub==='nuevo')pintarTraspaso();else await cargarHistTraspasos();
+}
+function eligeDe(id){if(TRA.de!==id){TRA.marca={};TRA.sec='';TRA.busca=''}TRA.de=id;if(TRA.a===id)TRA.a=null;pintarTraspaso()}
+function eligeA(id){TRA.a=id;pintarTraspaso()}
+function invertirTraspaso(){if(!TRA.de||!TRA.a)return;const d=TRA.de;TRA.de=TRA.a;TRA.a=d;TRA.marca={};TRA.sec='';pintarTraspaso()}
+
+// Cabecera grande De → A
+function ladoTraspaso(r,et){
+  return `<div class="tr-lado ${r?'':'vacio'}" style="--rc:${esc(r?r.color||'#334155':'#A9B1BA')}">
+    <small>${et}</small>
+    ${r?`<span class="tr-logo">${r.logo_url?`<img src="${esc(r.logo_url)}" alt="">`:esc((r.nombre||'?').charAt(0))}</span><b>${esc(r.nombre)}</b>`
+      :`<span class="tr-logo">?</span><b>${et==='De'?'¿De dónde sale?':'¿A dónde va?'}</b>`}</div>`;
+}
+function cabeceraDeA(de,a,extra){
+  return `<div class="tr-dea">${ladoTraspaso(de,'De')}<span class="tr-flecha" aria-label="a">${I('chevron-right')}</span>${ladoTraspaso(a,'A')}${extra||''}</div>`;
+}
+// Artículos del surtido de De (una vez cada uno, con su área)
+function articulosTraspaso(){
+  const vistos=new Set(),out=[],porId=new Map((DB.articulos||[]).map(a=>[a.id,a]));
+  ((DB.prodAlm||{})[TRA.de]||[]).forEach(p=>{const a=porId.get(p.articulo_id);if(!a||vistos.has(a.id))return;vistos.add(a.id);out.push({a,sec:p.area||'Sin área'})});
+  return out;
+}
+function bloqueoTraspaso(a){return !a.id_sap?'Sin ID SAP':a.no_traspasable?'No traspasable':''}
+function pintarTraspaso(){
+  const c=$('tr-nuevo');if(!c)return;
+  const L=UI.restaurantes||[],de=restPorId(TRA.de),a=restPorId(TRA.a);
+  const enDe=TRA.de?idsSurtido(TRA.de):new Set();
+  const comun=r=>{if(!TRA.de)return '';const s=idsSurtido(r.id);let n=0;enDe.forEach(x=>{if(s.has(x))n++});return n};
+  const chipR=(r,on,fn,txt)=>`<button class="chip alm-chip ${on?'active':''}" style="--rc:${esc(r.color||'#334155')}" onclick="${fn}('${r.id}')">${logoMini(r)}${esc(r.nombre)}${txt?`<small class="tr-comun">${txt}</small>`:''}</button>`;
+  let cuerpo='';
+  if(de&&a){
+    const enA=idsSurtido(TRA.a),todos=articulosTraspaso();
+    const fuera=todos.filter(x=>!enA.has(x.a.id)).length;
+    const secs=[...new Set(todos.filter(x=>TRA.todos||enA.has(x.a.id)).map(x=>x.sec))].sort((x,y)=>x.localeCompare(y,'es'));
+    if(TRA.sec&&TRA.sec!=='__todo__'&&!secs.includes(TRA.sec))TRA.sec='';
+    if(!TRA.sec)TRA.sec='__todo__';
+    const q=norm(TRA.busca||'');
+    let V=todos.filter(x=>TRA.todos||enA.has(x.a.id));
+    if(q)V=todos.filter(x=>norm(x.a.nombre).includes(q)||norm(x.a.id_sap||'').includes(q)||norm(x.a.codigo||'').includes(q)||String(x.a.codigo_barras||'')===TRA.busca.trim());
+    else if(TRA.sec!=='__todo__')V=V.filter(x=>x.sec===TRA.sec);
+    const marcadas=todos.filter(x=>(TRA.marca[x.a.id]||{}).cant>0&&!V.includes(x));
+    V=[...marcadas,...V];
+    const chip=(k,t)=>`<button class="chip ${TRA.sec===k&&!q?'active':''}" data-s="${esc(k)}" onclick="TRA.sec=this.dataset.s;TRA.busca='';pintarTraspaso()">${esc(t)}</button>`;
+    cuerpo=`<label class="tr-todos"><input type="checkbox" ${TRA.todos?'checked':''} onchange="TRA.todos=this.checked;pintarTraspaso()">
+        <span>Ver todos los de ${esc(de.nombre)}<small>${fuera?fuera+' que '+esc(a.nombre)+' no tiene en su surtido':'Todo lo de '+esc(de.nombre)+' lo tiene también '+esc(a.nombre)}</small></span></label>
+      <div class="me-busca"><input type="search" class="buscar" id="tr-busca" placeholder="Nombre, ID SAP o código" value="${esc(TRA.busca)}" oninput="TRA.busca=this.value;pintarListaTr()" onkeydown="if(event.key==='Enter')sumarPorCodigoTr(this.value)">
+        <button class="btn btn-borde me-esc" onclick="escanearTraspaso()" aria-label="Escanear código de barras">${I('scan')}</button></div>
+      <div class="chips me-chips">${chip('__todo__','Todo')}${secs.map(s=>chip(s,s)).join('')}</div>
+      <div id="tr-arts" class="me-arts">${V.map(x=>filaTraspaso(x.a,x.sec,enA.has(x.a.id),a)).join('')
+        ||`<div class="empty">${q?'Nada con «'+esc(TRA.busca)+'» en '+esc(de.nombre)+'.':TRA.todos?esc(de.nombre)+' no tiene productos en su surtido.':esc(de.nombre)+' y '+esc(a.nombre)+' no tienen artículos en común. Activa «Ver todos».'}</div>`}</div>
+      <div class="me-barra" id="tr-barra"></div>`;
+  }else{
+    cuerpo=`<div class="card card-pad tr-ayuda">${I('swap')} <span>${!de?'Elige primero el restaurante <b>del que sale</b> la mercancía.':'Ahora elige el restaurante <b>al que va</b>. Al lado de cada uno ves cuántos artículos tiene en común con '+esc(de.nombre)+'.'}</span></div>`;
+  }
+  c.innerHTML=cabeceraDeA(de,a,de&&a?`<button class="tr-invertir" onclick="invertirTraspaso()" aria-label="Invertir De y A" title="Invertir">${I('repeat')}</button>`:'')+
+    `<div class="tr-paso"><span class="tr-et">De</span><div class="chips">${L.map(r=>chipR(r,r.id===TRA.de,'eligeDe')).join('')}</div></div>
+     <div class="tr-paso"><span class="tr-et">A</span><div class="chips">${L.filter(r=>r.id!==TRA.de).map(r=>{const n=comun(r);return chipR(r,r.id===TRA.a,'eligeA',TRA.de?n+' en común':'')}).join('')}</div></div>`+cuerpo;
+  if(de&&a)pintarBarraTr();
+}
+function pintarListaTr(){
+  const q=TRA.busca;pintarTraspaso();
+  const b=$('tr-busca');if(b){b.focus();b.setSelectionRange(q.length,q.length)}
+}
+function filaTraspaso(a,sec,enA,destino){
+  const blo=bloqueoTraspaso(a),m=TRA.marca[a.id]||{cant:0,fmt:formatosDe(a)[0]?.nombre||a.unidad||'ud'},on=m.cant>0;
+  const fs=formatosDe(a).slice(0,4),f=fs.find(x=>norm(x.nombre)===norm(m.fmt));
+  const fTxt=esc(m.fmt)+(f&&f.factor&&norm(f.nombre)!==norm(a.unidad||'')?' · '+fmtNum(f.factor)+' '+esc(a.unidad||''):'');
+  return `<div class="me-fila ${on?'on':''} ${blo?'tr-bloq':''}" id="trf-${a.id}">
+    <div class="me-fila-top">
+      <div class="me-fila-txt"><b>${esc(a.nombre)}</b>
+        <span class="me-fila-sub"><small class="muted">${a.id_sap?'SAP '+esc(a.id_sap)+' · ':''}${esc(sec)}</small>
+        ${blo?'':fs.length>1?`<button class="me-fmt-b" onclick="cambiaFmtTr('${a.id}')" aria-label="Cambiar formato (${esc(m.fmt)})">${fTxt} ${I('chevron-right')}</button>`:`<span class="me-fmt-b">${fTxt}</span>`}
+        ${blo?`<span class="badge b-r">${blo}</span>`:''}${!enA&&!blo?`<span class="badge b-am">${I('alert')} ${esc(destino.nombre)} no lo tiene</span>`:''}</span></div>
+      ${blo?'':`<div class="qty"><button class="qbtn" aria-label="Quitar uno" onclick="cantTr('${a.id}',-1)">−</button>
+        <input class="qval" inputmode="decimal" aria-label="Cantidad de ${esc(a.nombre)}" value="${on?fmtNum(m.cant).replace('.',','):''}" placeholder="0" onchange="cantTrTxt('${a.id}',this.value)">
+        <button class="qbtn" aria-label="Añadir uno" onclick="cantTr('${a.id}',1)">+</button></div>`}
+    </div></div>`;
+}
+function marcaTr(id){
+  if(!TRA.marca[id]){const a=(DB.articulos||[]).find(x=>x.id===id);TRA.marca[id]={cant:0,fmt:a?(formatosDe(a)[0]?.nombre||a.unidad||'ud'):'ud'}}
+  return TRA.marca[id];
+}
+function repintarFilaTr(id){
+  const el=$('trf-'+id),a=(DB.articulos||[]).find(x=>x.id===id),dest=restPorId(TRA.a);
+  if(el&&a&&dest){const x=articulosTraspaso().find(y=>y.a.id===id);el.outerHTML=filaTraspaso(a,x?x.sec:'',idsSurtido(TRA.a).has(id),dest)}
+  pintarBarraTr();
+}
+function cantTr(id,d){const m=marcaTr(id);m.cant=Math.max(0,Math.round((m.cant+d)*1000)/1000);repintarFilaTr(id)}
+function cantTrTxt(id,v){const m=marcaTr(id);m.cant=Math.max(0,parseFloat(String(v).replace(',','.'))||0);repintarFilaTr(id)}
+function cambiaFmtTr(id){
+  const a=(DB.articulos||[]).find(x=>x.id===id);if(!a)return;
+  const fs=formatosDe(a).slice(0,4),m=marcaTr(id),i=fs.findIndex(x=>norm(x.nombre)===norm(m.fmt));
+  m.fmt=fs[(i+1)%fs.length].nombre;repintarFilaTr(id);
+}
+function marcadasTr(){return Object.entries(TRA.marca).filter(([,m])=>m.cant>0)}
+function pintarBarraTr(){
+  const b=$('tr-barra');if(!b)return;
+  const L=marcadasTr(),de=restPorId(TRA.de),a=restPorId(TRA.a),enA=idsSurtido(TRA.a);
+  const fuera=L.filter(([id])=>!enA.has(id)).length;
+  b.innerHTML=`<div class="me-barra-top"><span class="me-barra-res"><b>${L.length?L.length+(L.length===1?' artículo':' artículos'):'Nada marcado'}</b>
+      <small class="${fuera?'rojo':''}">${!L.length?'Pon la cantidad con − / +':fuera?fuera+' que '+esc(a.nombre)+' no tiene':esc(de.nombre)+' → '+esc(a.nombre)}</small></span></div>
+    <button class="btn me-anotar-b" id="tr-ok" onclick="hacerTraspaso()" ${L.length&&!TRA.enviando?'':'disabled'}>${I('swap')} ${L.length?'Traspasar '+L.length+(L.length===1?' artículo':' artículos'):'Traspasar'}</button>`;
+}
+// Escáner: cada lectura suma 1 (solo artículos de De)
+function sumarPorCodigoTr(code){
+  const t=String(code).trim(),x=articulosTraspaso().find(y=>String(y.a.codigo_barras||'')===t||String(y.a.id_sap||'')===t||String(y.a.codigo||'')===t);
+  if(!x)return false;
+  if(bloqueoTraspaso(x.a)){toast(x.a.nombre+': '+bloqueoTraspaso(x.a).toLowerCase(),true);return false}
+  marcaTr(x.a.id).cant+=1;TRA.busca='';pintarTraspaso();toast(x.a.nombre+': +1');return x.a;
+}
+function escanearTraspaso(){
+  ESC.destino=code=>{
+    const a=sumarPorCodigoTr(code);
+    if(!a){mensajeEscaner(`${I('alert')} ${esc(String(code).trim())}: no está en ${esc(restPorId(TRA.de)?.nombre||'')} o no se puede traspasar`,false);return}
+    mensajeEscaner(`${I('check')} ${esc(a.nombre)}: ${fmtNum(TRA.marca[a.id].cant)} ${esc(TRA.marca[a.id].fmt)}`,true);
+  };
+  abrirEscanerSimple('Escanear para el traspaso','Cada lectura suma 1.').then(()=>pintarTraspaso());
+}
+async function hacerTraspaso(){
+  const L=marcadasTr(),de=restPorId(TRA.de),a=restPorId(TRA.a);if(!L.length||!de||!a||TRA.enviando)return;
+  const enA=idsSurtido(TRA.a),arts=new Map((DB.articulos||[]).map(x=>[x.id,x]));
+  const fuera=L.filter(([id])=>!enA.has(id));
+  const v=await dialogo({html:`${cabeceraDeA(de,a)}<div style="text-align:left;margin-top:12px;font-size:14px;line-height:1.5">
+      ${L.map(([id,m])=>`<div class="tr-res-l"><span>${esc(arts.get(id)?.nombre||'')}${enA.has(id)?'':` <span class="badge b-am">${esc(a.nombre)} no lo tiene</span>`}</span><b>${fmtNum(m.cant)} ${esc(m.fmt)}</b></div>`).join('')}
+      ${fuera.length?`<p class="me-aviso" style="margin-top:10px">${I('alert')} ${fuera.length} ${fuera.length===1?'artículo no está':'artículos no están'} en el surtido de ${esc(a.nombre)}. Se puede traspasar igual; revisa que exista en su centro SAP.</p>`:''}
+      <div class="cfg-row" style="margin-top:10px"><label for="tr-nota">Nota (opcional)</label><input type="text" id="tr-nota" placeholder="p. ej. para el fin de semana"></div></div>`,
+    botones:[{texto:'Cancelar',valor:null},{texto:'Traspasar',valor:'ok',clase:'btn-azul'}]});
+  if(v!=='ok')return;
+  const nota=(TRA.notaTmp||'').trim();TRA.notaTmp='';
+  TRA.enviando=true;pintarBarraTr();
+  const p={origen:de.id,destino:a.id,nota:nota||null,cliente_id:nuevoIdMerma(),
+    lineas:L.map(([id,m])=>({articulo_id:id,cantidad:m.cant,formato:m.fmt,factor:factorDe(arts.get(id),m.fmt),formato_sap:formatoSap(id,m.fmt)!==m.fmt?formatoSap(id,m.fmt):null}))};
+  const{data,error}=await sb.rpc('traspaso_crear',{p});
+  TRA.enviando=false;
+  if(error){pintarBarraTr();return toast(esRed(error)?'Sin conexión: el traspaso no se ha guardado. Inténtalo de nuevo con red.':error.message,true)}
+  TRA.marca={};pintarTraspaso();
+  const r=await dialogo({html:`${I('check-circle')} <b>Traspaso guardado</b><div style="margin-top:8px">${esc(de.nombre)} → ${esc(a.nombre)} · ${data?.lineas||L.length} ${(data?.lineas||L.length)===1?'artículo':'artículos'}</div><p class="muted" style="margin-top:6px">Descarga el Excel para hacer la operación en SAP.</p>`,
+    botones:[{texto:'Más tarde',valor:null},{texto:'Descargar Excel SAP',valor:'x',clase:'btn-azul'}]});
+  if(r==='x'&&data?.id)await excelTraspaso(data.id);
+}
+// La nota se lee antes de que se cierre el diálogo
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='tr-nota')TRA.notaTmp=e.target.value});
+
+// ---------- Excel SAP (columnas provisionales hasta tener la plantilla de SAP) ----------
+async function excelTraspaso(id){
+  await cargarArticulos();
+  const{data:t,error}=await sb.from('traspasos').select('*').eq('id',id).maybeSingle();
+  if(error||!t)return toast(error?error.message:'Traspaso no encontrado',true);
+  const L=await cargarTodasLasFilas(()=>sb.from('traspaso_lineas').select('*').eq('traspaso_id',id).order('area').order('nombre'));
+  const cab=[['Traspaso',`${t.origen_nombre} → ${t.destino_nombre}`],['De',t.origen_nombre||''],['Centro SAP origen',t.centro_origen||''],['A',t.destino_nombre||''],['Centro SAP destino',t.centro_destino||''],
+    ['Fecha',fechaArchivo(t.fecha).replace(/-/g,'/')],['Hecho por',corto86(t.creado_por||'')],...(t.nota?[['Nota',t.nota]]:[])];
+  const cols=['Código SAP','Nombre','Cantidad','Formato','Área origen'];
+  const filas=L.map(l=>({'Código SAP':l.id_sap||'','Nombre':l.nombre,'Cantidad':Number(l.cantidad),'Formato':l.formato_sap||formatoSap(l.articulo_id,l.formato),'Área origen':l.area||''}));
+  if(descargarExcelCab(`Traspaso_${t.origen_nombre}_a_${t.destino_nombre}_${fechaArchivo(t.fecha)}.xlsx`,'Traspaso',cab,cols,filas,[18,36,10,10,16])){
+    await sb.rpc('traspaso_exportado',{p_id:id});
+    if(TRA.sub==='historico')cargarHistTraspasos();
+  }
+}
+
+// ---------- Histórico ----------
+async function cargarHistTraspasos(){
+  const c=$('tr-historico');if(!c)return;
+  try{
+    const{data,error}=await sb.from('traspasos').select('*').order('creado',{ascending:false}).limit(200);
+    if(error)throw error;TRA.hist=data||[];
+    const ids=TRA.hist.map(t=>t.id);
+    const L=ids.length?await cargarTodasLasFilas(()=>sb.from('traspaso_lineas').select('*').in('traspaso_id',ids).order('nombre').order('id')):[];
+    TRA.lineas={};L.forEach(l=>(TRA.lineas[l.traspaso_id]=TRA.lineas[l.traspaso_id]||[]).push(l));
+  }catch(e){TRA.hist=[];if(!esRed(e))toast('Error: '+(e.message||e),true)}
+  pintarHistTraspasos();
+}
+function pintarHistTraspasos(){
+  const c=$('tr-historico');if(!c)return;
+  c.innerHTML=TRA.hist.map(t=>{
+    const L=TRA.lineas[t.id]||[],open=TRA.abiertos.has(t.id),de=restPorId(t.origen_id),a=restPorId(t.destino_id);
+    const est=t.anulado_at?'<span class="badge b-r">Anulado</span>':t.exportado_at?'<span class="badge b-v">Exportado</span>':'<span class="badge b-az">Sin exportar</span>';
+    return `<div class="card tr-hist ${t.anulado_at?'anulado':''}">
+      <button class="tr-hist-cab" onclick="TRA.abiertos.has('${t.id}')?TRA.abiertos.delete('${t.id}'):TRA.abiertos.add('${t.id}');pintarHistTraspasos()" aria-expanded="${open}">
+        <span class="tr-hist-dea"><span class="tr-n" style="--rc:${esc(de?.color||'#334155')}">${esc(t.origen_nombre||'')}</span>${I('chevron-right')}<span class="tr-n" style="--rc:${esc(a?.color||'#334155')}">${esc(t.destino_nombre||'')}</span></span>
+        <small>${fechaCorta(t.creado)} · ${L.length} ${L.length===1?'artículo':'artículos'} · ${esc(corto86(t.creado_por||''))}${t.nota?' · '+esc(t.nota):''}</small>
+        ${est}</button>
+      ${open?`<div class="me-lineas">${L.map(l=>`<div class="me-linea"><span class="me-linea-txt"><b>${esc(l.nombre)}</b><small>SAP ${esc(l.id_sap||'')} · ${esc(l.area||'')}${l.en_destino?'':' · <span class="rojo">'+esc(t.destino_nombre||'')+' no lo tenía</span>'}</small></span><span class="me-linea-cant"><b>${fmtNum(l.cantidad)}</b><small>${esc(l.formato||'')}</small></span></div>`).join('')}</div>
+        ${t.anulado_at?`<p class="muted" style="padding:0 14px 12px">Anulado por ${esc(corto86(t.anulado_por||''))}${t.anulado_motivo?': '+esc(t.anulado_motivo):''}</p>`
+          :`<div class="me-pie-g"><button class="btn btn-borde btn-sm" onclick="anularTraspaso('${t.id}')">${I('x')} Anular</button><button class="btn btn-azul btn-sm" onclick="excelTraspaso('${t.id}')">${I('download')} Excel SAP</button></div>`}`:''}
+    </div>`}).join('')||'<div class="empty">Todavía no hay traspasos.</div>';
+}
+async function anularTraspaso(id){
+  const t=TRA.hist.find(x=>x.id===id);if(!t)return;
+  const motivo=await pedirTexto(`¿Anular el traspaso ${t.origen_nombre} → ${t.destino_nombre}?${t.exportado_at?' Ya se exportó: si se cargó en SAP, habrá que corregirlo allí también.':''} Puedes decir por qué (opcional).`,'');
+  if(motivo===null)return;
+  const{error}=await sb.rpc('traspaso_anular',{p_id:id,p_motivo:motivo});
+  if(error)return toast(error.message,true);
+  toast('Traspaso anulado');cargarHistTraspasos();
+}
