@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 13/12/2026 (22:00).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 13/12/2026 (22:30).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -385,7 +385,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
   1. Se cruza el catálogo con los 333 artículos, que se leen de Supabase **solo en lectura**. Orden del cruce: por ID SAP, luego por nombre normalizado y, por último, por parecido (el parecido solo propone candidatos).
   2. Excel resultante con las hojas **Articulos** (Producto · ID_SAP · Codigo · Codigo_barras · Unidad · Formatos «Caja=12, Botella=1» con su abreviatura SAP · Categoria · No_traspasable · Baja), **Revisar** (cruces dudosos con columna «Decisión»), **Nuevos_en_catalogo** y **Resumen**. Reglas: no inventar ID SAP, factores ni abreviaturas; no dar de baja nada y no escribir en Supabase.
   3. Brandon revisa «Revisar» y se importa en **Administración → Catálogo maestro** (vista previa; modo «solo rellenar vacíos»). Conviene partir de «Descargar catálogo en Excel» y no borrar la hoja **Info**.
-- **Hay que ampliar la app** para guardar la abreviatura de cada formato y la marca «No traspasable» (migración nueva + importación). Ya hecho en v13 para el editor de Administración («Caja=12 (CJ)» y casilla «No traspasable»). **Falta**: que la importación del Excel lea la columna `No_traspasable` (hoy solo se marca a mano en Administración).
+- La app ya guarda la abreviatura de cada formato («Caja=12 (CJ)», también al importar) y la marca «No traspasable» (editor de Administración). Que la importación lea la columna `No_traspasable` está en el pendiente 9.
 - **Ya hay un borrador** del 12/12 (chat «Excel maestro catálogo Pedidos PDV»): 257 artículos con «Caja=?» (falta cuántas unidades trae), 76 que solo se cuentan por caja, dos azúcares probablemente duplicados y 17 nombres raros. Sirve de base cuando llegue el catálogo.
 
 **2. Traspasos: plantilla de SAP** · necesita a Brandon
@@ -405,7 +405,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 - **Cómo:** Ajustes → función Inventarios → Ubicaciones de inventario. Se crea cada ubicación y se importa su Excel (Producto, Area y, opcionales, ID_SAP, Codigo, Unidad, Formatos).
 
 **6. Prueba real completa** · necesita a Brandon y dispositivos reales
-- **Circuito:** entrar y «¿Quién eres?» → pedido → prepararlo en el almacén (tablet, colores, albarán) → el rojo entra en el 86 → recepción con incidencia → push con la app cerrada → escáner (cámara y lector) → pedido sin conexión → **mermas con dos personas en la misma zona y otra en otra zona**, cerrar jornada, Excel y correo → abrir y cerrar un inventario → **almacén: merma e inventario de un restaurante (Excel por área) y un traspaso De → A** → enlace por código (almacén o supervisor) → alta de restaurante y aprobarla.
+- **Circuito:** entrar y «¿Quién eres?» → pedido → prepararlo en el almacén (tablet, colores, albarán) → el rojo entra en el 86 → recepción con incidencia → push con la app cerrada → escáner (cámara y lector) → pedido sin conexión → **mermas con dos personas en la misma zona y otra en otra zona**, cerrar jornada, Excel y correo → abrir y cerrar un inventario → **almacén: merma e inventario de un restaurante (Excel por área) y un traspaso De → A** → **traspaso desde un restaurante a otro y recepción con incidencia** → **buscador de traspasos con Beercode: comprobar que va fluido (si no, medirlo con sesión real en el navegador de Claude)** → enlace por código (almacén o supervisor) → alta de restaurante y aprobarla.
 - Al terminar se anotan los fallos como pendientes nuevos.
 
 ### Mejoras
@@ -416,15 +416,19 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 **8. Logo definitivo de Wareorders** · necesita el logo
 - Se cambia en `.ware-marca` (`index.html`) y `marcaWare()` (`js/modulos.js`), `web/icon-192.png`, `web/icon-512.png`, `app-icon.png` y el lienzo.
 
-**9. Ideas valoradas** · sin decidir
+**9. Ajustes pequeños de traspasos** · lo hace Claude (cuando Brandon lo pida)
+- Que la importación del catálogo lea la columna `No_traspasable` del Excel maestro (hoy solo se marca a mano en Administración).
+- Que los restaurantes aprobados por la solicitud de alta (v10) nazcan con el permiso «Traspasos» (hoy hay que activarlo a mano).
+
+**10. Ideas valoradas** · sin decidir
 - Stock mínimo y pedido sugerido · precio de coste en el catálogo (valorar en euros, también para Power BI) · hora de corte y días de reparto · aprobación de pedidos inusuales · lotes y caducidad al recibir.
 
 ### Al final
 
-**10. Compilar las apps** · solo con OK de Brandon
+**11. Compilar las apps** · solo con OK de Brandon
 - Siguen en la 1.0.10. Antes: subir la versión, valorar cambiar el `productName` «Pedidos» por «Wareorders» (el `identifier` no se toca) y poner el icono nuevo si ya hay logo.
 
-**11. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com` · opcional
+**12. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com` · opcional
 - Con la redirección web de DonDominio.
 
 ### Descartado por ahora
