@@ -122,14 +122,16 @@ function pintarTraspaso(){
   const zonas=zonasTr();
   if(TRA.zona===undefined)TRA.zona=!enAlm()&&DEV.origen&&zonas.some(z=>mismaZona(z,DEV.origen))?zonas.find(z=>mismaZona(z,DEV.origen)):'';
   if(TRA.zona&&!zonas.some(z=>mismaZona(z,TRA.zona)))TRA.zona='';
+  if(!enAlm())TRA.todos=false;   // en el restaurante solo lo que tienen los dos (decidido el 13/12)
   const d=datosTr(),fuera=d.todo.filter(x=>!d.enA.has(x.a.id)).length;
   if(TRA.sec&&!['__todo__','__frec__'].includes(TRA.sec)&&!d.secs.includes(TRA.sec))TRA.sec='';
   if(TRA.sec==='__frec__'&&!d.frec.length)TRA.sec='';
   if(!TRA.sec||(!TRA.secElegida&&d.frec.length&&TRA.sec==='__todo__'))TRA.sec=d.frec.length?'__frec__':'__todo__';
   c.innerHTML=avisoPend+pasosTr(3)+cabeceraDeA(de,a,`<span class="tr-fijo">${I('lock')} Dirección fija</span>`)+
-    `<label class="tr-todos"><input type="checkbox" ${TRA.todos?'checked':''} onchange="TRA.todos=this.checked;TRA.cache=null;pintarTraspaso()">
-        <span>Ver todos los de ${esc(de.nombre)}<small>${fuera?fuera+' que '+esc(a.nombre)+' no tiene en su surtido':'Todo lo de '+esc(de.nombre)+' lo tiene también '+esc(a.nombre)}</small></span></label>
-      <div class="me-busca"><input type="search" class="buscar" id="tr-busca" placeholder="Nombre, ID SAP o código" value="${esc(TRA.busca)}" oninput="buscarTr(this.value)" onkeydown="if(event.key==='Enter')sumarPorCodigoTr(this.value)">
+    (enAlm()?`<label class="tr-todos"><input type="checkbox" ${TRA.todos?'checked':''} onchange="TRA.todos=this.checked;TRA.cache=null;pintarTraspaso()">
+        <span>Ver todos los de ${esc(de.nombre)}<small>${fuera?fuera+' que '+esc(a.nombre)+' no tiene en su surtido':'Todo lo de '+esc(de.nombre)+' lo tiene también '+esc(a.nombre)}</small></span></label>`
+      :`<p class="tr-comunes muted">${I('swap')} Productos que tienen ${esc(de.nombre)} y ${esc(a.nombre)}. Busca por nombre para ver el resto.</p>`)+`
+<div class="me-busca"><input type="search" class="buscar" id="tr-busca" placeholder="Nombre, ID SAP o código" value="${esc(TRA.busca)}" oninput="buscarTr(this.value)" onkeydown="if(event.key==='Enter')sumarPorCodigoTr(this.value)">
         <button class="btn btn-borde me-esc" onclick="escanearTraspaso()" aria-label="Escanear código de barras">${I('scan')}</button></div>
       ${zonas.length>1?`<div class="tr-zonas" role="group" aria-label="Zona">${['',...zonas].map(z=>`<button class="${(TRA.zona||'')===z?'on':''}" data-z="${esc(z)}" onclick="elegirZonaTr(this.dataset.z)">${z?I('pin')+' '+esc(z):'Todas las zonas'}</button>`).join('')}</div>`:''}
       <div class="chips me-chips" id="tr-chips"></div>
@@ -155,6 +157,7 @@ function pintarArtsTr(){
   const L=$('tr-arts');if(!L)return;
   const d=datosTr(),a=restPorId(TRA.a),de=restPorId(TRA.de),q=norm(TRA.busca||''),cb=(TRA.busca||'').trim();
   let V=TRA.sec==='__frec__'?d.frec:d.todos;
+  // Al buscar salen todos los de De (también los que A no tiene, con su aviso)
   if(q)V=d.todo.filter(x=>x.q.includes(q)||String(x.a.codigo_barras||'')===cb);
   else if(TRA.sec!=='__todo__'&&TRA.sec!=='__frec__')V=V.filter(x=>x.sec===TRA.sec);
   const marcadas=d.todo.filter(x=>(TRA.marca[x.a.id]||{}).cant>0&&!V.includes(x));
