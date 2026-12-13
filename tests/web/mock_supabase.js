@@ -10,7 +10,7 @@ const articulos=[A('a1','Limones',{id_sap:'100200',unidad:'kg',formatos:[{nombre
 const T={restaurantes:[{id:'r1',nombre:'Bar Uno',color:'#c2410c',modulos:{},centro_sap:'C100'},{id:'r2',nombre:'Bar Dos',color:'#15803d',modulos:{}}],
  zonas:[{id:'z1',restaurante_id:'r1',nombre:'SALA',orden:1},{id:'z2',restaurante_id:'r1',nombre:'COCINA',orden:2}],areas:[],puntos_venta:[],
  productos:[{id:'p1',restaurante_id:'r1',nombre:'Limones',articulo_id:'a1',activo:true}],
- pedidos:[{id:'p1',restaurante_id:'r1',estado:'pendiente',creado:hace(0),origen:'SALA',items:[{nombre:'Cerveza',cantidad:2}]}],
+ pedidos:window.__PED||[{id:'p1',restaurante_id:'r1',estado:'pendiente',creado:hace(0),origen:'SALA',items:[{nombre:'Cerveza',cantidad:2}]}],
  albaranes:[],caducidades:[],plantillas:[],articulos,
  faltantes:[{id:'f1',restaurante_id:'r1',nombre:'Limones',zona:'SALA',origen:'albaran',albaran_numero:'ALB-1004',creado:hace(36e5),creado_por:'almacen1',estado:'pedido'}],
  ubicaciones:[{id:'u-barra',restaurante_id:'r1',nombre:'Barra',orden:1,activo:true},{id:'u-alm',restaurante_id:'r1',nombre:'Almacén',orden:2,activo:true}],
@@ -30,6 +30,7 @@ function q(t){const f=[];const b={select(){return b},order(){return b},limit(){r
 const RPC={
  mi_rol:()=>window.__ROL||{superadmin:true,accesos:[]},
  productos_almacen:()=>[],
+ mis_pedidos:()=>window.__MIS||[],
  inventario_abrir:a=>{const u=T.ubicaciones.find(x=>x.id===a.p_ubicacion);const i={id:'i-'+Math.random(),restaurante_id:u.restaurante_id,ubicacion_id:u.id,ubicacion_nombre:u.nombre,fecha:new Date().toISOString().slice(0,10),tipo:a.p_tipo,areas:a.p_areas,estado:'abierto',creado:new Date().toISOString(),creado_por:'maestro'};T.inventarios.push(i);return i.id},
  inventario_contar:a=>{T.inventario_lineas=T.inventario_lineas.filter(l=>!(l.inventario_id===a.p_inventario&&l.articulo_id===a.p_articulo));
    if(a.p_cantidad!==null||a.p_sin_stock){const ar=articulos.find(x=>x.id===a.p_articulo),ua=T.ubicacion_articulos.find(x=>x.articulo_id===a.p_articulo);

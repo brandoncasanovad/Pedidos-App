@@ -16,9 +16,9 @@ P="psql -h /tmp -p $PORT -U postgres -q -v ON_ERROR_STOP=1 -d postgres"
 $P -f tests/sql/00_supabase_simulado.sql >/dev/null 2>&1
 # pg_net no existe en local: se sustituye por la función simulada de 00_
 grep -v "pg_net" supabase/01_estructura.sql | $P >/dev/null 2>&1
-for f in supabase/v5_faltantes.sql supabase/v6_modulos.sql supabase/v7_seguridad.sql; do $P -f "$f" >/dev/null 2>&1 || { echo "FALLA al aplicar $f"; $P -f "$f" 2>&1 | grep -i error | head; exit 1; }; done
+for f in supabase/v5_faltantes.sql supabase/v6_modulos.sql supabase/v7_seguridad.sql supabase/v8_limpieza_seguridad.sql; do $P -f "$f" >/dev/null 2>&1 || { echo "FALLA al aplicar $f"; $P -f "$f" 2>&1 | grep -i error | head; exit 1; }; done
 # Las migraciones deben poder repetirse
-for f in supabase/v5_faltantes.sql supabase/v6_modulos.sql supabase/v7_seguridad.sql; do $P -f "$f" >/dev/null 2>&1 || { echo "FALLA al repetir $f"; exit 1; }; done
+for f in supabase/v5_faltantes.sql supabase/v6_modulos.sql supabase/v7_seguridad.sql supabase/v8_limpieza_seguridad.sql; do $P -f "$f" >/dev/null 2>&1 || { echo "FALLA al repetir $f"; exit 1; }; done
 # avisar_push simulado: guarda los avisos en una tabla para poder comprobarlos
 $P -c "create table if not exists log_push(u uuid[], t text, c text); create or replace function public.avisar_push(p_usuarios uuid[], p_titulo text, p_cuerpo text, p_tag text default null) returns void language sql security definer as \$\$ insert into log_push values (p_usuarios,p_titulo,p_cuerpo) \$\$;" >/dev/null
 fallos=0

@@ -19,7 +19,9 @@ function renderAlmacen(){
   pintarSinStockDot();
   document.querySelectorAll('#modo-alm button').forEach(b=>b.classList.toggle('on',b.dataset.m===(UI.modoAlm||'ped')));
   document.body.classList.toggle('modo-ubic',UI.modoAlm==='ubic');
+  L.classList.toggle('split',!!lista.length&&almDividida());
   if(lista.length&&UI.modoAlm==='ubic'){L.innerHTML=htmlPicking(lista);return}
+  if(lista.length&&almDividida()){L.innerHTML=htmlAlmDividida(lista);return}
   if(!lista.length){L.innerHTML='<div class="empty"><span class="ico"><svg class="ic"><use href="#i-inbox"/></svg></span>No hay pedidos pendientes</div>';return}
   L.innerHTML=lista.map(p=>{
     const open=UI.abiertos.has(p.id)||document.body.classList.contains('grande');
@@ -58,6 +60,55 @@ function renderAlmacen(){
         </div></div></div>`;
   }).join('');
 }
+// ---------- Tablet y escritorio: lista de pedidos a la izquierda y detalle a la derecha ----------
+function almDividida(){return innerWidth>=820&&UI.modoAlm!=='ubic'}
+function elegirPedAlm(id){UI.selAlm=id;UI.nuevos.delete(id);renderAlmacen();const d=document.querySelector('.ad-lineas');if(d)d.scrollTop=0}
+function estadoAlm(p){
+  if(p.items.some(it=>inusual(p,it)))return ['Inusual','b-am',I('trend-up')+' '];
+  if(p.preparando_at||p.items.some(i=>i.color))return ['En preparación','b-am',''];
+  return ['Nuevo','b-az',''];
+}
+function htmlAlmDividida(lista){
+  if(!lista.some(x=>x.id===UI.selAlm))UI.selAlm=lista[0].id;
+  const p=lista.find(x=>x.id===UI.selAlm),r=restDe(p.restaurante_id);
+  const izq=lista.map(x=>{
+    const rx=restDe(x.restaurante_id),e=estadoAlm(x),marc=x.items.filter(i=>i.color).length;
+    return `<button class="ai ${x.id===p.id?'sel':''} ${UI.nuevos.has(x.id)?'nuevo':''}" onclick="elegirPedAlm('${x.id}')">
+      <span class="ai-l1"><span class="ai-punto" style="background:${esc(rx.color||'#94a3b8')}"></span><b>${esc(rx.nombre||x.pv_nombre||'')}${x.origen?' · '+esc(x.origen):''}</b><span class="ai-hace">${haceCuanto(x.creado)}</span></span>
+      <span class="ai-l2"><span>${x.items.length} art.${marc?` · ${marc} marcados`:''}${x.creado_por_nombre||x.persona?' · '+esc(x.creado_por_nombre||x.persona):''}</span><span class="badge ${e[1]}">${e[2]}${e[0]}</span></span>
+    </button>`}).join('');
+  const n={red:0,amber:0,green:0};p.items.forEach(i=>{if(i.color)n[i.color]++});
+  const marc=n.red+n.amber+n.green,tot=p.items.length;
+  const filas=p.items.map((it,ix)=>{
+    const m=(c,cl,ic,t)=>`<button class="am ${cl} ${it.color===c?'sel':''}" aria-label="${t}" title="${t}" aria-pressed="${it.color===c}" onclick="setColor('${p.id}',${ix},'${c}')">${I(ic)}</button>`;
+    return `<div class="ad-fila ${it.color?'st-'+it.color:''}">
+      <div class="ad-prod"><b>${esc(it.nombre)}</b><span class="muted">${esc(ubicDe(it)||(it.zona?it.zona+' › '+(it.area||''):it.area||''))}</span>${htmlInusual(p,it)}${it.nota?`<span class="inota">${I('note')} ${esc(it.nota)}</span>`:''}</div>
+      <div class="ad-cant"><b>${it.cantidad}</b> ${esc(it.formato||it.unidad||'ud')}</div>
+      <div class="ad-marcas">${m('green','am-v','check','Completo')}${m('amber','am-a','minus','Parcial')}${m('red','am-r','x','Sin stock')}</div>
+    </div>`}).join('');
+  const resumen=[n.green?`${n.green} completo${n.green>1?'s':''}`:'',n.amber?`${n.amber} parcial${n.amber>1?'es':''}`:'',n.red?`${n.red} sin stock`:''].filter(Boolean).join(' · ');
+  return `<div class="alm-div">
+    <div class="ad-izq">${izq}</div>
+    <div class="ad-det card">
+      <div class="ad-cab">
+        ${r.logo_url?`<span class="ad-logo"><img src="${esc(r.logo_url)}" alt="${esc(r.nombre)}"></span>`:`<span class="ad-logo ad-ini" style="background:${esc(r.color||'#334155')}">${esc((r.nombre||'?').slice(0,1))}</span>`}
+        <div class="ad-tit"><h3>${esc(r.nombre||p.pv_nombre||'')}${p.origen?' · '+esc(p.origen):''}</h3>
+          <span class="muted">${tot} artículo${tot>1?'s':''} · pedido${p.creado_por_nombre||p.persona?' por '+esc(p.creado_por_nombre||p.persona):''} a las ${horaES(p.creado)}${p.editado_at?' · <b>corregido</b>':''}${p.preparado_por_nombre?' · lo prepara '+esc(p.preparado_por_nombre):''}</span></div>
+        <button class="btn btn-borde btn-sm" onclick="abrirEscaner()">${I('scan')} Escanear</button>
+      </div>
+      ${p.nota?`<div class="nota-alm">${I('note')} ${esc(p.nota)}</div>`:''}
+      <div class="ad-lineas">${filas}</div>
+      <div class="ad-pie">
+        <div class="ad-prog"><b>${marc} de ${tot} marcados</b>${resumen?`<span class="muted">${resumen}</span>`:''}
+          <div class="ad-barra"><span style="width:${Math.round(marc/tot*100)}%"></span></div></div>
+        <button class="btn btn-borde btn-sm" onclick="todoVerde('${p.id}')">${I('check')} Todo surtido</button>
+        <button class="btn btn-verde ad-albaran" onclick="generarAlbaran('${p.id}')">${I('file')} Generar albarán</button>
+      </div>
+    </div></div>`;
+}
+// Al girar la tablet o cambiar el tamaño de la ventana se cambia de vista
+let _almAncho=almDividida();
+addEventListener('resize',()=>{const d=almDividida();if(d!==_almAncho){_almAncho=d;if(UI.tab===1)renderAlmacen()}});
 function togglePed(id){UI.nuevos.delete(id);UI.abiertos.has(id)?UI.abiertos.delete(id):UI.abiertos.add(id);renderAlmacen()}
 async function setColor(pid,ix,color,forzar){
   const p=DB.pedidos.find(x=>x.id===pid);if(!p)return;

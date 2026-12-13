@@ -280,24 +280,42 @@ function renderMisPedidos(){
       a?`Albarán <b>${esc(a.numero)}</b> · ${fechaES(a.creado)}`:'',
       a&&a.recibido_at?`Recibido por <b>${esc(a.recibido_por_nombre||'—')}</b> · ${fechaES(a.recibido_at)}${a.recepcion_nota?' — '+esc(a.recepcion_nota):''}`:'',
       p.cancelado_at?`Cancelado por <b>${esc(p.cancelado_por_nombre||'—')}</b> · ${fechaES(p.cancelado_at)}`:''].filter(Boolean).join('<br>');
-    const acciones=[
-      e.k==='enviado'?`<button class="btn btn-borde btn-sm" onclick="corregirPedido('${p.id}')"><svg class="ic"><use href="#i-pencil"/></svg> Corregir</button><button class="btn btn-rojo-b btn-sm" onclick="cancelarPedido('${p.id}')">Cancelar pedido</button>`:'',
-      e.k==='servido'?`<button class="btn btn-verde btn-sm" onclick="confirmarRecepcion('${p.id}')"><svg class="ic"><use href="#i-package-check"/></svg> Confirmar recepción</button>`:''].join('');
-    return `<div class="card">
-      <div class="phead" onclick="toggleMis('${p.id}')">
-        <div class="pavatar">${e.k==='recibido'?'<svg class="ic"><use href="#i-check-circle"/></svg>':e.k==='servido'?'<svg class="ic"><use href="#i-truck"/></svg>':e.k==='prep'?'<svg class="ic"><use href="#i-package"/></svg>':e.k==='cancelado'?'<svg class="ic"><use href="#i-x"/></svg>':'<svg class="ic"><use href="#i-send"/></svg>'}</div>
-        <div class="pinfo"><div class="ptitle"><span class="estado ${e.c}">${e.t}</span>${p.origen?` <span class="badge b-origen">${esc(p.origen)}</span>`:''}</div>
-          <div class="pmeta">${fechaES(p.creado)} · ${p.items.length} art.${falt.length?` · <span class="falta">${falt.length} con falta</span>`:''}</div>
-          ${e.k!=='cancelado'?`<div class="linea-tiempo">${[1,2,3,4].map(n=>`<span class="${e.paso>=n?'ok':''}"></span>`).join('')}</div>`:''}</div>
-        <span class="chev">${open?'▲':'▼'}</span>
+    const enCurso=['enviado','prep','servido'].includes(e.k);
+    const verArt=`<button class="btn btn-borde btn-sm" onclick="toggleMis('${p.id}')">${I('list')} ${open?'Ocultar':'Artículos'}</button>`;
+    const acciones=e.k==='servido'?`<button class="btn btn-verde mp-recibir" onclick="confirmarRecepcion('${p.id}')">${I('package-check')} Confirmar recepción</button><div class="mp-botones">${verArt}</div>`
+      :e.k==='enviado'?`<div class="mp-botones">${verArt}<button class="btn btn-borde btn-sm" onclick="corregirPedido('${p.id}')">${I('pencil')} Corregir</button><button class="btn btn-rojo-b btn-sm" onclick="cancelarPedido('${p.id}')">Cancelar</button></div>`
+      :e.k==='prep'?`<div class="mp-botones">${verArt}</div>`:'';
+    const quien=p.creado_por_nombre||p.persona;
+    return `<div class="card mp mp-${e.k}">
+      <div class="mp-cab" onclick="toggleMis('${p.id}')">
+        <div class="mp-tit"><b>${diaHora(p.creado)}</b>
+          <span class="muted">${p.items.length} artículo${p.items.length>1?'s':''}${quien?' · '+esc(quien):''}${p.origen?' · '+esc(p.origen):''}${falt.length?` · <span class="falta">${falt.length} con falta</span>`:''}</span></div>
+        <span class="estado ${e.c}">${e.k==='servido'?'Servido':e.t==='Recibido con incidencias'?'Con incidencias':e.t}</span>
+        ${enCurso?'':`<span class="chev">${open?'▲':'▼'}</span>`}
       </div>
+      ${enCurso?pasosPedido(p,e):''}
+      ${acciones}
       <div class="pbody ${open?'open':''}">
         ${p.nota?`<div class="nota-alm"><svg class="ic"><use href="#i-note"/></svg> ${esc(p.nota)}</div>`:''}
         ${filas}
         <div class="autores">${autores}</div>
-        ${acciones?`<div class="acciones">${acciones}</div>`:''}
       </div></div>`;
   }).join('');
+}
+// «Hoy, 10:42», «Ayer, 18:05» o «12/12, 09:30»
+function diaHora(iso){
+  const d=new Date(iso),h=d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+  const dias=Math.round((new Date().setHours(0,0,0,0)-new Date(d).setHours(0,0,0,0))/864e5);
+  return (dias===0?'Hoy':dias===1?'Ayer':d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'}))+', '+h;
+}
+// Línea de estados vertical: Enviado → En preparación → Servido → Recibido
+function pasosPedido(p,e){
+  const a=p.albaran;
+  const pasos=[['Enviado',p.creado,''],['En preparación',p.preparando_at,p.preparado_por_nombre?'por '+p.preparado_por_nombre:'Almacén'],
+    ['Servido',a&&a.creado,a?'albarán '+a.numero:''],['Recibido',a&&a.recibido_at,'']];
+  return `<ol class="mp-pasos">${pasos.map(([t,f,extra],i)=>{
+    const n=i+1,cl=n<e.paso?'hecho':n===e.paso?'actual':'';
+    return `<li class="${cl}"><span class="mp-punto"></span><span class="mp-txt">${t}${extra&&n<=e.paso?` <span class="muted">· ${esc(extra)}</span>`:''}</span>${f&&n<=e.paso?`<span class="mp-hora">${horaES(f)}</span>`:''}</li>`}).join('')}</ol>`;
 }
 function toggleMis(id){UI.misAbiertos=UI.misAbiertos||new Set();UI.misAbiertos.has(id)?UI.misAbiertos.delete(id):UI.misAbiertos.add(id);renderMisPedidos()}
 async function cancelarPedido(id){

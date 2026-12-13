@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 12/12/2026 (noche).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 13/12/2026.
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -68,7 +68,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v33`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v34`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.0.10**. Cargan la misma carpeta `web/`. En `tauri.conf.json` el `productName` sigue siendo «Pedidos» (ver pendientes). |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
@@ -92,13 +92,14 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real.** Para montar desde cero: **01 → v5 → v6 → v7**.
+**SQL** (`supabase/`). **Todo está aplicado en la base real.** Para montar desde cero: **01 → v5 → v6 → v7 → v8**.
 
 | Archivo | Contenido |
 |---|---|
 | `01_estructura.sql` | Script maestro, idempotente. Incluye v2 (seguimiento, recepción, notas, plantillas, caducidades), v3 (push) y v4 (stock, fotos, informes). |
 | `v5_faltantes.sql` | Lista 86, automática con los albaranes, con sus notificaciones. |
 | `v6_modulos.sql` | Permisos por módulo, catálogo maestro (`articulos`), inventarios, mermas y centro SAP. |
+| `v8_limpieza_seguridad.sql` | Limpieza de avisos de Supabase: `search_path` fijo en `email_de_usuario`, `marcar_item` y `marcar_todo`; funciones de trigger fuera de la API; `puede_foto` solo para usuarios con sesión. |
 | `v7_seguridad.sql` | Importación segura del catálogo (`articulos_importar_v2`), historial del catálogo (`articulos_historial`, por trigger) y gestión de usuarios (`admin_registro`, `admin_bloquear_usuario`; `admin_usuarios` devuelve `bloqueado`). |
 
 ## 5. Modelo de datos y permisos
@@ -220,11 +221,13 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   - La fila con cantidad se resalta y «Enviar pedido» queda siempre a la vista.
   - **Sin conexión:** los pedidos se guardan en el dispositivo y se envían solos al volver la red, sin duplicarse.
 - **Mis pedidos:**
+  - Cada pedido en curso muestra una línea de estados vertical con la hora de cada paso. Si está servido, «Confirmar recepción» va destacado en la tarjeta. Los recibidos y cancelados salen compactos y se despliegan al tocarlos.
   - Estados: Enviado → En preparación → Servido → Recibido (o Recibido con incidencias), o Cancelado.
   - Se puede corregir o cancelar mientras el almacén no haya empezado.
   - La recepción se confirma indicando qué no llegó.
 - **Almacén:**
   - Marca por colores y genera el albarán.
+  - Desde 820 px (tablet o escritorio), «Por pedido» se ve en dos columnas: pedidos a la izquierda y detalle a la derecha, con botones grandes ✓ / − / ✕ y un pie fijo con el progreso, «Todo surtido» y «Generar albarán». En el móvil siguen las tarjetas desplegables.
   - Vista por ubicación que junta los pedidos de todos los restaurantes.
   - Escáner por cámara o con lector USB o Bluetooth.
   - Lista de productos sin stock y vista grande para tablet.
@@ -296,7 +299,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
 - **Base de datos:**
   - Cada cambio va en un archivo `supabase/vN_*.sql` idempotente, que se pueda ejecutar dos veces.
-  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01, v5, v6 y v7 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
+  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01, v5, v6, v7 y v8 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
   - Después se aplica en la base real con el conector de Supabase (`apply_migration`), con el OK de Brandon.
   - Al terminar se revisan los avisos de seguridad (`get_advisors`).
 - **Web.** Las pruebas cargan `web/index.html` en Chromium con Playwright y sustituyen `vendor/supabase.js` por `tests/web/mock_supabase.js` (un Supabase en memoria). Son estas:
@@ -305,7 +308,8 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   |---|---|
   | `tests/web/prueba_modulos.py` | Inicio, Inventarios, Mermas, catálogo, permisos y «¿Quién eres?» |
   | `tests/web/prueba_pedidos.py` | Todas las pestañas, Inicio de Pedidos y barra en móvil y escritorio |
-  | `tests/web/prueba_seguridad.py` | Importación con un Excel real (necesita `openpyxl`), historial, bloqueo y cambiar mi contraseña |
+  | `tests/web/prueba_almacen_mis.py` | Almacén en tablet (lista y detalle, marcar, cambiar de pedido, girar) y Mis pedidos (línea de estados y «Confirmar recepción») |
+| `tests/web/prueba_seguridad.py` | Importación con un Excel real (necesita `openpyxl`), historial, bloqueo y cambiar mi contraseña |
 
 - **Diseño:**
   - Antes de tocar pantallas importantes, se hacen muestras en el lienzo de diseño para que Brandon elija.
@@ -365,24 +369,16 @@ Ordenados por cuándo toca cada uno. Para cada uno se indica **para qué sirve**
   11. Abrir y cerrar un inventario.
 - Al terminar, se anotan los fallos.
 
-**5. Limpieza de seguridad de Supabase** · lo puede hacer Claude solo (con OK para la migración)
-- **Para qué:** dejar a cero los avisos del revisor de Supabase. Ninguno es grave.
-- **Cómo:**
-  1. Fijar `search_path` en `email_de_usuario`, `marcar_item` y `marcar_todo`.
-  2. Quitar `execute` a `anon` (y a `authenticated` cuando sean funciones de trigger) en `caducidad_autor`, `pedido_autor`, `push_incidencia`, `push_pedido_nuevo`, `push_pedido_servido` y `puede_foto`.
-  3. Activar la protección contra contraseñas filtradas en los ajustes de contraseñas de Auth, en el panel de Supabase (lo hace Brandon).
-- Los avisos de «funciones SECURITY DEFINER que puede ejecutar un usuario con sesión» son **intencionados**: cada función comprueba `permiso()` o `es_superadmin()`.
+**5. Limpieza de seguridad de Supabase** · hecho el 13/12/2026 (v8)
+- Aplicada en la base real. Quedan solo los avisos intencionados: «funciones SECURITY DEFINER que puede ejecutar un usuario con sesión» (cada una comprueba `permiso()` o `es_superadmin()`) y «RLS sin políticas» en `accesos`, `maestro_restaurantes`, `restaurante_privado` y `superadmins` (solo se leen por funciones).
+- Brandon activó la protección contra contraseñas filtradas; si el revisor sigue avisando, comprobar que se guardó (en algunos planes de Supabase no está disponible).
 
-**6. Producto repetido en Beercode** · rápido
-- **Para qué:** hay 1 producto duplicado dentro de la misma zona.
-- **Cómo:** localizarlo con SQL de solo lectura y que Brandon decida cuál se da de baja.
+**6. Producto repetido en Beercode** · falta que Brandon decida
+- Es «ATUN BOLSA DELINA SKIPJACK 1K (P.N.E. 950 GR)», zona COCINA, dos filas iguales: una en la sección **Frigorifico** (`8cbc19fc-…`) y otra en **Seco** (`344b9be6-…`). Brandon elige cuál queda; la otra se da de baja (`activo=false`), sin borrar.
 
 ### Mejoras (cuando se quiera)
 
-**7. Almacén y Mis pedidos con el diseño de las muestras** · lo puede hacer Claude solo
-- **Almacén en tablet:** lista de pedidos a la izquierda y detalle a la derecha, con botones grandes verde, ámbar y rojo y una barra de progreso con «Generar albarán».
-- **Mis pedidos:** línea de estados vertical y «Confirmar recepción» destacado.
-- Ver las muestras «Almacén · tablet» y «Mis pedidos · móvil» en el lienzo.
+**7. Almacén y Mis pedidos con el diseño de las muestras** · hecho el 13/12/2026 (ver «Qué hace la app hoy»)
 
 **8. Persona en mermas e inventarios**
 - **Para qué:** que el nombre elegido en «¿Quién eres?» también figure en mermas y recuentos (hoy solo va en los pedidos; en mermas e inventarios figura la cuenta).
