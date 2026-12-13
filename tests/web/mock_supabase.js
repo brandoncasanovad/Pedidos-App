@@ -36,6 +36,12 @@ const RPC={
  enlaces_ver:()=>window.__ENL||{entrantes:[],mios:[]},
  enlace_solicitar:a=>/K7QM-?4XPA/i.test(a.p_codigo)?{id:'e9',restaurante:'Bar Uno',estado:'pendiente',repetido:false}:{error:'Ese código no corresponde a ningún restaurante'},
  enlace_responder:()=>null, enlace_quitar:()=>null,
+ alta_solicitar:a=>{window.__ALTA=a;return {id:'al1',estado:'pendiente'}},
+ alta_estado:()=>window.__ALTAEST||null,
+ admin_altas:()=>[{id:'al1',nombre:'Bar Nuevo',correo:'nuevo@ejemplo.test',logo:null,color:'#7A3E9D',estado:'pendiente',creado:new Date().toISOString()}],
+ admin_alta_resolver:()=>'r9',
+ sup_usuarios:()=>[{usuario:'barra1',permisos:{pedidos:true,mermas:true},ultimo_acceso:null,bloqueado:false}],
+ sup_crear_usuario:()=>null, sup_editar_permisos:()=>null, sup_cambiar_clave:()=>null, sup_bloquear:()=>null,
  admin_almacenes:()=>[{id:'al1',nombre:'Almacén Central',usuarios:['almacen1'],restaurantes:['Bar Uno','Bar Dos']}],
  inventario_abrir:a=>{const u=T.ubicaciones.find(x=>x.id===a.p_ubicacion);const i={id:'i-'+Math.random(),restaurante_id:u.restaurante_id,ubicacion_id:u.id,ubicacion_nombre:u.nombre,fecha:new Date().toISOString().slice(0,10),tipo:a.p_tipo,areas:a.p_areas,estado:'abierto',creado:new Date().toISOString(),creado_por:'maestro'};T.inventarios.push(i);return i.id},
  inventario_contar:a=>{T.inventario_lineas=T.inventario_lineas.filter(l=>!(l.inventario_id===a.p_inventario&&l.articulo_id===a.p_articulo));
@@ -59,7 +65,7 @@ const RPC={
  mermas_exportadas:a=>{T.mermas.forEach(m=>{if(a.p_ids.includes(m.id))m.exportada_at=new Date().toISOString()});return a.p_ids.length},
 };
 window.supabase={createClient(){return{
- auth:{onAuthStateChange(cb){setTimeout(()=>cb('INITIAL_SESSION',{user:U}),10);return{data:{subscription:{unsubscribe(){}}}}},signOut(){},getSession:async()=>({data:{session:{user:U}}}),getUser:async()=>({data:{user:U}})},
+ auth:{onAuthStateChange(cb){setTimeout(()=>cb('INITIAL_SESSION',window.__SINSESION?null:{user:U}),10);return{data:{subscription:{unsubscribe(){}}}}},signOut(){},signInWithPassword:async()=>({data:{},error:{message:'Invalid login credentials'}}),getSession:async()=>({data:{session:{user:U}}}),getUser:async()=>({data:{user:U}})},
  rpc:async(n,a)=>{window.__rpc=(window.__rpc||[]).concat([[n,a]]);try{return{data:RPC[n]?RPC[n](a):null,error:null}}catch(e){return{data:null,error:{message:String(e)}}}},
  from:q,channel(){const c={on(){return c},subscribe(){return c}};return c},removeChannel(){},
  storage:{from(){return{upload:async()=>({}),getPublicUrl:()=>({data:{publicUrl:'https://ejemplo.test/foto.jpg'}})}}},functions:{invoke:async()=>({})}}}};

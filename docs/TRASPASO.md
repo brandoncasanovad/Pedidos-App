@@ -68,7 +68,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v35`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v36`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.0.10**. Cargan la misma carpeta `web/`. En `tauri.conf.json` el `productName` sigue siendo «Pedidos» (ver pendientes). |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
@@ -89,17 +89,19 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | `ajustes.js` | Ajustes y Administración, incluidos usuarios con bloqueo e historial. |
 | `escaner.js` | Escáner. |
 | `resumen.js` | Resumen. |
+| `altas.js` | Alta de restaurante, colores sacados del logo (también en Ajustes), solicitudes en Administración y usuarios del supervisor. |
 | `enlaces.js` | Enlaces por código: código y solicitudes del restaurante, «Restaurantes enlazados» y pantalla «Enlaza tu primer restaurante». |
 
 Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real.** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9**.
+**SQL** (`supabase/`). **Todo está aplicado en la base real.** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10**.
 
 | Archivo | Contenido |
 |---|---|
 | `01_estructura.sql` | Script maestro, idempotente. Incluye v2 (seguimiento, recepción, notas, plantillas, caducidades), v3 (push) y v4 (stock, fotos, informes). |
 | `v5_faltantes.sql` | Lista 86, automática con los albaranes, con sus notificaciones. |
 | `v6_modulos.sql` | Permisos por módulo, catálogo maestro (`articulos`), inventarios, mermas y centro SAP. |
+| `v10_altas_supervisor.sql` | Alta abierta con aprobación (`altas_restaurante`; `alta_solicitar` y `alta_estado` también sin sesión; `admin_altas`, `admin_alta_resolver`). Supervisor gestiona usuarios de sus restaurantes (`sup_usuarios`, `sup_crear_usuario`, `sup_editar_permisos`, `sup_cambiar_clave`, `sup_bloquear`). `crear_cuenta` interna. |
 | `v9_enlaces.sql` | Enlaces por código: `restaurante_privado.codigo_enlace` (XXXX-XXXX, regenerable), `almacenes` y `almacen_usuarios`, `enlaces` (pendiente → aceptado/rechazado/quitado) y `enlace_intentos` (máx. 10 fallos por hora). Tipo de acceso `supervisor`. RPC `enlace_codigo`, `enlace_regenerar`, `enlace_solicitar`, `enlace_responder`, `enlace_quitar`, `enlaces_ver`, `admin_almacenes`. Los accesos de almacén y supervisor salen de los enlaces aceptados (`recalcular_accesos`). |
 | `v8_limpieza_seguridad.sql` | Limpieza de avisos de Supabase: `search_path` fijo en `email_de_usuario`, `marcar_item` y `marcar_todo`; funciones de trigger fuera de la API; `puede_foto` solo para usuarios con sesión. |
 | `v7_seguridad.sql` | Importación segura del catálogo (`articulos_importar_v2`), historial del catálogo (`articulos_historial`, por trigger) y gestión de usuarios (`admin_registro`, `admin_bloquear_usuario`; `admin_usuarios` devuelve `bloqueado`). |
@@ -303,7 +305,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
 - **Base de datos:**
   - Cada cambio va en un archivo `supabase/vN_*.sql` idempotente, que se pueda ejecutar dos veces.
-  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01, v5, v6, v7, v8 y v9 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
+  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01, v5, v6, v7, v8, v9 y v10 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
   - Después se aplica en la base real con el conector de Supabase (`apply_migration`), con el OK de Brandon.
   - Al terminar se revisan los avisos de seguridad (`get_advisors`).
 - **Web.** Las pruebas cargan `web/index.html` en Chromium con Playwright y sustituyen `vendor/supabase.js` por `tests/web/mock_supabase.js` (un Supabase en memoria). Son estas:
@@ -313,6 +315,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   | `tests/web/prueba_modulos.py` | Inicio, Inventarios, Mermas, catálogo, permisos y «¿Quién eres?» |
   | `tests/web/prueba_pedidos.py` | Todas las pestañas, Inicio de Pedidos y barra en móvil y escritorio |
   | `tests/web/prueba_almacen_mis.py` | Almacén en tablet (lista y detalle, marcar, cambiar de pedido, girar) y Mis pedidos (línea de estados y «Confirmar recepción») |
+| `tests/web/prueba_altas.py` | Alta con colores del logo, aviso de alta pendiente al entrar, aprobar en Administración y usuarios del supervisor en Ajustes |
 | `tests/web/prueba_enlaces.py` | Código y solicitudes del restaurante, supervisor sin restaurantes, supervisor con restaurantes y alta de almacén/supervisor |
 | `tests/web/prueba_seguridad.py` | Importación con un Excel real (necesita `openpyxl`), historial, bloqueo y cambiar mi contraseña |
 
@@ -383,11 +386,13 @@ Ordenados por cuándo toca cada uno. Para cada uno se indica **para qué sirve**
 
 ### Plataforma de cuentas (pedido por Brandon el 13/12/2026)
 
-**Fase 1 · Enlaces por código** · hecho el 13/12/2026 (v9, publicado)
-- Falta: que el supervisor pueda cambiar permisos de los usuarios de sus restaurantes (ahora solo el maestro).
+**Fase 1 · Enlaces por código** · hecho el 13/12/2026 (v9 y v10)
+- El supervisor gestiona los usuarios de sus restaurantes en Ajustes → «Usuarios de …»: crear, permisos, contraseña y bloqueo.
 
-**Fase 2 · Alta de restaurante** · pendiente
-- Alta **abierta con aprobación del maestro**: nombre, correo, contraseña y logo. La paleta de colores de la interfaz sale del logo. El restaurante no funciona hasta que el maestro lo aprueba. Al crearse nace con su código de enlace.
+**Fase 2 · Alta de restaurante** · hecho el 13/12/2026 (v10)
+- En la entrada, «Dar de alta un restaurante»: nombre, correo, contraseña, logo y color (se proponen colores sacados del logo, todos legibles con texto blanco).
+- Se guarda como solicitud (contraseña cifrada, sin cuenta). El maestro la aprueba o rechaza en Administración → «Solicitudes de alta» (le llega notificación). Al aprobar se crean la cuenta (entra con su correo, todos los permisos), el restaurante con logo y color, la estructura estándar y su código de enlace.
+- Si intenta entrar antes, la app le dice que está pendiente (o el motivo del rechazo). Límites: 30 pendientes y 15 por hora.
 
 **Fase 3 · Correo real** · pendiente (decidido dejarlo para después)
 - Resend (o similar) + registros DNS en DonDominio, para verificar el correo del alta y recuperar contraseñas.

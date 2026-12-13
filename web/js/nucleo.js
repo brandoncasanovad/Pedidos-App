@@ -226,6 +226,7 @@ function vistaAuth(v){
   if(foco&&matchMedia('(pointer:fine)').matches)setTimeout(()=>{const el=$(foco);if(el&&!el.value)el.focus()},30);
   if(v==='olvide'&&!$('o-email').value)$('o-email').value=$('l-email').value;
   if(v==='sinacceso')$('sinacceso-email').textContent=UI.cuenta||'';
+  if(v==='registro')pintarAlta();
 }
 function verPass(id,btn){const i=$(id);const ver=i.type==='password';i.type=ver?'text':'password';btn.innerHTML=I(ver?'eye-off':'eye')}
 function fuerza(p){
@@ -258,25 +259,9 @@ async function entrar(){
   if(!email||!password)return toast('Escribe email y contraseña',true);
   await conBoton('b-entrar','Entrando…',async()=>{
     const{error}=await sb.auth.signInWithPassword({email,password});
+    if(error&&/invalid login/i.test(error.message)&&await avisoAltaPendiente(email,password))return;
     if(error)return toast(/invalid login/i.test(error.message)?'Usuario o contraseña incorrectos':errorAuth(error),true);
     $('l-pass').value='';
-  });
-}
-async function registrar(){
-  const maestro=$('g-maestro').checked;
-  const nombre=$('g-nombre').value.trim(),email=$('g-email').value.trim(),p1=$('g-pass').value,p2=$('g-pass2').value;
-  if((!nombre&&!maestro)||!email||!p1)return toast('Completa todos los campos',true);
-  if(p1.length<8)return toast('La contraseña debe tener al menos 8 caracteres',true);
-  if(p1!==p2)return toast('Las contraseñas no coinciden',true);
-  await conBoton('b-registro','Creando…',async()=>{
-    const{data,error}=await sb.auth.signUp({email,password:p1,options:{data:maestro?{maestro:true}:{restaurante:nombre},emailRedirectTo:urlRetorno()}});
-    if(error)return toast(errorAuth(error),true);
-    $('g-pass').value='';$('g-pass2').value='';
-    if(!data.session){
-      $('l-email').value=email;
-      aviso('Revisa tu correo','Te hemos enviado un email a '+email+' para confirmar la cuenta. Ábrelo y después inicia sesión aquí con tu email y contraseña. Si no llega, mira en la carpeta de spam.');
-    }
-    // Si no hace falta confirmar, la sesión se abre sola y se crea el restaurante
   });
 }
 async function olvide(){

@@ -31,25 +31,21 @@ function pintarAjustes(){
   if(AJ._rid!==R.id)AJ={_rid:R.id,nombre:R.nombre,color:R.color,logo:R.logo_url,modulos:Object.assign({almacen:true,albaranes:true},R.modulos||{})};
   $('aj-nombre').value=AJ.nombre;$('aj-nombre').oninput=e=>AJ.nombre=e.target.value;
   $('aj-codigo').textContent=UI.cuenta||'';
-  $('aj-paleta').innerHTML=PALETA.map(c=>`<button style="background:${c}" class="${c.toLowerCase()===String(AJ.color).toLowerCase()?'sel':''}" onclick="AJ.color='${c}';aplicarTema('${c}');pintarAjustes()"></button>`).join('')+
+  $('aj-paleta').innerHTML=[...(AJ.sugeridos||[]),...PALETA.filter(c=>!(AJ.sugeridos||[]).includes(c.toUpperCase()))].map(c=>`<button style="background:${c}" class="${c.toLowerCase()===String(AJ.color).toLowerCase()?'sel':''}" onclick="AJ.color='${c}';aplicarTema('${c}');pintarAjustes()"></button>`).join('')+
     `<input type="color" value="${esc(AJ.color)}" title="Otro color" onchange="AJ.color=this.value;aplicarTema(this.value);pintarAjustes()">`;
   const img=$('aj-logo-img');if(AJ.logo){img.src=AJ.logo;img.style.display='block'}else img.style.display='none';
   $('aj-mod-almacen').checked=AJ.modulos.almacen!==false;$('aj-mod-almacen').onchange=e=>AJ.modulos.almacen=e.target.checked;
   $('aj-mod-albaranes').checked=AJ.modulos.albaranes!==false;$('aj-mod-albaranes').onchange=e=>AJ.modulos.albaranes=e.target.checked;
   $('dispositivo-card').innerHTML=htmlDispositivo();
-  renderAdmin();
+  renderAdmin();pintarUsuariosSup();
 }
-function cargarLogo(ev){
+async function cargarLogo(ev){
   const f=ev.target.files[0];ev.target.value='';if(!f)return;
-  const img=new Image();
-  img.onload=()=>{
-    const s=Math.min(1,480/img.width,160/img.height);
-    const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
-    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    AJ.logo=c.toDataURL('image/png');URL.revokeObjectURL(img.src);pintarAjustes();
-  };
-  img.onerror=()=>toast('No se pudo leer la imagen',true);
-  img.src=URL.createObjectURL(f);
+  try{
+    const r=await leerLogo(f);AJ.logo=r.url;AJ.sugeridos=r.colores;
+    if(r.colores[0]){AJ.color=r.colores[0];aplicarTema(AJ.color);toast('Colores sacados del logo: los tienes los primeros en la paleta')}
+    pintarAjustes();
+  }catch(e){toast(e.message,true)}
 }
 async function guardarAjustes(){
   const pinNuevo=$('aj-pin-nuevo').value.trim();
@@ -70,7 +66,7 @@ async function cargarAdmin(){
   if(error){$('admin-lista').innerHTML='';return toast(error.message,true)}
   UI.adminData=data||[];
   const al=await sb.rpc('admin_almacenes');UI.almacenes=al.data||[];
-  renderAdminPlataforma();pintarFormUsuario();cargarUsuarios();pintarAlmacenesAdmin();
+  renderAdminPlataforma();pintarFormUsuario();cargarUsuarios();pintarAlmacenesAdmin();cargarAltasAdmin();
 }
 function renderAdminPlataforma(){
   const q=norm(UI.buscaPlat||'');

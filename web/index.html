@@ -653,6 +653,18 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
   </div>
 
   <div id="ajustes-contenido">
+    <div id="ajustes-usuarios" style="display:none">
+      <h2 id="sup-titulo">Usuarios</h2>
+      <div class="card card-pad">
+        <div class="usr-form">
+          <input type="text" id="sup-usuario" autocapitalize="none" spellcheck="false" placeholder="Usuario (p. ej. barra.manana)">
+          <div class="input-clave"><input type="text" id="sup-clave" autocomplete="new-password" placeholder="Contraseña (mín. 6)"><button class="btn-link" onclick="$('sup-clave').value=claveAleatoria()">Generar</button></div>
+        </div>
+        <div id="sup-permisos" class="usr-rests"></div>
+        <button class="btn btn-azul" style="margin-top:10px" onclick="supCrear()">＋ Crear usuario</button>
+      </div>
+      <div class="card" id="sup-lista"></div>
+    </div>
     <div id="ajustes-personalizar">
     <h2><svg class="ic"><use href="#i-palette"/></svg> Personalización del restaurante</h2>
     <div class="card card-pad">
@@ -729,6 +741,9 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
     <div><h2 style="margin:0"><svg class="ic"><use href="#i-shield"/></svg> Administración</h2><p class="muted" id="admin-resumen"></p></div>
     <button class="btn-refresh" onclick="cargarAdmin()"><svg class="ic"><use href="#i-refresh"/></svg> Actualizar</button>
   </div>
+  <h2 id="altas-titulo"><svg class="ic"><use href="#i-store"/></svg> Solicitudes de alta</h2>
+  <div class="card" id="altas-lista"></div>
+
   <h2><svg class="ic"><use href="#i-users"/></svg> Usuarios</h2>
   <div class="card card-pad">
     <div class="usr-form">
@@ -872,7 +887,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 
       <div class="auth-tabs" id="auth-tabs" style="display:none">
         <button data-v="entrar" onclick="vistaAuth('entrar')">Iniciar sesión</button>
-        <button data-v="registro" onclick="vistaAuth('registro')">Crear cuenta</button>
+        <button data-v="registro" onclick="vistaAuth('registro')">Alta de restaurante</button>
       </div>
 
       <form class="vista-auth" id="v-entrar" style="display:none" onsubmit="event.preventDefault();entrar()">
@@ -884,23 +899,28 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
           <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="l-pass" autocomplete="current-password" placeholder="Tu contraseña" required><button type="button" class="ojo" onclick="verPass('l-pass',this)" aria-label="Mostrar contraseña"><svg class="ic"><use href="#i-eye"/></svg></button></div></label>
         <button class="btn btn-azul auth-btn" id="b-entrar" type="submit">Entrar</button>
         <p class="auth-pie">¿No puedes entrar? Pide a tu responsable que te cambie la contraseña.</p>
-        <p class="auth-pie auth-pie-mini"><button type="button" class="btn-link" onclick="vistaAuth('registro')">Registrar un restaurante nuevo</button></p>
+        <p class="auth-pie auth-pie-mini"><button type="button" class="btn-link" onclick="vistaAuth('registro')">Dar de alta un restaurante</button></p>
       </form>
 
       <form class="vista-auth" id="v-registro" style="display:none" onsubmit="event.preventDefault();registrar()">
-        <h2>Registra tu restaurante</h2>
-        <p class="auth-txt">Empiezas con una estructura estándar (áreas Cocina, Sala, Barra y Limpieza) que luego adaptas a tu gusto.</p>
-        <label class="campo" id="g-nombre-campo"><span>Nombre del restaurante</span>
-          <div class="input"><i><svg class="ic"><use href="#i-store"/></svg></i><input type="text" id="g-nombre" placeholder="Ej. Natoo Aeropuerto"></div></label>
-        <label class="campo"><span>Email de la cuenta</span>
+        <h2>Da de alta tu restaurante</h2>
+        <p class="auth-txt">Rellena los datos y sube tu logo. El administrador revisará la solicitud y, cuando la apruebe, entrarás con tu correo y tu contraseña.</p>
+        <label class="campo"><span>Nombre del restaurante</span>
+          <div class="input"><i><svg class="ic"><use href="#i-store"/></svg></i><input type="text" id="g-nombre" maxlength="80" placeholder="Ej. Natoo Aeropuerto" oninput="pintarAlta()" required></div></label>
+        <label class="campo"><span>Correo de la cuenta</span>
           <div class="input"><i><svg class="ic"><use href="#i-mail"/></svg></i><input type="email" id="g-email" autocomplete="username" placeholder="restaurante@ejemplo.com" required></div></label>
         <label class="campo"><span>Contraseña</span>
           <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="g-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres" oninput="fuerza(this.value)" required><button type="button" class="ojo" onclick="verPass('g-pass',this)" aria-label="Mostrar contraseña"><svg class="ic"><use href="#i-eye"/></svg></button></div>
           <div class="fuerza"><div id="fuerza-barra"></div></div><small class="fuerza-txt" id="fuerza-txt"></small></label>
         <label class="campo"><span>Repite la contraseña</span>
           <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="g-pass2" autocomplete="new-password" placeholder="Repite la contraseña" required></div></label>
-        <label class="check-maestro"><input type="checkbox" id="g-maestro" onchange="$('g-nombre-campo').style.display=this.checked?'none':'block'"> <span><b>Soy usuario maestro</b><small>Gestiono restaurantes que me asigna el administrador; no creo uno propio.</small></span></label>
-        <button class="btn btn-azul auth-btn" id="b-registro" type="submit">Crear cuenta</button>
+        <div class="campo"><span>Logo</span>
+          <label class="alta-logo-sub"><span class="alta-logo-prev" id="alta-logo-prev"></span><span><b>Subir logo</b><small>PNG, JPG o WebP. Mejor con fondo transparente.</small></span>
+            <input type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" onchange="altaLogo(event)"></label></div>
+        <div class="campo"><span>Color principal</span>
+          <div class="alta-colores" id="alta-colores"></div><small class="fuerza-txt" id="alta-colores-txt"></small>
+          <div class="alta-muestra" id="alta-muestra" aria-label="Así se verá tu restaurante"></div></div>
+        <button class="btn btn-azul auth-btn" id="b-registro" type="submit">Enviar solicitud de alta</button>
         <p class="auth-pie">¿Ya tienes cuenta? <button type="button" class="btn-link" onclick="vistaAuth('entrar')">Inicia sesión</button></p>
       </form>
 
@@ -1000,6 +1020,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <script src="js/escaner.js"></script>
 <script src="js/resumen.js"></script>
 <script src="js/enlaces.js"></script>
+<script src="js/altas.js"></script>
 <script>
 // Arranque
 if(lsGet('vista_grande',false))document.body.classList.add('grande');

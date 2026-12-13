@@ -385,3 +385,23 @@ body.grande .am{width:64px;height:56px}
 .enlazar-form{margin-bottom:14px;text-align:left}
 .enlazar-form .hoja-grupo{background:#fff}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ---------- Alta de restaurante ---------- */
+.alta-logo-sub{display:flex;align-items:center;gap:12px;padding:10px;border:1px dashed var(--borde);border-radius:14px;cursor:pointer;background:#fff}
+.alta-logo-sub:focus-within{outline:2px solid var(--azul-c)}
+.alta-logo-sub small{display:block;font-size:12.5px;color:var(--gris);font-weight:400}
+.alta-logo-prev{width:72px;height:52px;border-radius:12px;background:var(--fondo);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;color:var(--gris)}
+.alta-logo-prev img{max-width:64px;max-height:44px}
+.alta-colores{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.alta-color{width:44px;height:44px;border-radius:12px;border:2px solid transparent;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center}
+.alta-color.sel{border-color:var(--txt);box-shadow:inset 0 0 0 2px #fff}
+.alta-color.otro{background:#fff;border:1px dashed var(--borde);color:var(--gris)}
+.alta-color.otro input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.alta-muestra{margin-top:10px;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;color:#fff;min-height:56px}
+.alta-muestra b{flex:1;font-size:15px}
+.alta-muestra-logo{background:#fff;border-radius:10px;padding:4px 6px;display:flex}
+.alta-muestra-logo img{max-height:28px;max-width:80px}
+.alta-muestra-btn{background:#fff;color:#1C2733;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600}
+.alta-fila{align-items:center;gap:12px}
+.alta-logo{width:56px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex-shrink:0;overflow:hidden}
+.alta-logo img{max-width:48px;max-height:32px;background:#fff;border-radius:6px;padding:2px}
