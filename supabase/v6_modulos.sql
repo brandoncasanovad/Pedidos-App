@@ -288,6 +288,7 @@ begin
 end $$;
 
 -- Apuntar el recuento de un artículo (null = quitarlo del recuento)
+drop function if exists public.inventario_contar(uuid, uuid, numeric, text, numeric, boolean, text);   -- v12 añade p_persona
 create or replace function public.inventario_contar(p_inventario uuid, p_articulo uuid, p_cantidad numeric, p_formato text default null, p_factor numeric default null, p_sin_stock boolean default false)
 returns void language plpgsql security definer set search_path = public as $$
 declare i inventarios; a articulos; ar text;

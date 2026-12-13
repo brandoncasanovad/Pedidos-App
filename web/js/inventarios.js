@@ -132,7 +132,7 @@ function filaInv(x){
   const opts=fs.map(f=>`<option ${norm(f.nombre)===norm(fmt)?'selected':''}>${esc(f.nombre)}</option>`).join('')+(fs.some(f=>norm(f.nombre)===norm(fmt))?'':`<option selected>${esc(fmt)}</option>`)+'<option value="__otro__">Otro…</option>';
   const ss=l&&l.sin_stock,val=l&&!ss?fmtNum(l.cantidad):'';
   return `<div class="iv-fila ${l?(ss?'iv-sin':'iv-ok'):''}">
-    <div class="iv-txt"><b>${esc(a.nombre)}</b><small>${[a.id_sap?'SAP '+esc(a.id_sap):'',a.codigo?esc(a.codigo):'',l&&l.actualizado_por&&l.actualizado_por!==UI.cuenta?esc(corto86(l.actualizado_por)):''].filter(Boolean).join(' · ')}</small></div>
+    <div class="iv-txt"><b>${esc(a.nombre)}</b><small>${[a.id_sap?'SAP '+esc(a.id_sap):'',a.codigo?esc(a.codigo):'',l&&(l.persona||l.actualizado_por)&&!(l.persona?norm(l.persona)===norm(DEV.persona||''):l.actualizado_por===UI.cuenta)?'Contado por '+esc(l.persona||corto86(l.actualizado_por)):''].filter(Boolean).join(' · ')}</small></div>
     <div class="iv-ctrl">
       <select class="iv-fmt" onchange="formatoInv('${aid}',this)" ${bloq||ss?'disabled':''}>${opts}</select>
       <div class="iv-qty"><button onclick="sumarInv('${aid}',-1)" ${bloq||ss?'disabled':''}>−</button>
@@ -151,9 +151,11 @@ function pintarProgresoInv(){
 
 // ---------- Contar ----------
 function articuloInv(aid){return (INV.surtido.find(x=>x.articulo_id===aid)||{}).articulos}
+// Lo que se toca en este dispositivo queda a nombre de su persona («¿Quién eres?»)
 function lineaLocal(aid){
   const a=articuloInv(aid),l=INV.lineas.get(aid);
-  return l?{...l}:{articulo_id:aid,cantidad:0,formato:(formatosDe(a)[0]||{}).nombre,sin_stock:false};
+  const r=l?{...l}:{articulo_id:aid,cantidad:0,formato:(formatosDe(a)[0]||{}).nombre,sin_stock:false};
+  r.persona=DEV.persona||null;r.actualizado_por=UI.cuenta;return r;
 }
 function ponerInv(aid,txt){
   const n=parseFloat(String(txt).replace(',','.'));
@@ -190,7 +192,7 @@ function escanearInv(txt){
 // Envío con espera corta; si no hay red, queda en la cola del dispositivo
 function programarInv(aid,l){
   clearTimeout(INV.timers[aid]);
-  const cola=lsGet('inv_cola_'+INV.inv.id,{});cola[aid]=l?{cantidad:l.cantidad,formato:l.formato,sin_stock:!!l.sin_stock}:null;lsSet('inv_cola_'+INV.inv.id,cola);
+  const cola=lsGet('inv_cola_'+INV.inv.id,{});cola[aid]=l?{cantidad:l.cantidad,formato:l.formato,sin_stock:!!l.sin_stock,persona:DEV.persona||null}:null;lsSet('inv_cola_'+INV.inv.id,cola);
   INV.timers[aid]=setTimeout(()=>{delete INV.timers[aid];enviarColaInv()},600);
   pintarColaInv();
 }
@@ -201,7 +203,7 @@ async function enviarColaInv(){
   try{
     for(const aid of ids){
       const c=cola[aid],a=articuloInv(aid);
-      const{error}=await sb.rpc('inventario_contar',{p_inventario:INV.inv.id,p_articulo:aid,p_cantidad:c?c.cantidad:null,p_formato:c?c.formato:null,p_factor:c&&a?factorDe(a,c.formato):null,p_sin_stock:c?c.sin_stock:false});
+      const{error}=await sb.rpc('inventario_contar',{p_inventario:INV.inv.id,p_articulo:aid,p_cantidad:c?c.cantidad:null,p_formato:c?c.formato:null,p_factor:c&&a?factorDe(a,c.formato):null,p_sin_stock:c?c.sin_stock:false,p_persona:(c&&c.persona)||DEV.persona||null});
       if(error){if(esRed(error))break;toast(error.message,true);if(/cerrado|anulado/.test(error.message)){lsSet(k,{});INV.enviando=false;return cargarUbicacionInv()}}
       const ahora=lsGet(k,{});if(JSON.stringify(ahora[aid])===JSON.stringify(c)){delete ahora[aid];lsSet(k,ahora)}
     }
@@ -290,8 +292,8 @@ async function exportarInventario(id){
   const centro=i.centro_sap||R.centro_sap||'';
   const filas=L.map(l=>({'Material (ID_SAP)':l.id_sap||'','Código producto':l.codigo||'','Descripción':l.nombre,'Centro/Almacén':centro,'Restaurante':R.nombre,
     'Ubicación':i.ubicacion_nombre||'','Área':l.area||'','Cantidad contada':l.sin_stock?0:Number(l.cantidad),'Formato':l.formato||'','Unidad de medida':l.unidad||'',
-    'Fecha de recuento':i.fecha,'Equivalencia':l.factor||'','Cantidad en unidad base':l.sin_stock?0:cantidadBase(l.cantidad,l.factor)}));
-  if(descargarExcel(`Inventario_${R.nombre}_${i.ubicacion_nombre||''}_${i.fecha}.xlsx`,'Inventario',filas,[16,14,32,14,16,14,14,14,12,12,14,12,16]))
+    'Fecha de recuento':i.fecha,'Equivalencia':l.factor||'','Cantidad en unidad base':l.sin_stock?0:cantidadBase(l.cantidad,l.factor),'Contado por':l.persona||corto86(l.actualizado_por||'')}));
+  if(descargarExcel(`Inventario_${R.nombre}_${i.ubicacion_nombre||''}_${i.fecha}.xlsx`,'Inventario',filas,[16,14,32,14,16,14,14,14,12,12,14,12,16,16]))
     await sb.rpc('inventario_exportado',{p_inventario:id});
 }
 
