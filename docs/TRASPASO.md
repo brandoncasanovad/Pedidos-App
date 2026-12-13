@@ -373,8 +373,8 @@ Ordenados por cuándo toca cada uno. Para cada uno se indica **para qué sirve**
 - Aplicada en la base real. Quedan solo los avisos intencionados: «funciones SECURITY DEFINER que puede ejecutar un usuario con sesión» (cada una comprueba `permiso()` o `es_superadmin()`) y «RLS sin políticas» en `accesos`, `maestro_restaurantes`, `restaurante_privado` y `superadmins` (solo se leen por funciones).
 - Brandon activó la protección contra contraseñas filtradas; si el revisor sigue avisando, comprobar que se guardó (en algunos planes de Supabase no está disponible).
 
-**6. Producto repetido en Beercode** · falta que Brandon decida
-- Es «ATUN BOLSA DELINA SKIPJACK 1K (P.N.E. 950 GR)», zona COCINA, dos filas iguales: una en la sección **Frigorifico** (`8cbc19fc-…`) y otra en **Seco** (`344b9be6-…`). Brandon elige cuál queda; la otra se da de baja (`activo=false`), sin borrar.
+**6. Producto repetido en Beercode** · hecho el 13/12/2026
+- «ATUN BOLSA DELINA SKIPJACK 1K (P.N.E. 950 GR)» (COCINA) queda en **Seco**; el de **Frigorifico** (`8cbc19fc-…`) está dado de baja (`activo=false`), sin borrar.
 
 ### Mejoras (cuando se quiera)
 
