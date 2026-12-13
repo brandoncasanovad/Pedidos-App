@@ -530,7 +530,7 @@ function recargarEnBreve(que){
     else if(que==='albaranes')cargarAlbaranes();
     else if(que==='caducidades'&&typeof cargarCaducidades==='function')cargarCaducidades();
     else if(que==='faltantes')cargarFaltantes();
-    else if(que==='mermas'&&UI.tab===8&&MER.sub==='historial')cargarMermas();
+    else if(que==='mermas'&&UI.tab===8&&!$('hoja'))cargarMermas();
     else if(que==='productos'){if((UI.P||{}).pedidos||(UI.P||{}).catalogo)cargarCatalogo();if((UI.P||{}).almacen){UI.extrasT=0;cargarPedidos()}}
     if(UI.tab===6&&que!=='productos')cargarResumen();
   },250);

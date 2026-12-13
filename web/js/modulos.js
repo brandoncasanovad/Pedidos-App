@@ -338,6 +338,7 @@ async function pintarUbicacionesAjustes(){
   const ac=$('ajustes-catalogo');if(ac&&!pedidos)ac.style.display='none';
   if(pedidos){cont.innerHTML='';return}
   if(!(P.catalogo||P.personalizar)||vistaAlmacen()){cont.innerHTML='';return}
+  const ajMermas=UI.modulo==='mermas'&&P.mermas?await htmlAjustesMermas():'';
   const[u,ua]=await Promise.all([
     sb.from('ubicaciones').select('*').eq('restaurante_id',R.id).eq('activo',true).order('orden').order('nombre'),
     sb.from('ubicacion_articulos').select('ubicacion_id')]);
@@ -356,7 +357,7 @@ async function pintarUbicacionesAjustes(){
         <button class="btn-link" onclick="importarEnUbicacion('${x.id}',false)">Importar</button>
         <button class="btn-link" onclick="editarUbicacionInv('${x.id}')">Editar</button></div>`).join('')||'<div class="lrow muted">Sin ubicaciones todavía</div>'}
       <div class="add-row"><input type="text" id="nueva-ubic" placeholder="Nueva ubicación (p. ej. Barra)" onkeydown="if(event.key==='Enter')crearUbicacion()">
-        <button class="btn btn-azul btn-sm" onclick="crearUbicacion()">+ Añadir</button></div></div>`:''}`;
+        <button class="btn btn-azul btn-sm" onclick="crearUbicacion()">+ Añadir</button></div></div>`:''}${ajMermas}`;
 }
 async function guardarCentro(){
   const c=$('aj-centro').value.trim();

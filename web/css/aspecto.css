@@ -405,3 +405,71 @@ body.grande .am{width:64px;height:56px}
 .alta-fila{align-items:center;gap:12px}
 .alta-logo{width:56px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex-shrink:0;overflow:hidden}
 .alta-logo img{max-width:48px;max-height:32px;background:#fff;border-radius:6px;padding:2px}
+
+/* ---------- Mermas: anotar, libreta e histórico ---------- */
+.me-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.me-cab .dot{position:static;margin-left:2px}
+.me-busca{display:flex;gap:8px;margin-bottom:10px}
+.me-busca .buscar{flex:1;margin:0}
+.me-esc{width:52px;min-height:48px;padding:0;flex-shrink:0}
+.me-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}
+.me-chips .chip{flex-shrink:0}
+.me-arts{display:flex;flex-direction:column;gap:8px}
+.me-art{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 12px 12px 14px;border-radius:16px;background:#fff;border:1px solid var(--borde);font:inherit;color:var(--txt);text-align:left;cursor:pointer}
+.me-art.hecho{background:var(--azul-c);border-color:var(--azul)}
+.me-art-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.me-art-txt b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me-art-txt small{font-size:12px;color:var(--gris)}
+.me-art-m{width:40px;height:40px;border-radius:12px;background:#EEF1F4;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.me-art.hecho .me-art-m{width:auto;height:auto;background:none;font-size:12px;font-weight:600;color:var(--azul)}
+.me-ficha-fila{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}
+.me-cant-g{display:flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--borde);border-radius:16px;padding:4px}
+.me-cant-g button{width:52px;height:52px;border-radius:12px;border:none;background:transparent;font-size:24px;color:var(--gris);cursor:pointer}
+.me-cant-g button:last-child{background:#EEF1F4;color:var(--txt)}
+.me-cant-g input{width:64px;border:none;text-align:center;font-family:var(--titulos);font-size:24px;font-weight:600;background:transparent;min-height:52px}
+.me-fmts{flex:1;min-width:150px;display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:4px;background:#fff;border:1px solid var(--borde);border-radius:16px;padding:4px}
+.me-fmts button{min-height:52px;border-radius:12px;border:none;background:transparent;font:inherit;font-size:14px;font-weight:600;color:var(--txt);cursor:pointer}
+.me-fmts button small{display:block;font-size:11px;font-weight:500;opacity:.8}
+.me-fmts button.sel{background:var(--txt);color:#fff}
+.me-motivos-g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.me-motivos-g button{min-height:48px;border-radius:12px;border:1px solid var(--borde);background:#fff;font-family:var(--titulos);font-size:17px;font-weight:600;color:var(--txt);cursor:pointer}
+.me-motivos-g button.sel{background:var(--azul);border-color:var(--azul);color:#fff}
+.me-motivo-txt{font-size:13px;color:#3B4652;padding:0 4px}
+.me-extra{display:flex;gap:8px}
+.me-extra input{flex:1;min-width:0}
+.me-extra .btn{flex-shrink:0;min-height:48px}
+.me-foto-ok img{width:28px;height:28px;object-fit:cover;border-radius:6px}
+.me-anotar-b{background:var(--azul);color:#fff;min-height:56px;font-size:16px}
+.me-anotar-b:disabled{background:#A9B1BA;cursor:not-allowed}
+.me-aviso{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ambar-t);background:var(--ambar-c);border-radius:10px;padding:8px 10px;margin:0 0 8px}
+.me-estado{display:flex;align-items:center;gap:12px;border-radius:16px;padding:12px 14px;background:#fff;border:1px solid var(--borde)}
+.me-estado.cerrada{background:var(--verde-c);border-color:#C0DD97}
+.me-estado span:last-child{display:flex;flex-direction:column;gap:2px}
+.me-estado small{font-size:12.5px;color:#3B4652}
+.me-estado-ico{width:40px;height:40px;border-radius:12px;background:var(--fondo);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--azul)}
+.me-estado.cerrada .me-estado-ico{background:#fff;color:var(--verde-t)}
+.me-fecha{margin:8px 2px}
+.me-totales{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.me-totales div{background:#fff;border:1px solid var(--borde);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column}
+.me-totales b{font-family:var(--titulos);font-size:20px}
+.me-totales small{font-size:12px;color:var(--gris)}
+.me-lineas{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.me-linea{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--borde);border-radius:16px;padding:8px 8px 8px 12px}
+.me-linea.anulada{opacity:.55}
+.me-cod{width:40px;height:40px;border-radius:12px;background:var(--fondo);border:1px solid var(--borde);display:flex;align-items:center;justify-content:center;font-family:var(--titulos);font-weight:600;font-size:15px;flex-shrink:0}
+.me-linea-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;border:none;background:none;font:inherit;color:var(--txt);text-align:left;cursor:pointer;padding:0;min-height:44px;justify-content:center}
+.me-linea-txt b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me-linea-txt small{font-size:12px;color:var(--gris)}
+.me-borrar{width:44px;height:44px;border-radius:12px;border:1px solid var(--borde);background:transparent;color:#A32D2C;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer}
+.me-pie{display:flex;flex-direction:column;gap:8px;text-align:center;position:sticky;bottom:0;background:var(--fondo);padding:8px 0}
+.me-pie-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.me-pie-g .btn{min-height:52px}
+.me-jor{padding:0;margin-bottom:10px}
+.me-jor-cab{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;width:100%;padding:14px;border:none;background:none;font:inherit;color:var(--txt);text-align:left;cursor:pointer}
+.me-jor-cab>span:first-child{display:flex;flex-direction:column;gap:3px}
+.me-jor-cab small{font-size:12.5px;color:var(--gris)}
+.me-cod-s{display:inline-block;font-family:var(--titulos);font-weight:600;background:var(--fondo);border-radius:6px;padding:0 5px;margin-right:1px}
+.me-jor .me-lineas{padding:0 12px}
+.me-jor .me-pie-g{padding:0 12px 12px}
+.me-mot-row{gap:10px}
+.me-mot-row input{flex:1;min-width:0}

@@ -9,7 +9,7 @@ const articulos=[A('a1','Limones',{id_sap:'100200',unidad:'kg',formatos:[{nombre
   A('a3','Ginebra',{id_sap:'300',unidad:'botella'}),A('a4','Servilletas')];
 const T={restaurantes:window.__SINREST?[]:[{id:'r1',nombre:'Bar Uno',color:'#c2410c',modulos:{},centro_sap:'C100'},{id:'r2',nombre:'Bar Dos',color:'#15803d',modulos:{}}],
  zonas:[{id:'z1',restaurante_id:'r1',nombre:'SALA',orden:1},{id:'z2',restaurante_id:'r1',nombre:'COCINA',orden:2}],areas:[],puntos_venta:[],
- productos:[{id:'p1',restaurante_id:'r1',nombre:'Limones',articulo_id:'a1',activo:true}],
+ productos:[{id:'p1',restaurante_id:'r1',nombre:'Limones',articulo_id:'a1',activo:true,zona:'SALA',area:'Fruta'},{id:'p2',restaurante_id:'r1',nombre:'Tónica 200 ml',articulo_id:'a2',activo:true,zona:'SALA',area:'Refrescos'},{id:'p3',restaurante_id:'r1',nombre:'Ginebra',articulo_id:'a3',activo:true,zona:'SALA',area:'Destilados'},{id:'p4',restaurante_id:'r1',nombre:'Servilletas',articulo_id:'a4',activo:true,zona:'COCINA',area:'Limpieza'}],
  pedidos:window.__PED||[{id:'p1',restaurante_id:'r1',estado:'pendiente',creado:hace(0),origen:'SALA',items:[{nombre:'Cerveza',cantidad:2}]}],
  albaranes:[],caducidades:[],plantillas:[],articulos,
  faltantes:[{id:'f1',restaurante_id:'r1',nombre:'Limones',zona:'SALA',origen:'albaran',albaran_numero:'ALB-1004',creado:hace(36e5),creado_por:'almacen1',estado:'pedido'}],
@@ -17,7 +17,9 @@ const T={restaurantes:window.__SINREST?[]:[{id:'r1',nombre:'Bar Uno',color:'#c24
  ubicacion_articulos:[{ubicacion_id:'u-barra',articulo_id:'a1',area:'Fruta',orden:1},{ubicacion_id:'u-barra',articulo_id:'a2',area:'Refrescos',orden:2},{ubicacion_id:'u-barra',articulo_id:'a3',area:'Destilados',orden:3}],
  inventarios:[{id:'i-old',restaurante_id:'r1',ubicacion_id:'u-barra',ubicacion_nombre:'Barra',fecha:'2026-11-30',tipo:'completo',estado:'cerrado',creado:hace(12*864e5),creado_por:'barra1',cerrado_at:hace(12*864e5),cerrado_por:'barra1'}],
  inventario_lineas:[{id:'l-old1',inventario_id:'i-old',articulo_id:'a1',nombre:'Limones',area:'Fruta',cantidad:2,formato:'Caja',factor:10},{id:'l-old2',inventario_id:'i-old',articulo_id:'a2',nombre:'Tónica 200 ml',area:'Refrescos',cantidad:3,formato:'Caja',factor:24}],
- mermas:[{id:'m1',restaurante_id:'r1',articulo_id:'a3',nombre:'Ginebra',id_sap:'300',cantidad:1,formato:'botella',unidad:'botella',motivo:'roto',zona:'SALA',fecha:hace(2*36e5),creado_por:'barra1'}]};
+ mermas:[{id:'m1',restaurante_id:'r1',articulo_id:'a3',nombre:'Ginebra',id_sap:'300',cantidad:1,formato:'botella',unidad:'botella',motivo:'02',zona:'SALA',persona:'Persona B',fecha:hace(2*36e5),creado_por:'barra1',jornada_id:'j1'}],
+ mermas_jornadas:[{id:'j1',restaurante_id:'r1',fecha:new Date().toISOString().slice(0,10),estado:'abierta',abierta_at:hace(3*36e5)}],
+ mermas_motivos:Array.from({length:11},(_,i)=>({codigo:String(i+1).padStart(2,'0'),descripcion:i===0?'Caducidad':null}))};
 window.__T=T;
 T.ubicacion_articulos.forEach(x=>x.articulos=articulos.find(a=>a.id===x.articulo_id));
 function q(t){const f=[];const b={select(){return b},order(){return b},limit(){return b},range(){return b},
@@ -48,7 +50,11 @@ const RPC={
    if(a.p_cantidad!==null||a.p_sin_stock){const ar=articulos.find(x=>x.id===a.p_articulo),ua=T.ubicacion_articulos.find(x=>x.articulo_id===a.p_articulo);
    T.inventario_lineas.push({id:'l'+Math.random(),inventario_id:a.p_inventario,articulo_id:a.p_articulo,nombre:ar.nombre,id_sap:ar.id_sap,area:ua&&ua.area,cantidad:a.p_cantidad||0,formato:a.p_formato,factor:a.p_factor,sin_stock:a.p_sin_stock})}},
  inventario_estado:a=>{const i=T.inventarios.find(x=>x.id===a.p_inventario);i.estado=a.p_estado;if(a.p_estado==='cerrado'){i.cerrado_at=new Date().toISOString();i.cerrado_por='maestro'}},
- merma_registrar:a=>{const ar=articulos.find(x=>x.id===a.p.articulo_id)||{};T.mermas.unshift({id:'m'+Math.random(),...a.p,nombre:ar.nombre||a.p.nombre,id_sap:ar.id_sap,fecha:new Date().toISOString(),creado_por:'maestro'});return 'x'},
+ merma_registrar:a=>{if(T.mermas.some(m=>m.cliente_id&&m.cliente_id===a.p.cliente_id))return 'dup';let j=T.mermas_jornadas.find(x=>x.estado==='abierta');if(!j){j={id:'j'+Math.random(),restaurante_id:a.p.restaurante_id,fecha:new Date().toISOString().slice(0,10),estado:'abierta'};T.mermas_jornadas.push(j)}const ar=articulos.find(x=>x.id===a.p.articulo_id)||{};T.mermas.unshift({id:'m'+Math.random(),...a.p,nombre:ar.nombre||a.p.nombre,id_sap:ar.id_sap,jornada_id:j.id,fecha:new Date().toISOString(),creado_por:'maestro'});return 'x'},
+ jornada_actual:()=>T.mermas_jornadas.find(x=>x.estado==='abierta')||T.mermas_jornadas[T.mermas_jornadas.length-1]||null,
+ jornada_cerrar:a=>{const j=T.mermas_jornadas.find(x=>x.id===a.p_jornada);j.estado='cerrada';j.cerrada_at=new Date().toISOString();j.cerrada_por=a.p_persona||'maestro';return j},
+ jornada_enviada:a=>{const j=T.mermas_jornadas.find(x=>x.id===a.p_jornada);j.enviada_at=new Date().toISOString();return 1},
+ motivo_merma_guardar:()=>null, restaurante_correo_mermas:()=>null,
  articulos_importar_v2:a=>{const r={crear:[],cambiar:[],bajas:[],rechazos:[],recientes:[],iguales:0,omitidos:0,aplicado:!!a.p_aplicar};
    a.p_filas.forEach(f=>{const ex=articulos.find(x=>(f.id_sap&&x.id_sap===f.id_sap)||x.nombre.toLowerCase()===String(f.nombre).toLowerCase());
      if(/^s/i.test(f.baja||'')){ex?r.bajas.push({fila:f.fila,id:ex.id,nombre:ex.nombre}):r.rechazos.push({fila:f.fila,nombre:f.nombre,motivo:'Marcado de baja pero no está en el catálogo'});return}

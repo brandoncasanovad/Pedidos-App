@@ -68,7 +68,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v36`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v37`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.0.10**. Cargan la misma carpeta `web/`. En `tauri.conf.json` el `productName` sigue siendo «Pedidos» (ver pendientes). |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
@@ -94,13 +94,14 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real.** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10**.
+**SQL** (`supabase/`). **Todo está aplicado en la base real.** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11**.
 
 | Archivo | Contenido |
 |---|---|
 | `01_estructura.sql` | Script maestro, idempotente. Incluye v2 (seguimiento, recepción, notas, plantillas, caducidades), v3 (push) y v4 (stock, fotos, informes). |
 | `v5_faltantes.sql` | Lista 86, automática con los albaranes, con sus notificaciones. |
 | `v6_modulos.sql` | Permisos por módulo, catálogo maestro (`articulos`), inventarios, mermas y centro SAP. |
+| `v11_mermas_jornada.sql` | Mermas con jornada: `mermas_motivos` (01–11, descripción opcional que edita el maestro), `mermas_jornadas` (una abierta por restaurante; cierre automático al usar Mermas otro día), `mermas.jornada_id/persona/cliente_id` (apunte propio, sin duplicados al reenviar), `restaurantes.correo_mermas`. RPC `jornada_actual`, `jornada_cerrar`, `jornada_enviada`, `motivo_merma_guardar`, `restaurante_correo_mermas`. |
 | `v10_altas_supervisor.sql` | Alta abierta con aprobación (`altas_restaurante`; `alta_solicitar` y `alta_estado` también sin sesión; `admin_altas`, `admin_alta_resolver`). Supervisor gestiona usuarios de sus restaurantes (`sup_usuarios`, `sup_crear_usuario`, `sup_editar_permisos`, `sup_cambiar_clave`, `sup_bloquear`). `crear_cuenta` interna. |
 | `v9_enlaces.sql` | Enlaces por código: `restaurante_privado.codigo_enlace` (XXXX-XXXX, regenerable), `almacenes` y `almacen_usuarios`, `enlaces` (pendiente → aceptado/rechazado/quitado) y `enlace_intentos` (máx. 10 fallos por hora). Tipo de acceso `supervisor`. RPC `enlace_codigo`, `enlace_regenerar`, `enlace_solicitar`, `enlace_responder`, `enlace_quitar`, `enlaces_ver`, `admin_almacenes`. Los accesos de almacén y supervisor salen de los enlaces aceptados (`recalcular_accesos`). |
 | `v8_limpieza_seguridad.sql` | Limpieza de avisos de Supabase: `search_path` fijo en `email_de_usuario`, `marcar_item` y `marcar_todo`; funciones de trigger fuera de la API; `puede_foto` solo para usuarios con sesión. |
@@ -250,10 +251,12 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   - Consumo por periodo, exportable a Excel.
 
 **Mermas y Caducidades**
-- **Mermas:**
-  - Registro en tres toques, con búsqueda o código de barras.
-  - Se guardan sin conexión.
-  - Historial y exportación a Excel para el ERP; se marcan como exportadas y se pueden anular con motivo.
+- **Mermas** (rediseñado el 13/12/2026 a partir de la app antigua de mermas):
+  - **Anotar:** artículos de la zona del dispositivo por secciones (empieza en Frecuentes), búsqueda por nombre/ID SAP/código y escáner. Ficha rápida: cantidad −/+, formato con equivalencia, **motivo 01–11** (códigos SAP fijos; la descripción la pone el maestro en Ajustes), nota y foto.
+  - **Libreta de hoy:** una jornada por restaurante. Sala y Cocina anotan a la vez y **cada merma es un apunte propio** (con zona, persona y hora; nunca se juntan ni se pisan). Se anula con motivo mientras está abierta. «Cerrar jornada» la pasa al histórico; si nadie la cierra, se cierra sola la primera vez que alguien usa Mermas otro día.
+  - **Excel SAP y correo:** columnas de la app antigua (ID SAP, Código Producto, Producto, Área, Cantidad, Formato, Código Motivo, Motivo) + unidad base, centro SAP, fecha, hora y persona. «Enviar por correo» descarga el Excel y abre el correo al `correo_mermas` del restaurante (Ajustes). Al descargar, la jornada queda enviada y sus mermas exportadas.
+  - **Histórico:** una tarjeta por jornada con totales por motivo.
+  - Sin conexión: el apunte queda en el dispositivo con su id y se envía solo sin duplicarse.
 - **Caducidades:**
   - Calendario y lista.
   - Acciones: usar primero, merma, devolver o revisar.
@@ -305,7 +308,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
 - **Base de datos:**
   - Cada cambio va en un archivo `supabase/vN_*.sql` idempotente, que se pueda ejecutar dos veces.
-  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01, v5, v6, v7, v8, v9 y v10 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
+  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01, v5, v6, v7, v8, v9, v10 y v11 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
   - Después se aplica en la base real con el conector de Supabase (`apply_migration`), con el OK de Brandon.
   - Al terminar se revisan los avisos de seguridad (`get_advisors`).
 - **Web.** Las pruebas cargan `web/index.html` en Chromium con Playwright y sustituyen `vendor/supabase.js` por `tests/web/mock_supabase.js` (un Supabase en memoria). Son estas:
@@ -315,6 +318,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   | `tests/web/prueba_modulos.py` | Inicio, Inventarios, Mermas, catálogo, permisos y «¿Quién eres?» |
   | `tests/web/prueba_pedidos.py` | Todas las pestañas, Inicio de Pedidos y barra en móvil y escritorio |
   | `tests/web/prueba_almacen_mis.py` | Almacén en tablet (lista y detalle, marcar, cambiar de pedido, girar) y Mis pedidos (línea de estados y «Confirmar recepción») |
+| `tests/web/prueba_mermas.py` | Mermas: anotar con motivo 01–11, dos zonas a la vez, libreta, cerrar jornada, Excel SAP, histórico y ajustes |
 | `tests/web/prueba_altas.py` | Alta con colores del logo, aviso de alta pendiente al entrar, aprobar en Administración y usuarios del supervisor en Ajustes |
 | `tests/web/prueba_enlaces.py` | Código y solicitudes del restaurante, supervisor sin restaurantes, supervisor con restaurantes y alta de almacén/supervisor |
 | `tests/web/prueba_seguridad.py` | Importación con un Excel real (necesita `openpyxl`), historial, bloqueo y cambiar mi contraseña |
@@ -401,8 +405,8 @@ Ordenados por cuándo toca cada uno. Para cada uno se indica **para qué sirve**
 
 **7. Almacén y Mis pedidos con el diseño de las muestras** · hecho el 13/12/2026 (ver «Qué hace la app hoy»)
 
-**8. Persona en mermas e inventarios**
-- **Para qué:** que el nombre elegido en «¿Quién eres?» también figure en mermas y recuentos (hoy solo va en los pedidos; en mermas e inventarios figura la cuenta).
+**8. Persona en inventarios** (en mermas ya está desde v11)
+- **Para qué:** que el nombre elegido en «¿Quién eres?» también figure en los recuentos (en inventarios figura la cuenta).
 - **Cómo:**
   - Base de datos: columna `persona` en `mermas` e `inventario_lineas`, y aceptarla en `merma_registrar` e `inventario_contar`.
   - App: mandar `DEV.persona`.

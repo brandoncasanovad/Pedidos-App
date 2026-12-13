@@ -838,11 +838,19 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <!-- ============ MERMAS ============ -->
 <div class="screen" id="s8">
   <div class="subtabs">
-    <button id="me-st-reg" class="on" onclick="subMermas('registrar')"><svg class="ic"><use href="#i-merma"/></svg> Registrar</button>
-    <button id="me-st-hist" onclick="subMermas('historial')"><svg class="ic"><use href="#i-list"/></svg> Historial y exportar</button>
+    <button id="me-st-anotar" class="on" onclick="subMermas('anotar')"><svg class="ic"><use href="#i-plus"/></svg> Anotar</button>
+    <button id="me-st-libreta" onclick="subMermas('libreta')"><svg class="ic"><use href="#i-note"/></svg> Libreta <span class="dot" id="dot-libreta" style="display:none">0</span></button>
+    <button id="me-st-historico" onclick="subMermas('historico')"><svg class="ic"><use href="#i-clock"/></svg> Histórico</button>
   </div>
-  <div id="me-registrar"><div id="me-form"></div><p class="muted" id="me-cola"></p><div id="me-hoy"></div></div>
-  <div id="me-historial" style="display:none"></div>
+  <div id="me-anotar">
+    <div class="me-cab"><span class="me-zona muted"></span><button class="btn btn-borde btn-sm" onclick="subMermas('libreta')"><svg class="ic"><use href="#i-note"/></svg> Hoy <span class="dot me-cab-n">0</span></button></div>
+    <div class="me-busca"><input type="search" class="buscar" id="me-busca" placeholder="Nombre, ID SAP o código" oninput="MER.busca=this.value;pintarAnotar()" onkeydown="if(event.key==='Enter'){const t=this.value.trim(),a=(DB.articulos||[]).find(x=>String(x.codigo_barras||'')===t||String(x.id_sap||'')===t);if(a){this.value='';MER.busca='';abrirFichaMerma(a.id)}}">
+      <button class="btn btn-borde me-esc" onclick="escanearMerma()" aria-label="Escanear código de barras"><svg class="ic"><use href="#i-scan"/></svg></button></div>
+    <div class="chips me-chips" id="me-chips"></div>
+    <div id="me-arts" class="me-arts"></div>
+  </div>
+  <div id="me-libreta" style="display:none"></div>
+  <div id="me-historico" style="display:none"></div>
 </div>
 
 <!-- ============ INVENTARIOS ============ -->

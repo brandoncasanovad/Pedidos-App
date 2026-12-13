@@ -49,7 +49,23 @@ function pararCamara(){
 function codigoLeido(c){
   const ahora=Date.now();
   if(c===ESC.ultimo&&ahora-ESC.ultimoT<2500)return;
-  ESC.ultimo=c;ESC.ultimoT=ahora;leerCodigo(c);
+  ESC.ultimo=c;ESC.ultimoT=ahora;
+  if(ESC.destino){ESC.destino(c);return}   // otro módulo (p. ej. Mermas) decide qué hacer con el código
+  leerCodigo(c);
+}
+// Escáner genérico: cámara o lector; cada lectura va a ESC.destino
+async function abrirEscanerSimple(titulo,txt){
+  const html=`<b>${I('scan')} ${esc(titulo)}</b><p class="muted">${esc(txt)}</p>
+    <div class="esc-cam"><video id="esc-video" playsinline muted></video><div class="esc-linea"></div></div>
+    <input id="esc-input" class="dlg-campo" autocomplete="off" placeholder="O escribe el código / usa un lector y pulsa Enter">
+    <div id="esc-res" class="esc-res"></div>`;
+  const fin=dialogo({html,botones:[{texto:'Terminar',valor:null,clase:'btn-azul'}]});
+  setTimeout(()=>{
+    const i=$('esc-input');if(!i)return;
+    i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim()){e.preventDefault();const v=i.value.trim();i.value='';ESC.destino&&ESC.destino(v)}};
+    iniciarCamara();
+  },60);
+  await fin;pararCamara();ESC.destino=null;
 }
 function mensajeEscaner(html,ok){
   const res=$('esc-res');

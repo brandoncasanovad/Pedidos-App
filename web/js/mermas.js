@@ -1,94 +1,134 @@
 // =====================================================================
-//  Módulo Mermas
-//  Registro rápido (artículo, cantidad, formato, motivo, zona, nota, foto),
-//  historial con filtros, anulación y exportación a Excel para el ERP.
-//  Sin conexión: la merma queda en el dispositivo y se envía sola.
+//  Módulo Mermas (como la libreta de la app antigua, sobre el catálogo maestro)
+//  · Anotar: artículos de la zona del dispositivo, ficha rápida (cantidad, formato, motivo 01–11, nota, foto).
+//  · Libreta de hoy: la jornada del restaurante. Sala y Cocina anotan a la vez: cada merma es un apunte propio.
+//  · Histórico: una tarjeta por jornada, Excel SAP y envío por correo.
+//  Sin conexión: el apunte queda en el dispositivo con su id y se envía solo, sin duplicarse.
+//  Parte de index.html; comparte sus variables y funciones globales.
 // =====================================================================
 
-const MOTIVOS_MERMA=[['caducado','Caducado'],['roto','Roto o dañado'],['elaboracion','Error de elaboración'],['devolucion','Devolución de cliente'],
-  ['invitacion','Invitación'],['personal','Consumo de personal'],['perdida','Pérdida o robo'],['otro','Otro']];
-const MOTIVO_TXT=Object.fromEntries(MOTIVOS_MERMA);
-const MER={sub:'registrar',f:{},lista:[],periodo:'hoy',estado:'pendientes',motivo:''};
+const MER={sub:'anotar',sec:'',busca:'',sel:null,f:{},jornada:null,lista:[],motivos:[],frecuentes:[],jornadas:[],abiertas:new Set(),periodo:'30d'};
 
+function motivoTexto(cod){
+  const m=(MER.motivos||[]).find(x=>x.codigo===cod);
+  return m&&m.descripcion?`${cod} · ${m.descripcion}`:(/^\d\d$/.test(cod||'')?'Motivo '+cod:(cod||''));
+}
 function subMermas(v){
   MER.sub=v;
-  $('me-st-reg').classList.toggle('on',v==='registrar');$('me-st-hist').classList.toggle('on',v==='historial');
-  $('me-registrar').style.display=v==='registrar'?'block':'none';$('me-historial').style.display=v==='historial'?'block':'none';
+  ['anotar','libreta','historico'].forEach(k=>{$('me-st-'+k).classList.toggle('on',k===v);$('me-'+k).style.display=k===v?'block':'none'});
   cargarMermas();
 }
 async function cargarMermas(){
   if(!R||!(UI.P||{}).mermas)return;
-  if(MER.sub==='registrar'){await cargarArticulos();pintarFormMerma()}
   enviarColaMermas();
-  const[desde,hasta]=MER.sub==='registrar'?rangoMermas('hoy'):rangoMermas(MER.periodo);
-  try{
-    MER.lista=await cargarTodasLasFilas(()=>sb.from('mermas').select('*').eq('restaurante_id',R.id).gte('fecha',desde.toISOString()).lt('fecha',hasta.toISOString()).order('fecha',{ascending:false}).order('id'));
-  }catch(e){MER.lista=[];if(!esRed(e))toast('Error: '+(e.message||e),true)}
-  if(MER.sub==='registrar')pintarHoyMermas();else pintarHistorialMermas();
+  if(!MER.motivos.length){const{data}=await sb.from('mermas_motivos').select('*').order('codigo');MER.motivos=data||[]}
+  await cargarJornadaMermas();
+  if(MER.sub==='anotar'){await cargarArticulos();await cargarFrecuentesMermas();pintarAnotar()}
+  else if(MER.sub==='libreta')pintarLibreta();
+  else await cargarHistoricoMermas();
 }
-function rangoMermas(p){
-  const h=new Date();h.setHours(0,0,0,0);const man=new Date(h);man.setDate(man.getDate()+1);
-  if(p==='hoy')return [h,man];
-  if(p==='7d'){const d=new Date(h);d.setDate(d.getDate()-6);return [d,man]}
-  if(p==='mes')return [new Date(h.getFullYear(),h.getMonth(),1),man];
-  if(p==='mesant')return [new Date(h.getFullYear(),h.getMonth()-1,1),new Date(h.getFullYear(),h.getMonth(),1)];
-  return [new Date(h.getFullYear()-1,h.getMonth(),1),man];
+async function cargarJornadaMermas(){
+  try{
+    const{data,error}=await sb.rpc('jornada_actual',{p_restaurante:R.id});
+    if(error)throw error;
+    MER.jornada=data||null;
+    if(MER.jornada){
+      MER.lista=await cargarTodasLasFilas(()=>sb.from('mermas').select('*').eq('jornada_id',MER.jornada.id).order('fecha',{ascending:false}).order('id'));
+    }else MER.lista=[];
+  }catch(e){if(!esRed(e))toast('Error: '+(e.message||e),true)}
+  const n=MER.lista.filter(m=>!m.anulada_at).length+colaMermas().length,d=$('dot-libreta');
+  if(d){d.style.display=n&&MER.jornada?.estado!=='cerrada'?'inline-flex':'none';d.textContent=n}
+}
+async function cargarFrecuentesMermas(){
+  if(MER.frecT&&Date.now()-MER.frecT<10*60000)return;
+  const desde=new Date();desde.setDate(desde.getDate()-60);
+  const{data}=await sb.from('mermas').select('articulo_id').eq('restaurante_id',R.id).gte('fecha',desde.toISOString()).is('anulada_at',null).limit(2000);
+  const n={};(data||[]).forEach(m=>{if(m.articulo_id)n[m.articulo_id]=(n[m.articulo_id]||0)+1});
+  MER.frecuentes=Object.entries(n).sort((a,b)=>b[1]-a[1]).slice(0,20).map(x=>x[0]);MER.frecT=Date.now();
 }
 
-// ---------- Registrar ----------
-function pintarFormMerma(){
-  const c=$('me-form');if(!c||MER.pintando)return;
-  MER.pintando=true;try{pintarFormMerma2(c)}finally{MER.pintando=false}
-  infoArtMerma();
+// ---------- Anotar ----------
+// Artículos de la zona del dispositivo (surtido del restaurante), con su sección
+function articulosZonaMermas(){
+  const zona=DEV.origen||'',arts=DB.articulos||[],porId=new Map(arts.map(a=>[a.id,a])),vistos=new Set(),out=[];
+  (DB.productos||[]).filter(p=>p.activo!==false&&(!zona||mismaZona(p.zona||'',zona))).forEach(p=>{
+    const a=porId.get(p.articulo_id);if(!a||vistos.has(a.id)||a.activo===false)return;vistos.add(a.id);out.push({a,sec:p.area||'Sin sección'});
+  });
+  return out;
 }
-function pintarFormMerma2(c){
-  const f=MER.f,a=f.articulo_id?(DB.articulos||[]).find(x=>x.id===f.articulo_id):articuloPorTexto(f.nombre||'');
-  const fs=a?formatosDe(a):[{nombre:'Unidad',factor:null},...FORMATOS_BASE.slice(1).map(n=>({nombre:n,factor:null}))];
-  if(!f.formato||!fs.some(x=>norm(x.nombre)===norm(f.formato)))f.formato=(a&&a.unidad)||fs[0].nombre;
-  const propios=new Set((DB.productos||[]).map(p=>p.articulo_id));
-  const nombres=[...(DB.articulos||[])].sort((x,y)=>(propios.has(y.id)-propios.has(x.id))||x.nombre.localeCompare(y.nombre,'es')).map(x=>x.nombre);
-  const zonas=(DB.zonas||[]).map(z=>z.nombre);if(f.zona===undefined)f.zona=DEV.origen||'';
-  c.innerHTML=`<div class="card card-pad me-form">
+function pintarAnotar(){
+  const c=$('me-anotar');if(!c)return;
+  const zona=articulosZonaMermas(),secs=[...new Set(zona.map(x=>x.sec))].sort((a,b)=>a.localeCompare(b,'es'));
+  const frec=MER.frecuentes.map(id=>(DB.articulos||[]).find(a=>a.id===id)).filter(Boolean);
+  if(!MER.sec)MER.sec=frec.length?'__frec__':'__todo__';
+  const q=norm(MER.busca||'');
+  let L;
+  if(q){
+    // Busca primero en la zona y, si no hay nada, en todo el catálogo maestro
+    const coincide=a=>norm(a.nombre).includes(q)||norm(a.id_sap||'').includes(q)||norm(a.codigo||'').includes(q)||String(a.codigo_barras||'')===MER.busca.trim();
+    L=zona.map(x=>x.a).filter(coincide);
+    if(!L.length)L=(DB.articulos||[]).filter(a=>a.activo!==false&&coincide(a)).slice(0,60);
+  }else if(MER.sec==='__frec__')L=frec;
+  else if(MER.sec==='__todo__')L=zona.map(x=>x.a);
+  else L=zona.filter(x=>x.sec===MER.sec).map(x=>x.a);
+  const hoy=new Set(MER.lista.filter(m=>!m.anulada_at).map(m=>m.articulo_id));
+  const chip=(k,t)=>`<button class="chip ${MER.sec===k&&!q?'active':''}" onclick="MER.sec='${k}';MER.busca='';$('me-busca').value='';pintarAnotar()">${esc(t)}</button>`;
+  const n=MER.lista.filter(m=>!m.anulada_at).length+colaMermas().length;
+  c.querySelector('.me-cab-n').textContent=n;
+  c.querySelector('.me-zona').textContent=(DEV.origen?DEV.origen:'Todas las zonas')+(DEV.persona?' · '+DEV.persona:'');
+  $('me-chips').innerHTML=(frec.length?chip('__frec__','Frecuentes'):'')+chip('__todo__','Todo')+secs.map(s=>`<button class="chip ${MER.sec===s&&!q?'active':''}" data-s="${esc(s)}" onclick="MER.sec=this.dataset.s;MER.busca='';$('me-busca').value='';pintarAnotar()">${esc(s)}</button>`).join('');
+  $('me-arts').innerHTML=L.map(a=>`<button class="me-art ${hoy.has(a.id)?'hecho':''}" onclick="abrirFichaMerma('${a.id}')">
+      <span class="me-art-txt"><b>${esc(a.nombre)}</b><small>${a.id_sap?'ID SAP '+esc(a.id_sap):'<span class="rojo">Sin ID SAP</span>'} · ${esc(formatosDe(a)[0]?.nombre||a.unidad||'ud')}</small></span>
+      <span class="me-art-m">${hoy.has(a.id)?'Anotado hoy':I('plus')}</span></button>`).join('')
+    ||`<div class="empty">${q?'Nada con «'+esc(MER.busca)+'». Prueba con el ID SAP o escanea el código.':MER.sec==='__frec__'?'Aún no hay mermas frecuentes.':'No hay artículos en esta sección.'}</div>`;
+}
+function abrirFichaMerma(id,extra={}){
+  const a=(DB.articulos||[]).find(x=>x.id===id);if(!a)return;
+  const fs=formatosDe(a);
+  MER.sel=a;MER.f=Object.assign({cantidad:1,formato:fs[0]?.nombre||a.unidad||'ud',motivo:'',nota:'',foto:null,fotoPrev:null},extra);
+  pintarFichaMerma();
+}
+function pintarFichaMerma(){
+  const a=MER.sel,f=MER.f;if(!a)return;
+  const fs=formatosDe(a),listo=!!f.motivo&&f.cantidad>0;
+  abrirHoja(`<div class="hoja-cab"><span class="hoja-quien"><b style="font-size:18px">${esc(a.nombre)}</b><small>${a.id_sap?'ID SAP '+esc(a.id_sap):'Sin ID SAP'}${DEV.origen?' · '+esc(DEV.origen):''}</small></span>
+      <button class="hoja-cerrar" onclick="cerrarHoja()" aria-label="Cerrar">${I('x')}</button></div>
     ${f.caducidad_id?`<p class="me-aviso">${I('calendar')} Desde caducidades</p>`:''}
-    <div class="cfg-row"><label>Artículo</label>
-      <input type="text" id="me-art" list="me-lista" value="${esc(f.nombre||'')}" placeholder="Escribe, busca o escanea el código" autocomplete="off" oninput="MER.f.nombre=this.value;MER.f.articulo_id=null;infoArtMerma()" onchange="setTimeout(pintarFormMerma,0)">
-      <datalist id="me-lista">${nombres.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
-      <small class="muted" id="me-art-info"></small></div>
-    <div class="me-cant">
-      <div class="cfg-row"><label>Cantidad</label><input type="text" id="me-cant" inputmode="decimal" value="${esc(f.cantidad||'')}" placeholder="0" oninput="this.value=this.value.replace(/[^0-9.,]/g,'');MER.f.cantidad=this.value"></div>
-      <div class="cfg-row"><label>Formato</label><select id="me-fmt" onchange="MER.f.formato=this.value">${fs.map(x=>`<option ${norm(x.nombre)===norm(f.formato)?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select></div></div>
-    <div class="cfg-row"><label>Motivo</label><div class="chips me-motivos">${MOTIVOS_MERMA.map(([k,t])=>`<button class="chip ${f.motivo===k?'active':''}" onclick="MER.f.motivo='${k}';pintarFormMerma()">${t}</button>`).join('')}</div></div>
-    <div class="me-cant">
-      ${zonas.length?`<div class="cfg-row"><label>Zona</label><select onchange="MER.f.zona=this.value"><option value="">—</option>${zonas.map(z=>`<option ${z===f.zona?'selected':''}>${esc(z)}</option>`).join('')}</select></div>`:''}
-      <div class="cfg-row" style="flex:2"><label>Nota (opcional)</label><input type="text" value="${esc(f.nota||'')}" oninput="MER.f.nota=this.value" placeholder="Qué pasó"></div></div>
-    <div class="me-foto">
+    <div class="me-ficha-fila">
+      <div class="me-cant-g"><button aria-label="Uno menos" onclick="cantFichaMerma(-1)">−</button>
+        <input id="me-cant" inputmode="decimal" aria-label="Cantidad" value="${fmtNum(f.cantidad).replace('.',',')}" oninput="this.value=this.value.replace(/[^0-9.,]/g,'');MER.f.cantidad=parseFloat(this.value.replace(',','.'))||0;actualizarBotonMerma()">
+        <button aria-label="Uno más" onclick="cantFichaMerma(1)">+</button></div>
+      <div class="me-fmts">${fs.slice(0,4).map(x=>`<button class="${norm(x.nombre)===norm(f.formato)?'sel':''}" data-f="${esc(x.nombre)}" onclick="MER.f.formato=this.dataset.f;pintarFichaMerma()">${esc(x.nombre)}<small>${norm(x.nombre)===norm(a.unidad||'')?'unidad base':x.factor?'= '+fmtNum(x.factor)+' '+esc(a.unidad||''):'sin equivalencia'}</small></button>`).join('')}</div></div>
+    <div class="hoja-sec"><span class="hoja-sec-t">Motivo</span>
+      <div class="me-motivos-g">${MER.motivos.map(m=>`<button class="${f.motivo===m.codigo?'sel':''}" aria-label="${esc(motivoTexto(m.codigo))}" onclick="MER.f.motivo='${m.codigo}';pintarFichaMerma()">${m.codigo}</button>`).join('')}</div>
+      <small class="me-motivo-txt">${f.motivo?esc(motivoTexto(f.motivo)):'Elige el código del motivo (01–11)'}</small></div>
+    <div class="me-extra">
+      <input type="text" id="me-nota" value="${esc(f.nota||'')}" placeholder="Nota (opcional)" oninput="MER.f.nota=this.value">
       <input type="file" id="me-foto-in" accept="image/*" capture="environment" style="display:none" onchange="fotoMerma(event)">
-      ${f.fotoPrev?`<img src="${f.fotoPrev}" alt=""><button class="btn-link" onclick="MER.f.foto=null;MER.f.fotoPrev=null;pintarFormMerma()">Quitar foto</button>`
-        :`<button class="btn btn-borde btn-sm" onclick="$('me-foto-in').click()">${I('camera')} Añadir foto (opcional)</button>`}</div>
-    <button class="btn btn-rojo" id="me-ok" onclick="registrarMerma()">${I('merma')} Registrar merma</button>
-    ${f.caducidad_id||f.nombre?`<button class="btn-link" style="margin-top:8px" onclick="MER.f={};pintarFormMerma()">Vaciar</button>`:''}</div>`;
+      ${f.fotoPrev?`<button class="btn btn-borde btn-sm me-foto-ok" onclick="MER.f.foto=null;MER.f.fotoPrev=null;pintarFichaMerma()"><img src="${f.fotoPrev}" alt=""> Quitar</button>`
+        :`<button class="btn btn-borde btn-sm" onclick="$('me-foto-in').click()">${I('camera')} Foto</button>`}</div>
+    <button class="btn me-anotar-b" id="me-ok" onclick="registrarMerma()" ${listo?'':'disabled'}>${I('plus')} ${listo?'Anotar '+fmtNum(f.cantidad)+' × '+esc(f.formato):'Elige el motivo'}</button>`);
 }
-function infoArtMerma(){
-  const el=$('me-art-info');if(!el)return;
-  const a=articuloPorTexto(MER.f.nombre||'');
-  if(a&&norm(a.nombre)!==norm(MER.f.nombre)&&$('me-art')){MER.f.nombre=a.nombre;$('me-art').value=a.nombre}
-  el.innerHTML=a?`${a.id_sap?'SAP '+esc(a.id_sap):'<span class="rojo">Sin ID SAP en el catálogo</span>'} · unidad ${esc(a.unidad)}`:(MER.f.nombre?'No está en el catálogo: se añadirá como artículo nuevo':'');
+function cantFichaMerma(d){MER.f.cantidad=Math.max(0,Math.round(((MER.f.cantidad||0)+d)*1000)/1000);pintarFichaMerma()}
+function actualizarBotonMerma(){
+  const b=$('me-ok'),f=MER.f;if(!b)return;const listo=!!f.motivo&&f.cantidad>0;
+  b.disabled=!listo;b.innerHTML=I('plus')+' '+(listo?'Anotar '+fmtNum(f.cantidad)+' × '+esc(f.formato):f.motivo?'Indica la cantidad':'Elige el motivo');
 }
 async function fotoMerma(ev){
   const file=ev.target.files[0];ev.target.value='';if(!file)return;
-  try{MER.f.foto=await reducirImagen(file,1280);MER.f.fotoPrev=URL.createObjectURL(MER.f.foto);pintarFormMerma()}
+  try{MER.f.nota=$('me-nota')?.value||MER.f.nota;MER.f.foto=await reducirImagen(file,1280);MER.f.fotoPrev=URL.createObjectURL(MER.f.foto);pintarFichaMerma()}
   catch(e){toast(e.message||'No se pudo leer la foto',true)}
 }
+function nuevoIdMerma(){return crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16))}
+function colaMermas(){return R?lsGet('mermas_cola_'+R.id,[]):[]}
 async function registrarMerma(){
-  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();await new Promise(r=>setTimeout(r,0));
-  const f=MER.f,cant=parseFloat(String(f.cantidad||'').replace(',','.'));
-  if(!(f.nombre||'').trim())return toast('Elige el artículo',true);
-  if(!(cant>0))return toast('Indica la cantidad',true);
+  const a=MER.sel,f=MER.f;if(!a)return;
+  if(!(f.cantidad>0))return toast('Indica la cantidad',true);
   if(!f.motivo)return toast('Elige el motivo',true);
-  const a=articuloPorTexto(f.nombre);
-  const p={restaurante_id:R.id,articulo_id:a?a.id:null,nombre:f.nombre.trim(),cantidad:cant,formato:f.formato,factor:a?factorDe(a,f.formato):null,
-    motivo:f.motivo,zona:f.zona||null,nota:(f.nota||'').trim()||null,caducidad_id:f.caducidad_id||null};
-  const b=$('me-ok');b.disabled=true;
+  // Cada apunte lleva su propio id: dos zonas anotando a la vez nunca se pisan, y un reenvío no se duplica
+  const p={cliente_id:nuevoIdMerma(),restaurante_id:R.id,articulo_id:a.id,nombre:a.nombre,cantidad:f.cantidad,formato:f.formato,factor:factorDe(a,f.formato),
+    motivo:f.motivo,zona:DEV.origen||null,persona:DEV.persona||null,nota:(f.nota||'').trim()||null,caducidad_id:f.caducidad_id||null,fecha:new Date().toISOString()};
+  const b=$('me-ok');if(b)b.disabled=true;
   try{
     if(f.foto){
       const ruta=`${R.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
@@ -98,16 +138,17 @@ async function registrarMerma(){
     }
     const{error}=await sb.rpc('merma_registrar',{p});
     if(error)throw error;
-    toast(`${I('check')} Merma registrada: ${fmtNum(cant)} ${esc(f.formato)} de ${esc(p.nombre)}`);
+    toast(`${I('check')} Anotado: ${fmtNum(f.cantidad)} ${esc(f.formato)} de ${esc(a.nombre)} · ${esc(motivoTexto(f.motivo))}`);
   }catch(e){
-    if(!esRed(e)){b.disabled=false;return toast(e.message||String(e),true)}
-    const k='mermas_cola_'+R.id,cola=lsGet(k,[]);cola.push(p);lsSet(k,cola);
-    toast(`${I('wifi-off')} Sin conexión: la merma se enviará sola al volver la red`+(f.foto?' (sin la foto)':''),true);
+    if(!esRed(e)){if(b)b.disabled=false;return toast(e.message||String(e),true)}
+    const cola=colaMermas();cola.push(p);lsSet('mermas_cola_'+R.id,cola);
+    toast(`${I('wifi-off')} Sin conexión: se enviará sola al volver la red`+(f.foto?' (sin la foto)':''),true);
   }
-  MER.f={zona:f.zona};pintarFormMerma();cargarMermas();
+  cerrarHoja();MER.sel=null;MER.f={};MER.frecT=0;
+  await cargarJornadaMermas();pintarAnotar();
 }
 async function enviarColaMermas(){
-  if(!R)return;const k='mermas_cola_'+R.id;let cola=lsGet(k,[]);if(!cola.length||MER.enviando)return;
+  if(!R||MER.enviando)return;const k='mermas_cola_'+R.id;let cola=lsGet(k,[]);if(!cola.length)return;
   MER.enviando=true;
   while(cola.length){
     const{error}=await sb.rpc('merma_registrar',{p:cola[0]});
@@ -116,53 +157,128 @@ async function enviarColaMermas(){
     cola.shift();lsSet(k,cola);
   }
   MER.enviando=false;
-  const n=lsGet(k,[]).length,el=$('me-cola');if(el)el.innerHTML=n?`${I('wifi-off')} ${n} mermas pendientes de enviar desde este dispositivo`:'';
 }
-window.addEventListener('online',()=>{if(R)enviarColaMermas()});
-function pintarHoyMermas(){
-  const c=$('me-hoy');if(!c)return;
-  const L=MER.lista.filter(m=>!m.anulada_at);
-  c.innerHTML=`<h3 class="sec-t">Hoy · ${L.length} ${L.length===1?'merma':'mermas'}</h3>`+(L.length?tablaMermas(L.slice(0,30)):'<div class="empty">Nada registrado hoy.</div>');
-}
+window.addEventListener('online',()=>{if(R)enviarColaMermas().then(()=>{if(UI.tab===8)cargarMermas()})});
 function mermaDesdeCaducidad(c){
-  MER.f={nombre:c.producto,cantidad:c.cantidad?String(c.cantidad):'',formato:c.unidad||'',motivo:'caducado',caducidad_id:c.id,nota:c.lote?'Lote '+c.lote:''};
-  UI.modulo='mermas';goTab(8);subMermas('registrar');
+  UI.modulo='mermas';goTab(8);subMermas('anotar');
+  const a=articuloPorTexto(c.producto||'');
+  if(a)setTimeout(()=>abrirFichaMerma(a.id,{cantidad:Number(c.cantidad)||1,caducidad_id:c.id,nota:c.lote?'Lote '+c.lote:''}),300);
+  else toast('«'+c.producto+'» no está en el catálogo maestro: búscalo y anótalo a mano',true);
+}
+// Escáner: busca el artículo por código de barras, ID SAP o código y abre su ficha
+function escanearMerma(){
+  ESC.destino=code=>{
+    const t=String(code).trim(),a=(DB.articulos||[]).find(x=>String(x.codigo_barras||'')===t||String(x.id_sap||'')===t||String(x.codigo||'')===t);
+    if(!a){mensajeEscaner(`${I('alert')} ${esc(t)}: no está en el catálogo`,false);return}
+    ESC.destino=null;$('dlg-botones').querySelector('button')?.click();setTimeout(()=>abrirFichaMerma(a.id),150);
+  };
+  abrirEscanerSimple('Escanear artículo','Apunta al código de barras o escribe el ID SAP.');
 }
 
-// ---------- Historial y exportación ----------
-function filtradasMermas(){
-  return MER.lista.filter(m=>{
-    if(MER.estado==='pendientes'&&(m.anulada_at||m.exportada_at))return false;
-    if(MER.estado==='exportadas'&&(m.anulada_at||!m.exportada_at))return false;
-    if(MER.estado==='anuladas'&&!m.anulada_at)return false;
-    if(MER.motivo&&m.motivo!==MER.motivo)return false;
-    return true;
-  });
+// ---------- Libreta de hoy ----------
+function pintarLibreta(){
+  const c=$('me-libreta');if(!c)return;
+  const j=MER.jornada,cerrada=j&&j.estado==='cerrada',L=MER.lista.filter(m=>!m.anulada_at),cola=colaMermas();
+  const personas=new Set(L.map(m=>m.persona||m.creado_por)).size,motivos=new Set(L.map(m=>m.motivo)).size;
+  const fecha=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'numeric'});
+  c.innerHTML=`<div class="me-estado ${cerrada?'cerrada':''}">
+      <span class="me-estado-ico">${I(cerrada?'lock':'note')}</span>
+      <span><b>${!j?'Sin mermas hoy':cerrada?'Jornada cerrada'+(j.cerrada_at?' a las '+horaES(j.cerrada_at):''):'Jornada abierta'}</b>
+      <small>${!j?'La jornada se abre sola con la primera merma.':cerrada?(j.automatico?'Cierre automático':'Cerrada por '+esc(j.cerrada_por||''))+(j.enviada_at?' · enviada':' · falta enviarla'):'Todas las zonas anotan aquí, cada una en su apunte. Se puede corregir hasta cerrarla.'}</small></span></div>
+    <p class="muted me-fecha">${esc(fecha.charAt(0).toUpperCase()+fecha.slice(1))}</p>
+    ${L.length?`<div class="me-totales"><div><b>${L.length}</b><small>anotadas</small></div><div><b>${personas}</b><small>${personas===1?'persona':'personas'}</small></div><div><b>${motivos}</b><small>${motivos===1?'motivo':'motivos'}</small></div></div>`:''}
+    ${cola.length?`<p class="me-aviso">${I('wifi-off')} ${cola.length} ${cola.length===1?'merma pendiente':'mermas pendientes'} de enviar desde este dispositivo</p>`:''}
+    <div class="me-lineas">${L.map(m=>`<div class="me-linea">
+        <span class="me-cod" title="${esc(motivoTexto(m.motivo))}" aria-label="${esc(motivoTexto(m.motivo))}">${esc(m.motivo)}</span>
+        <button class="me-linea-txt" onclick="verMerma('${m.id}')"><b>${esc(m.nombre)}</b>
+          <small>${fmtNum(m.cantidad)} ${esc(m.formato||'')} · ${esc(m.zona||'—')} · ${esc(m.persona||corto86(m.creado_por||''))} ${horaES(m.fecha)}${m.nota?' · '+I('note'):''}${m.foto_url?' · '+I('camera'):''}</small></button>
+        ${!cerrada?`<button class="me-borrar" aria-label="Anular ${esc(m.nombre)}" onclick="anularMerma('${m.id}')">${I('trash')}</button>`:''}</div>`).join('')
+      ||'<div class="empty">Nada anotado todavía.</div>'}</div>
+    <div class="me-pie">${j&&!cerrada?`<button class="btn me-anotar-b" onclick="cerrarJornadaMermas()" ${L.length?'':'disabled'}>${I('lock')} Cerrar jornada</button>
+        <small class="muted">Si nadie la cierra, se cierra sola al abrir la app otro día.</small>`
+      :cerrada?`<div class="me-pie-g"><button class="btn btn-borde" onclick="excelJornada('${j.id}')">${I('download')} Excel SAP</button>
+        <button class="btn me-anotar-b" onclick="correoJornada('${j.id}')">${I('mail')} Enviar por correo</button></div>
+        <small class="muted">${R.correo_mermas?'Se descarga el Excel y se abre el correo para '+esc(R.correo_mermas):'Sin correo de mermas: ponlo en Ajustes'}</small>`:''}</div>`;
 }
-function pintarHistorialMermas(){
-  const c=$('me-historial');if(!c)return;
-  const L=filtradasMermas(),pend=MER.lista.filter(m=>!m.anulada_at&&!m.exportada_at).length;
-  const per=[['hoy','Hoy'],['7d','7 días'],['mes','Este mes'],['mesant','Mes anterior'],['ano','Último año']];
-  c.innerHTML=`<div class="chips">${per.map(([k,t])=>`<button class="chip ${MER.periodo===k?'active':''}" onclick="MER.periodo='${k}';cargarMermas()">${t}</button>`).join('')}</div>
-    <div class="filtros">
-      <select onchange="MER.estado=this.value;pintarHistorialMermas()">${[['pendientes','Pendientes de exportar'],['exportadas','Exportadas'],['anuladas','Anuladas'],['todas','Todas']].map(([k,t])=>`<option value="${k}" ${MER.estado===k?'selected':''}>${t}</option>`).join('')}</select>
-      <select onchange="MER.motivo=this.value;pintarHistorialMermas()"><option value="">Todos los motivos</option>${MOTIVOS_MERMA.map(([k,t])=>`<option value="${k}" ${MER.motivo===k?'selected':''}>${t}</option>`).join('')}</select></div>
-    <div class="me-resumen"><span><b>${L.length}</b> mermas en la lista · <b>${pend}</b> pendientes de exportar en el periodo</span>
-      <button class="btn btn-azul btn-sm" onclick="exportarMermas()" ${L.some(m=>!m.anulada_at)?'':'disabled'}>${I('download')} Exportar a Excel</button></div>
-    ${L.length?tablaMermas(L):'<div class="empty">No hay mermas con estos filtros.</div>'}`;
-}
-function tablaMermas(L){
-  return `<table class="t86 me-tabla"><thead><tr><th>Artículo</th><th>Cantidad</th><th>Motivo</th></tr></thead><tbody>
-    ${L.map(m=>`<tr onclick="verMerma('${m.id}')" class="${m.anulada_at?'me-anulada':''}">
-      <td><b>${esc(m.nombre)}</b><small>${fechaCorta(m.fecha)}${m.zona?' · '+esc(m.zona):''} · ${esc(corto86(m.creado_por||''))}</small></td>
-      <td><b>${fmtNum(m.cantidad)}</b> <small>${esc(m.formato||'')}</small></td>
-      <td>${esc(MOTIVO_TXT[m.motivo]||m.motivo)}<small>${m.anulada_at?'<span class="rojo">Anulada</span>':m.exportada_at?'Exportada':'Pendiente'}${m.foto_url?' · '+I('camera'):''}</small></td></tr>`).join('')}</tbody></table>`;
-}
-async function verMerma(id){
+async function anularMerma(id){
   const m=MER.lista.find(x=>x.id===id);if(!m)return;
+  const motivo=await pedirTexto(`¿Anular ${fmtNum(m.cantidad)} ${m.formato||''} de ${m.nombre}? Puedes decir por qué (opcional).`,'');if(motivo===null)return;
+  const{error}=await sb.rpc('merma_anular',{p_id:id,p_motivo:motivo});
+  if(error)return toast(error.message,true);
+  toast('Apunte anulado');cargarMermas();
+}
+async function cerrarJornadaMermas(){
+  const j=MER.jornada;if(!j)return;
+  const n=MER.lista.filter(m=>!m.anulada_at).length;
+  if(!await confirmar(`¿Cerrar la jornada con ${n} ${n===1?'merma':'mermas'}? Pasa al histórico para todas las zonas y ya no se puede corregir. Lo que se anote después irá a una jornada nueva.`,'Cerrar jornada'))return;
+  const{error}=await sb.rpc('jornada_cerrar',{p_jornada:j.id,p_persona:DEV.persona||null});
+  if(error)return toast(error.message,true);
+  toast(I('lock')+' Jornada cerrada');cargarMermas();
+}
+
+// ---------- Excel SAP y correo ----------
+async function filasJornada(jid){
+  const L=await cargarTodasLasFilas(()=>sb.from('mermas').select('*').eq('jornada_id',jid).is('anulada_at',null).order('fecha').order('id'));
+  const centro=R.centro_sap||'';
+  return L.map(m=>({'ID SAP':m.id_sap||'','Código Producto':m.codigo||'','Producto':m.nombre,'Área':m.zona||'','Cantidad':Number(m.cantidad),'Formato':m.formato||'',
+    'Código Motivo':m.motivo,'Motivo':(MER.motivos.find(x=>x.codigo===m.motivo)||{}).descripcion||'','Cantidad en unidad base':cantidadBase(m.cantidad,m.factor),'Unidad':m.unidad||'',
+    'Centro SAP':centro,'Fecha':isoDe(new Date(m.fecha)),'Hora':horaES(m.fecha),'Persona':m.persona||'','Registrado por':m.creado_por||'','Nota':m.nota||'','Foto':m.foto_url||''}));
+}
+async function excelJornada(jid,sinMarcar){
+  const j=(MER.jornadas||[]).find(x=>x.id===jid)||MER.jornada;
+  const filas=await filasJornada(jid);
+  if(!filas.length){toast('Esta jornada no tiene mermas',true);return false}
+  const nombre=`Mermas_${R.nombre}_${j?.fecha||isoDe(new Date())}.xlsx`;
+  if(!descargarExcel(nombre,'Mermas',filas,[14,16,34,12,10,12,13,26,14,10,12,11,7,14,16,24,30]))return false;
+  if(!sinMarcar){const{error}=await sb.rpc('jornada_enviada',{p_jornada:jid});if(error)toast(error.message,true)}
+  return true;
+}
+async function correoJornada(jid){
+  const j=(MER.jornadas||[]).find(x=>x.id===jid)||MER.jornada;
+  if(!await excelJornada(jid))return;
+  const fecha=j?.fecha?new Date(j.fecha+'T12:00').toLocaleDateString('es-ES'):'';
+  const asunto=encodeURIComponent(`Mermas ${R.nombre} — ${fecha}`);
+  const cuerpo=encodeURIComponent(`Adjunto el registro de mermas de ${R.nombre} del día ${fecha}.\n\nEl Excel se ha descargado en este dispositivo: adjúntalo a este correo.`);
+  toast(I('mail')+' Abriendo el correo: adjunta el Excel descargado');
+  setTimeout(()=>{location.href=`mailto:${encodeURIComponent(R.correo_mermas||'')}?subject=${asunto}&body=${cuerpo}`},800);
+  setTimeout(cargarMermas,1500);
+}
+
+// ---------- Histórico ----------
+async function cargarHistoricoMermas(){
+  const dias={'7d':7,'30d':30,'90d':90,'ano':365}[MER.periodo]||30,desde=new Date();desde.setDate(desde.getDate()-dias);
+  try{
+    const{data,error}=await sb.from('mermas_jornadas').select('*').eq('restaurante_id',R.id).gte('fecha',isoDe(desde)).order('fecha',{ascending:false}).order('abierta_at',{ascending:false});
+    if(error)throw error;MER.jornadas=data||[];
+    const ids=MER.jornadas.map(j=>j.id);
+    MER.lineasHist=ids.length?await cargarTodasLasFilas(()=>sb.from('mermas').select('*').in('jornada_id',ids).order('fecha').order('id')):[];
+  }catch(e){MER.jornadas=[];MER.lineasHist=[];if(!esRed(e))toast('Error: '+(e.message||e),true)}
+  pintarHistoricoMermas();
+}
+function pintarHistoricoMermas(){
+  const c=$('me-historico');if(!c)return;
+  const per=[['7d','7 días'],['30d','30 días'],['90d','3 meses'],['ano','Último año']];
+  c.innerHTML=`<div class="chips">${per.map(([k,t])=>`<button class="chip ${MER.periodo===k?'active':''}" onclick="MER.periodo='${k}';cargarHistoricoMermas()">${t}</button>`).join('')}</div>
+    ${MER.jornadas.map(j=>{
+      const L=(MER.lineasHist||[]).filter(m=>m.jornada_id===j.id),V=L.filter(m=>!m.anulada_at),open=MER.abiertas.has(j.id);
+      const pm={};V.forEach(m=>pm[m.motivo]=(pm[m.motivo]||0)+1);
+      const est=j.estado==='abierta'?'<span class="badge b-am">Abierta</span>':j.enviada_at?'<span class="badge b-v">Enviada</span>':'<span class="badge b-az">Cerrada · sin enviar</span>';
+      return `<div class="card me-jor">
+        <button class="me-jor-cab" onclick="MER.abiertas.has('${j.id}')?MER.abiertas.delete('${j.id}'):MER.abiertas.add('${j.id}');pintarHistoricoMermas()" aria-expanded="${open}">
+          <span><b>${new Date(j.fecha+'T12:00').toLocaleDateString('es-ES',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})}</b>
+          <small>${V.length} ${V.length===1?'merma':'mermas'}${j.cerrada_at?' · '+(j.automatico?'cierre automático':'cerrada por '+esc(j.cerrada_por||'')):''}${j.enviada_at?' · enviada por '+esc(corto86(j.enviada_por||'')):''}</small>
+          <small>${Object.entries(pm).sort().map(([k,n])=>`<span class="me-cod-s">${k}</span>×${n}`).join(' ')}</small></span>
+          ${est}</button>
+        ${open?`<div class="me-lineas">${L.map(m=>`<div class="me-linea ${m.anulada_at?'anulada':''}"><span class="me-cod">${esc(m.motivo)}</span>
+            <button class="me-linea-txt" onclick="verMerma('${m.id}',true)"><b>${esc(m.nombre)}</b><small>${fmtNum(m.cantidad)} ${esc(m.formato||'')} · ${esc(m.zona||'—')} · ${esc(m.persona||corto86(m.creado_por||''))} ${horaES(m.fecha)}${m.anulada_at?' · <span class="rojo">anulada</span>':''}</small></button></div>`).join('')||'<div class="empty">Sin mermas.</div>'}</div>
+          ${j.estado==='cerrada'&&V.length?`<div class="me-pie-g"><button class="btn btn-borde btn-sm" onclick="excelJornada('${j.id}')">${I('download')} Excel SAP</button><button class="btn btn-azul btn-sm" onclick="correoJornada('${j.id}')">${I('mail')} Enviar por correo</button></div>`:''}`:''}
+      </div>`}).join('')||'<div class="empty">No hay jornadas en este periodo.</div>'}`;
+}
+async function verMerma(id,hist){
+  const m=(hist?MER.lineasHist:MER.lista).find(x=>x.id===id)||MER.lista.find(x=>x.id===id);if(!m)return;
   const v=await dialogo({html:`<b>${esc(m.nombre)}</b><div style="text-align:left;margin-top:10px;font-size:14px;line-height:1.6">
-      ${fmtNum(m.cantidad)} ${esc(m.formato||'')}${m.factor?` (= ${fmtNum(cantidadBase(m.cantidad,m.factor))} ${esc(m.unidad||'')})`:''} · ${esc(MOTIVO_TXT[m.motivo]||m.motivo)}<br>
-      ${m.id_sap?'SAP '+esc(m.id_sap)+'<br>':''}${fechaCorta(m.fecha)}${m.zona?' · '+esc(m.zona):''} · ${esc(m.creado_por||'')}<br>
+      ${fmtNum(m.cantidad)} ${esc(m.formato||'')}${m.factor?` (= ${fmtNum(cantidadBase(m.cantidad,m.factor))} ${esc(m.unidad||'')})`:''} · ${esc(motivoTexto(m.motivo))}<br>
+      ${m.id_sap?'ID SAP '+esc(m.id_sap)+'<br>':''}${fechaCorta(m.fecha)}${m.zona?' · '+esc(m.zona):''} · ${esc(m.persona||'')}${m.persona?' ('+esc(corto86(m.creado_por||''))+')':esc(m.creado_por||'')}<br>
       ${m.nota?I('note')+' '+esc(m.nota)+'<br>':''}
       ${m.exportada_at?'Exportada '+fechaCorta(m.exportada_at)+' por '+esc(corto86(m.exportada_por||''))+'<br>':''}
       ${m.anulada_at?`<span class="rojo">Anulada ${fechaCorta(m.anulada_at)} por ${esc(corto86(m.anulada_por||''))}${m.anulada_motivo?': '+esc(m.anulada_motivo):''}</span>`:''}
@@ -174,19 +290,29 @@ async function verMerma(id){
   if(error)return toast(error.message,true);
   toast('Merma anulada');cargarMermas();
 }
-async function exportarMermas(){
-  const L=filtradasMermas().filter(m=>!m.anulada_at);if(!L.length)return;
-  const centro=R.centro_sap||'';
-  const filas=L.map(m=>({'Fecha':isoDe(new Date(m.fecha)),'Hora':new Date(m.fecha).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}),
-    'Material (ID_SAP)':m.id_sap||'','Código producto':m.codigo||'','Descripción':m.nombre,'Centro/Almacén':centro,'Restaurante':R.nombre,'Zona':m.zona||'',
-    'Cantidad':Number(m.cantidad),'Formato':m.formato||'','Equivalencia':m.factor||'','Cantidad en unidad base':cantidadBase(m.cantidad,m.factor),'Unidad de medida':m.unidad||'',
-    'Motivo':MOTIVO_TXT[m.motivo]||m.motivo,'Nota':m.nota||'','Registrado por':m.creado_por||'','Foto':m.foto_url||'','ID merma':m.id}));
-  const[d,h]=rangoMermas(MER.periodo),hh=new Date(h-1);
-  if(!descargarExcel(`Mermas_${R.nombre}_${isoDe(d)}_a_${isoDe(hh)}.xlsx`,'Mermas',filas,[11,7,16,14,30,14,14,10,9,10,11,14,12,20,24,16,30,36]))return;
-  const nuevas=L.filter(m=>!m.exportada_at);
-  if(nuevas.length&&await confirmar(`¿Marcar estas ${nuevas.length} mermas como exportadas al ERP? Así no se vuelven a exportar por error.`,'Marcar exportadas')){
-    const{error}=await sb.rpc('mermas_exportadas',{p_ids:nuevas.map(m=>m.id)});
-    if(error)return toast(error.message,true);
-    toast(`${I('check')} ${nuevas.length} mermas marcadas como exportadas`);cargarMermas();
-  }
+
+// ---------- Ajustes de Mermas: correo del restaurante y motivos 01–11 ----------
+async function htmlAjustesMermas(){
+  const P=UI.P||{};
+  if(!MER.motivos.length){const{data}=await sb.from('mermas_motivos').select('*').order('codigo');MER.motivos=data||[]}
+  const maestro=!!UI.rol?.superadmin;
+  return `<h3 class="sec-t">Mermas</h3>
+    ${P.personalizar?`<div class="card card-pad"><div class="cfg-row"><label for="aj-correo-mermas">Correo al que se envían las mermas de ${esc(R.nombre)} (varios, separados por coma)</label>
+      <div style="display:flex;gap:8px"><input type="email" id="aj-correo-mermas" value="${esc(R.correo_mermas||'')}" placeholder="mermas@ejemplo.com" style="flex:1">
+      <button class="btn btn-azul btn-sm" onclick="guardarCorreoMermas()">Guardar</button></div></div></div>`:''}
+    <div class="card"><div class="lrow"><span class="nom"><b>Motivos de merma</b><br><small class="muted">Los códigos 01–11 son los de SAP. ${maestro?'La descripción es opcional y la ven todos los restaurantes.':'Solo el maestro cambia las descripciones.'}</small></span></div>
+      ${MER.motivos.map(m=>`<div class="lrow me-mot-row"><span class="me-cod">${m.codigo}</span>
+        ${maestro?`<input type="text" value="${esc(m.descripcion||'')}" placeholder="Descripción del motivo ${m.codigo} (opcional)" aria-label="Descripción del motivo ${m.codigo}" onchange="guardarMotivoMerma('${m.codigo}',this.value)">`:`<span class="nom">${esc(m.descripcion||'Sin descripción')}</span>`}</div>`).join('')}</div>`;
+}
+async function guardarCorreoMermas(){
+  const c=$('aj-correo-mermas').value.trim();
+  const{error}=await sb.rpc('restaurante_correo_mermas',{p_restaurante:R.id,p_correo:c});
+  if(error)return toast(error.message,true);
+  R.correo_mermas=c.toLowerCase()||null;toast(I('check')+' Correo de mermas guardado');
+}
+async function guardarMotivoMerma(cod,desc){
+  const{error}=await sb.rpc('motivo_merma_guardar',{p_codigo:cod,p_descripcion:desc});
+  if(error)return toast(error.message,true);
+  const m=MER.motivos.find(x=>x.codigo===cod);if(m)m.descripcion=desc.trim()||null;
+  toast(I('check')+' Motivo '+cod+' guardado');
 }

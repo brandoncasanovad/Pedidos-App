@@ -41,15 +41,15 @@ select pg_temp.espera((select reabierto_por from inventarios)='maestro@x','reape
 -- Mermas
 select pg_temp.como('00000000-0000-0000-0000-00000000000c');
 create temp table m(i uuid) on commit drop; grant all on m to authenticated;
-insert into m select merma_registrar('{"restaurante_id":"11111111-0000-0000-0000-000000000001","nombre":"limones","cantidad":2,"formato":"Unidad","motivo":"roto","zona":"SALA"}');
+insert into m select merma_registrar('{"restaurante_id":"11111111-0000-0000-0000-000000000001","nombre":"limones","cantidad":2,"formato":"Unidad","motivo":"02","zona":"SALA"}');
 select pg_temp.espera((select nombre||id_sap||creado_por from mermas)='Limones100200barra1','merma enlazada al maestro');
-select pg_temp.falla($$select merma_registrar('{"restaurante_id":"11111111-0000-0000-0000-000000000001","nombre":"x","cantidad":0,"motivo":"roto"}')$$,'cantidad 0');
+select pg_temp.falla($$select merma_registrar('{"restaurante_id":"11111111-0000-0000-0000-000000000001","nombre":"x","cantidad":0,"motivo":"02"}')$$,'cantidad 0');
 select pg_temp.falla($$select merma_registrar('{"restaurante_id":"11111111-0000-0000-0000-000000000001","nombre":"x","cantidad":1,"motivo":"inventado"}')$$,'motivo fuera de lista');
 select pg_temp.espera(mermas_exportadas(array(select i from m))=1,'marcar exportada');
 select pg_temp.falla($$select merma_anular((select i from m))$$,'exportada solo la anula un responsable');
 select pg_temp.como('00000000-0000-0000-0000-00000000000d');
 select pg_temp.espera((select count(*) from mermas)=0,'sin permiso no ve mermas');
-select pg_temp.falla($$select merma_registrar('{"restaurante_id":"11111111-0000-0000-0000-000000000001","nombre":"x","cantidad":1,"motivo":"roto"}')$$,'sin permiso no registra');
+select pg_temp.falla($$select merma_registrar('{"restaurante_id":"11111111-0000-0000-0000-000000000001","nombre":"x","cantidad":1,"motivo":"02"}')$$,'sin permiso no registra');
 select pg_temp.como('00000000-0000-0000-0000-00000000000a');
 select merma_anular((select i from m),'error');
 select pg_temp.espera((select anulada_motivo from mermas)='error','anulada con motivo');
