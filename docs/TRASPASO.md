@@ -97,7 +97,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
-**SQL** (`supabase/`). **Aplicado en la base real hasta v13; v14 preparada y probada, falta aplicarla (pendiente 1).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14**.
+**SQL** (`supabase/`). **Todo está aplicado en la base real (v14 el 13/12 a las 22:00).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14**.
 
 | Archivo | Contenido |
 |---|---|
