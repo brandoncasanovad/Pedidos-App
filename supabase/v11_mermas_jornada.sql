@@ -72,7 +72,7 @@ drop policy if exists "leer" on public.mermas_jornadas;
 create policy "leer" on public.mermas_jornadas for select to authenticated using (public.permiso(restaurante_id, 'mermas'));
 
 create or replace function public.hoy_madrid()
-returns date language sql stable as $$ select (now() at time zone 'Europe/Madrid')::date $$;
+returns date language sql stable set search_path = public as $$ select (now() at time zone 'Europe/Madrid')::date $$;
 
 -- Cierra las jornadas de días anteriores que nadie cerró
 create or replace function public.mermas_cierre_automatico(p_restaurante uuid)
