@@ -196,9 +196,17 @@ function renderAlbaranes(){
       </div>
       <div class="pbody ${open?'open':''}">
         ${open?htmlAlbaran(a):''}
-        <div style="margin-top:10px"><button class="btn btn-borde btn-sm" onclick="imprimirAlbaran('${a.id}')"><svg class="ic"><use href="#i-printer"/></svg> Imprimir / PDF</button></div>
+        <div class="me-pie-g" style="margin-top:10px;padding:0"><button class="btn btn-borde btn-sm" onclick="imprimirAlbaran('${a.id}')"><svg class="ic"><use href="#i-printer"/></svg> Imprimir / PDF</button><button class="btn btn-borde btn-sm" onclick="tablaAlbaran('${a.id}')">${I('grid')} Ver tabla</button>${puedeBorrarHist()&&a.pedido_id?`<button class="btn-link rojo" onclick="borrarHistorico('pedido','${a.pedido_id}','el pedido ${esc(a.numero||'').replace(/'/g,'')} y su albarán',()=>{cargarAlbaranes();if(typeof cargarPedidos==='function')cargarPedidos()})">${I('trash')} Borrar</button>`:''}</div>
       </div></div>`;
   }).join('');
+}
+function tablaAlbaran(id){
+  const a=DB.albaranes.find(x=>x.id===id);if(!a)return;const R=restDe(a.restaurante_id);
+  const est={green:'Completo',amber:'Parcial',red:'Sin stock'};
+  const filas=a.items.map((i,ix)=>{const rec=a.recepcion?a.recepcion.find(r=>r.idx===ix):null;
+    return {'Zona':i.zona||'','Área':i.area||'','Producto':i.nombre,'Cantidad':Number(i.cantidad),'Formato':i.formato||i.unidad||'ud','Estado':est[i.color]||'','Recepción':rec&&rec.ok===false?(rec.nota||'no llegó bien'):'','Nota':i.nota||''}});
+  verTabla('Albarán '+a.numero+' · '+R.nombre,[['Restaurante',R.nombre],['Albarán',a.numero],['Fecha',fechaES(a.creado)],['Pedido por',a.pedido_por_nombre||''],['Preparado por',a.preparado_por_nombre||'']],
+    ['Zona','Área','Producto','Cantidad','Formato','Estado','Recepción','Nota'],filas);
 }
 function toggleAlb(id){UI.albAbiertos.has(id)?UI.albAbiertos.delete(id):UI.albAbiertos.add(id);renderAlbaranes()}
 function imprimirAlbaran(id){

@@ -589,3 +589,22 @@ span.me-fmt-b{cursor:default}
 .tr-zonas button .ic{width:14px;height:14px}
 .tr-zonas button.on{background:var(--tinta,#1C2733);color:#fff}
 .tr-comunes{display:flex;align-items:center;gap:6px;font-size:13px;margin:4px 2px 10px}.tr-comunes .ic{width:15px;height:15px}
+
+/* ---------- Ver histórico como tabla (copiar columnas para SAP) ---------- */
+.vt-ov{position:fixed;inset:0;z-index:2000;background:rgba(15,23,42,.55);display:flex;align-items:stretch;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px 12px}
+.vt-caja{background:#fff;border-radius:14px;display:flex;flex-direction:column;width:100%;max-width:1200px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.vt-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--borde,#e5e7eb);font-size:16px}
+.vt-cab b{display:flex;align-items:center;gap:8px}
+.vt-info{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 14px;background:#f8fafc;border-bottom:1px solid var(--borde,#e5e7eb);font-size:14px}
+.vt-info small{color:var(--gris,#64748b);margin-right:4px}
+.vt-acc{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px}
+.vt-scroll{flex:1;overflow:auto;background:#fff;-webkit-overflow-scrolling:touch}
+.vt-t{border-collapse:collapse;font-size:13.5px;min-width:100%}
+.vt-t th,.vt-t td{border:1px solid #e2e8f0;padding:6px 8px;text-align:left;white-space:nowrap;user-select:text}
+.vt-t thead th{position:sticky;top:0;background:#eef2f6;z-index:1;vertical-align:bottom}
+.vt-t th span{display:block;font-weight:600;margin-bottom:4px}
+.vt-cp{display:inline-flex;align-items:center;gap:4px;font-size:12px;border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:3px 8px;min-height:28px;cursor:pointer}
+.vt-cp .ic{width:13px;height:13px}
+.vt-num{text-align:right!important;font-variant-numeric:tabular-nums}
+.vt-n{color:#94a3b8;text-align:right!important;width:1%}
+.vt-t tbody tr:nth-child(even){background:#fafbfc}

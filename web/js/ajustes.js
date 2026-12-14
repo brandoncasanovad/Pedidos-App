@@ -188,7 +188,7 @@ async function bloquearUsuario(usuario,bloquear){
   if(error)return toast(error.message,true);
   toast(I('check')+' '+usuario+(bloquear?' bloqueado':' desbloqueado'));cargarUsuarios();
 }
-const ACC_ADMIN={crear:['Alta','b-v'],editar:['Permisos','b-az'],'contraseña':['Contraseña','b-am'],bloquear:['Bloqueado','b-r'],desbloquear:['Desbloqueado','b-v'],borrar:['Borrado','b-r']};
+const ACC_ADMIN={crear:['Alta','b-v'],editar:['Permisos','b-az'],'contraseña':['Contraseña','b-am'],bloquear:['Bloqueado','b-r'],desbloquear:['Desbloqueado','b-v'],borrar:['Borrado','b-r'],borrar_historico:['Borrado del histórico','b-r']};
 function textoAccesos(a){
   if(!a||!a.tipo)return 'sin acceso';
   const p=a.permisos?PERMISOS.filter(([k])=>a.permisos[k]).map(([,t])=>t.toLowerCase()).join(', '):'';

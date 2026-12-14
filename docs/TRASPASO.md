@@ -70,7 +70,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v50`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v51`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.1.0** («Wareorders», compilada el 14/12 con OK de Brandon). **Desde la 1.1.0 cargan `https://app.wareorders.com/`** (`app.windows[0].url`; `capabilities/default.json` → `remote.urls`), así que se actualizan solas al publicar la web: solo hay que recompilar si cambia la propia app (icono, nombre, permisos). Necesitan conexión la primera vez; luego el `sw.js` sirve la caché sin red. El `identifier` no se toca. |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
@@ -97,7 +97,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real (v17 el 14/12).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
+**SQL** (`supabase/`). **Todo está aplicado en la base real (v18 el 14/12).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
 
 | Archivo | Contenido |
 |---|---|
@@ -114,6 +114,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 | `v15_catalogo_uso.sql` | `productos.uso` ('pedidos' = Pedidos y mermas / 'mermas' = solo mermas: productos de venta como cafés, copas, bocadillos y platos) y `productos.stock_objetivo` (del Excel de Natoo; la app aún no lo usa). `almacen_ubicacion` deja fuera los de solo mermas. En la web, los de solo mermas no salen en Nuevo pedido (ni sus secciones si solo tienen esos), 86 ni traspasos; sí en Mermas; en Ajustes llevan la etiqueta «solo mermas». |
 | `v16_uso_solo_pedidos.sql` | `productos.uso` admite 'solo_pedidos' (sale en Pedidos, no al anotar Mermas ni en su búsqueda). Etiqueta «solo pedidos» en Ajustes. |
 | `v17_mermas_por_zona.sql` | `restaurantes.mermas_por_zona` (true = cada zona anota lo suyo, con botones Todas/Sala/Cocina; false = todo junto, salen todos los artículos de merma y la libreta se agrupa por área; null = sin decidir: la app lo pregunta a quien tiene «personalizar» al abrir Mermas). RPC `restaurante_mermas_zona`. Se cambia en Ajustes con Mermas abierta. Beercode = por zonas, Reserva Ibérica = todo junto (14/12); Natoo sin decidir. |
+| `v18_historico_borrar.sql` | RPC `historico_borrar(tipo, id)` solo maestro: 'merma' (jornada y sus líneas), 'pedido' (con su albarán), 'inventario', 'traspaso'. Queda en `admin_registro` como `borrar_historico`. |
 | `datos/2026-12-14b_surtido_v4.sql` | Surtido del «Catalogo maestro Wareorders v4» (formato nuevo con AREA_PEDIDOS y AREA_MERMAS). Copia previa en `respaldo.*_20261214b`. |
 | `datos/2026-12-14_catalogo_maestro.sql` | Carga del catálogo maestro (borrador 3) del 14/12. Copia lo anterior en el esquema `respaldo` (tablas `*_20261214`), borra el catálogo viejo y carga 655 artículos y 1.299 productos. |
 | `v12_inventario_persona.sql` | `inventario_lineas.persona` y `inventario_contar(…, p_persona)`: cada recuento guarda quién lo contó («¿Quién eres?»); sale en la fila y en el Excel («Contado por»). |
@@ -445,6 +446,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 | Commit | Cambio |
 |---|---|
+| (este) | **v18** e históricos: «Ver tabla» (como una hoja, con «Copiar» por columna y «Copiar todo» para pegar en SAP/Excel) en mermas, albaranes, inventarios y traspasos; «Borrar» solo para el maestro con confirmación. Borradas las 2 jornadas de mermas de prueba de Reserva Ibérica (copia en `respaldo.*_20261214c`). Caché `pedidos-v51`. |
 | (este) | Usuarios: el botón «Contraseña» pasa a «Cambiar contraseña», avisa de que la actual no se puede ver y que la anterior deja de valer, y al terminar enseña la nueva (antes sugería una aleatoria y parecía la contraseña del usuario). Caché `pedidos-v50`. |
 | (este) | Apps **1.1.0** «Wareorders» que cargan app.wareorders.com (se actualizan solas). Compiladas con OK de Brandon (tag `v1.1.0`). Pendiente 11 hecho. |
 | (este) | **v17**: mermas por zonas o todo junto por restaurante (pregunta la primera vez; ajuste en Ajustes › Mermas). Caché `pedidos-v49`. Inventarios: se dejan para otro día (ver pendiente nuevo). |

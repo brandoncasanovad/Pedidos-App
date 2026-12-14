@@ -60,6 +60,52 @@ function descargarExcelCab(nombreArchivo,hoja,cab,cols,filas,anchos){
   return true;
 }
 // Un Excel por área (almacén): Tipo_Restaurante_Area_DD-MM-AAAA.xlsx
+// ---------- Ver un histórico como hoja de cálculo y copiar columnas (para pasarlo a SAP) ----------
+// cab: [[etiqueta,valor]] · cols: nombres de columna · filas: objetos con esas claves
+function valorCelda(v){return typeof v==='number'?String(Math.round(v*1000)/1000).replace('.',','):(v==null?'':String(v))}
+async function copiarTexto(t){
+  try{await navigator.clipboard.writeText(t);return true}catch(e){}
+  const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;left:-9999px';document.body.appendChild(a);a.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok;
+}
+function verTabla(titulo,cab,cols,filas){
+  cerrarTabla();
+  const VT=window.VT={cols,filas};
+  const d=document.createElement('div');d.id='vt';d.className='vt-ov';d.setAttribute('role','dialog');d.setAttribute('aria-label',titulo);
+  d.innerHTML=`<div class="vt-caja">
+    <div class="vt-cab"><b>${I('grid')} ${esc(titulo)}</b><button class="btn-icon" onclick="cerrarTabla()" aria-label="Cerrar">${I('x')}</button></div>
+    ${cab&&cab.length?`<div class="vt-info">${cab.map(([k,v])=>`<span><small>${esc(k)}</small> ${esc(valorCelda(v))}</span>`).join('')}</div>`:''}
+    <div class="vt-acc"><button class="btn btn-azul btn-sm" onclick="copiarTabla()">${I('copy')} Copiar todo</button>
+      <small class="muted">${filas.length} ${filas.length===1?'fila':'filas'} · «Copiar» en cada columna copia solo esa columna, lista para pegar en SAP o en Excel.</small></div>
+    <div class="vt-scroll"><table class="vt-t"><thead><tr><th class="vt-n">#</th>${cols.map((c,i)=>`<th><span>${esc(c)}</span><button class="vt-cp" onclick="copiarColumna(${i})">${I('copy')} Copiar</button></th>`).join('')}</tr></thead>
+      <tbody>${filas.map((f,n)=>`<tr><td class="vt-n">${n+1}</td>${cols.map(c=>`<td class="${typeof f[c]==='number'?'vt-num':''}">${esc(valorCelda(f[c]))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length+1}" class="muted">Sin filas.</td></tr>`}</tbody></table></div>
+  </div>`;
+  d.addEventListener('click',e=>{if(e.target===d)cerrarTabla()});
+  document.body.appendChild(d);
+}
+function cerrarTabla(){const d=$('vt');if(d)d.remove()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('vt'))cerrarTabla()});
+async function copiarColumna(i){
+  const V=window.VT;if(!V)return;const c=V.cols[i];
+  const ok=await copiarTexto(V.filas.map(f=>valorCelda(f[c])).join('\n'));
+  toast(ok?I('check')+' Columna «'+c+'» copiada ('+V.filas.length+' filas)':'No se pudo copiar',!ok);
+}
+async function copiarTabla(){
+  const V=window.VT;if(!V)return;
+  const t=[V.cols.join('\t'),...V.filas.map(f=>V.cols.map(c=>valorCelda(f[c]).replace(/[\t\n]/g,' ')).join('\t'))].join('\n');
+  const ok=await copiarTexto(t);
+  toast(ok?I('check')+' Tabla copiada: pégala en Excel o en SAP':'No se pudo copiar',!ok);
+}
+// ---------- Borrar del histórico (solo el maestro) ----------
+function puedeBorrarHist(){return !!(UI.rol&&UI.rol.superadmin)}
+async function borrarHistorico(tipo,id,que,despues){
+  if(!puedeBorrarHist())return;
+  if(!await confirmar(`¿Borrar ${que}?\n\nSe borra para siempre del histórico y no se puede deshacer. Si ya se pasó a SAP, allí no cambia nada. Queda anotado en el historial de administración.`,'Borrar para siempre',true))return;
+  const{error}=await sb.rpc('historico_borrar',{p_tipo:tipo,p_id:id});
+  if(error)return toast(error.message,true);
+  toast(I('trash')+' Borrado del histórico');
+  if(despues)despues();
+}
 async function excelsPorArea(tipo,rest,fecha,quien,cols,filas,anchos,extraCab){
   const areas={};filas.forEach(f=>{const a=f._area||'Sin área';(areas[a]=areas[a]||[]).push(f)});
   const L=Object.keys(areas).sort((a,b)=>a.localeCompare(b,'es'));let n=0;

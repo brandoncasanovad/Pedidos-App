@@ -376,6 +376,22 @@ async function excelJornadaAlmacen(j,sinMarcar){
   if(!sinMarcar){const{error}=await sb.rpc('jornada_enviada',{p_jornada:j.id});if(error)toast(error.message,true)}
   return true;
 }
+// Ver la jornada como tabla (mismas columnas que el Excel)
+async function tablaJornada(jid){
+  const j=(MER.jornadas||[]).find(x=>x.id===jid)||MER.jornada;
+  const fecha=j?.fecha?new Date(j.fecha+'T12:00').toLocaleDateString('es-ES'):'';
+  if(j&&j.del_almacen){
+    await cargarArticulos();
+    const L=await cargarTodasLasFilas(()=>sb.from('mermas').select('*').eq('jornada_id',j.id).is('anulada_at',null).order('area').order('nombre').order('id'));
+    const cols=['Área','Código SAP','Nombre','Cantidad','Formato','Código motivo','Motivo'];
+    const filas=L.map(m=>({'Área':m.area||areaDe(RM.id,m.articulo_id)||'Sin área','Código SAP':m.id_sap||'','Nombre':m.nombre,'Cantidad':Number(m.cantidad),
+      'Formato':formatoSap(m.articulo_id,m.formato),'Código motivo':m.motivo,'Motivo':(MER.motivos.find(x=>x.codigo===m.motivo)||{}).descripcion||''}));
+    return verTabla('Mermas · '+RM.nombre+' · '+fecha,[['Restaurante',RM.nombre],['Fecha',fecha],['Centro SAP',RM.centro_sap||''],['Hecho en','Almacén']],cols,filas);
+  }
+  const filas=await filasJornada(jid);
+  const cols=['ID SAP','Código Producto','Producto','Área','Cantidad','Formato','Código Motivo','Motivo','Cantidad en unidad base','Unidad','Fecha','Hora','Personas','Nota'];
+  verTabla('Mermas · '+RM.nombre+' · '+fecha,[['Restaurante',RM.nombre],['Fecha',fecha],['Centro SAP',RM.centro_sap||'']],cols,filas);
+}
 async function correoJornada(jid){
   const j=(MER.jornadas||[]).find(x=>x.id===jid)||MER.jornada;
   if(!await excelJornada(jid))return;
@@ -414,7 +430,7 @@ function pintarHistoricoMermas(){
           ${est}</button>
         ${open?`<div class="me-lineas">${L.map(m=>`<div class="me-linea ${m.anulada_at?'anulada':''}"><span class="me-cod">${esc(m.motivo)}</span>
             <button class="me-linea-txt" onclick="verLineaMerma('${m.id}',true)"><b>${esc(m.nombre)}</b><small>${esc(m.zona||'—')} · ${horaES(m.fecha)}${m.anulada_at?' · <span class="rojo">anulada</span>':''}</small></button><span class="me-linea-cant"><b>${fmtNum(m.cantidad)}</b><small>${esc(m.formato||'')}</small></span></div>`).join('')||'<div class="empty">Sin mermas.</div>'}</div>
-          ${j.estado==='cerrada'&&V.length?`<div class="me-pie-g"><button class="btn btn-borde btn-sm" onclick="excelJornada('${j.id}')">${I('download')} Excel SAP</button><button class="btn btn-azul btn-sm" onclick="correoJornada('${j.id}')">${I('mail')} Enviar por correo</button></div>`:''}`:''}
+          <div class="me-pie-g">${V.length?`<button class="btn btn-borde btn-sm" onclick="tablaJornada('${j.id}')">${I('grid')} Ver tabla</button>`:''}${j.estado==='cerrada'&&V.length?`<button class="btn btn-borde btn-sm" onclick="excelJornada('${j.id}')">${I('download')} Excel SAP</button><button class="btn btn-azul btn-sm" onclick="correoJornada('${j.id}')">${I('mail')} Enviar por correo</button>`:''}${puedeBorrarHist()&&j.estado==='cerrada'?`<button class="btn-link rojo" onclick="borrarHistorico('merma','${j.id}','la jornada de mermas del ${new Date(j.fecha+'T12:00').toLocaleDateString('es-ES')} (${V.length} ${V.length===1?'merma':'mermas'})',cargarHistoricoMermas)">${I('trash')} Borrar</button>`:''}</div>`:''}
       </div>`}).join('')||'<div class="empty">No hay jornadas en este periodo.</div>'}`;
 }
 // ---------- Ajustes de Mermas: correo del restaurante y motivos 01–11 ----------

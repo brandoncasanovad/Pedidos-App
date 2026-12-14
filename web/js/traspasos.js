@@ -268,6 +268,13 @@ async function excelTraspaso(id){
   }
 }
 
+async function tablaTraspaso(id){
+  await cargarArticulos();
+  const t=(TRA.hist||[]).find(x=>x.id===id),L=TRA.lineas[id]||[];if(!t)return;
+  const cols=['Código SAP','Nombre','Cantidad','Formato','Área origen','Recibido'];
+  const filas=L.map(l=>({'Código SAP':l.id_sap||'','Nombre':l.nombre,'Cantidad':Number(l.cantidad),'Formato':l.formato_sap||formatoSap(l.articulo_id,l.formato),'Área origen':l.area||'','Recibido':l.recibido==null?'':Number(l.recibido)}));
+  verTabla('Traspaso · '+t.origen_nombre+' → '+t.destino_nombre,[['De',t.origen_nombre||''],['Centro SAP origen',t.centro_origen||''],['A',t.destino_nombre||''],['Centro SAP destino',t.centro_destino||''],['Fecha',fechaCorta(t.creado)],['Hecho por',corto86(t.creado_por||'')]],cols,filas);
+}
 // ---------- Histórico ----------
 async function cargarHistTraspasos(sinPintar){
   try{
@@ -310,7 +317,7 @@ function tarjetaHistTr(t){
     ${open?`<div class="me-lineas">${L.map(lin).join('')}</div>
       ${t.anulado_at?`<p class="muted" style="padding:0 14px 12px">Anulado por ${esc(corto86(t.anulado_por||''))}${t.anulado_motivo?': '+esc(t.anulado_motivo):''}</p>`:''}
       ${recibir?`<div class="me-pie-g"><button class="btn me-anotar-b" onclick="recibirTraspaso('${t.id}')">${I('package-check')} Confirmar recepción</button></div>`
-        :puedeAnular||puedeExcel?`<div class="me-pie-g">${puedeAnular?`<button class="btn btn-borde btn-sm" onclick="anularTraspaso('${t.id}')">${I('x')} Anular</button>`:''}${puedeExcel?`<button class="btn btn-azul btn-sm" onclick="excelTraspaso('${t.id}')">${I('download')} Excel SAP</button>`:''}</div>`:''}`:''}
+        :`<div class="me-pie-g"><button class="btn btn-borde btn-sm" onclick="tablaTraspaso('${t.id}')">${I('grid')} Ver tabla</button>${puedeAnular?`<button class="btn btn-borde btn-sm" onclick="anularTraspaso('${t.id}')">${I('x')} Anular</button>`:''}${puedeExcel?`<button class="btn btn-azul btn-sm" onclick="excelTraspaso('${t.id}')">${I('download')} Excel SAP</button>`:''}${puedeBorrarHist()?`<button class="btn-link rojo" onclick="borrarHistorico('traspaso','${t.id}','el traspaso ${esc(t.origen_nombre||'').replace(/'/g,'')} → ${esc(t.destino_nombre||'').replace(/'/g,'')} del ${fechaCorta(t.creado)}',cargarHistTraspasos)">${I('trash')} Borrar</button>`:''}</div>`}`:''}
   </div>`;
 }
 function pintarHistTraspasos(){

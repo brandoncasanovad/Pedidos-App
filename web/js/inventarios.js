@@ -319,6 +319,18 @@ async function exportarInventario(id){
     await sb.rpc('inventario_exportado',{p_inventario:id});
 }
 
+async function tablaInventario(id){
+  const{data:i,error}=await sb.from('inventarios').select('*').eq('id',id).single();
+  if(error)return toast(error.message,true);
+  const L=await cargarTodasLasFilas(()=>sb.from('inventario_lineas').select('*').eq('inventario_id',id).order('area').order('nombre'));
+  await cargarArticulos();
+  const centro=i.centro_sap||RM.centro_sap||'';
+  const cols=enAlm()?['Área','Código SAP','Nombre','Cantidad','Formato']:['Material (ID_SAP)','Código producto','Descripción','Área','Cantidad contada','Formato','Unidad de medida','Equivalencia','Cantidad en unidad base','Contado por'];
+  const filas=L.map(l=>enAlm()?{'Área':l.area||'Sin área','Código SAP':l.id_sap||'','Nombre':l.nombre,'Cantidad':l.sin_stock?0:Number(l.cantidad),'Formato':formatoSap(l.articulo_id,l.formato)}
+    :{'Material (ID_SAP)':l.id_sap||'','Código producto':l.codigo||'','Descripción':l.nombre,'Área':l.area||'','Cantidad contada':l.sin_stock?0:Number(l.cantidad),'Formato':l.formato||'',
+      'Unidad de medida':l.unidad||'','Equivalencia':l.factor||'','Cantidad en unidad base':l.sin_stock?0:cantidadBase(l.cantidad,l.factor),'Contado por':l.persona||corto86(l.actualizado_por||'')});
+  verTabla('Inventario · '+RM.nombre+' · '+(i.ubicacion_nombre||'')+' · '+fechaInv(i.fecha),[['Restaurante',RM.nombre],['Ubicación',i.ubicacion_nombre||''],['Fecha',fechaInv(i.fecha)],['Centro SAP',centro]],cols,filas);
+}
 // ---------- Histórico ----------
 async function cargarHistoricoInv(){
   const c=$('iv-historico');if(!c||!RM)return;
@@ -341,9 +353,11 @@ function renderHistoricoInv(){
         <small>${i.cerrado_por?'Cerrado por '+esc(corto86(i.cerrado_por))+' · '+fechaCorta(i.cerrado_at):i.creado_por?'Empezado por '+esc(corto86(i.creado_por)):''}${i.exportado_at?' · exportado '+fechaCorta(i.exportado_at):''}${i.reabierto_por?' · reabierto por '+esc(corto86(i.reabierto_por)):''}${i.anulado_por?' · anulado por '+esc(corto86(i.anulado_por)):''}</small></div>
       <div class="iv-hist-acc">
         <button class="btn-link" onclick="verInventario('${i.id}')">Ver</button>
+        <button class="btn-link" onclick="tablaInventario('${i.id}')">${I('grid')} Tabla</button>
         ${i.estado==='cerrado'?`<button class="btn btn-borde btn-sm" onclick="exportarInventario('${i.id}')">${I('download')} Excel</button>`:''}
         ${i.estado==='cerrado'&&resp?`<button class="btn-link" onclick="reabrirInv('${i.id}')">Reabrir</button>`:''}
-        ${i.estado==='cerrado'&&resp?`<button class="btn-link rojo" onclick="anularInvHist('${i.id}')">Anular</button>`:''}</div></div></div>`}).join('')||'<div class="empty">Todavía no hay inventarios.</div>'}`;
+        ${i.estado==='cerrado'&&resp?`<button class="btn-link rojo" onclick="anularInvHist('${i.id}')">Anular</button>`:''}
+        ${puedeBorrarHist()&&i.estado!=='abierto'?`<button class="btn-link rojo" onclick="borrarHistorico('inventario','${i.id}','el inventario de ${esc(i.ubicacion_nombre||'').replace(/'/g,'')} del ${fechaInv(i.fecha)}',cargarHistoricoInv)">${I('trash')} Borrar</button>`:''}</div></div></div>`}).join('')||'<div class="empty">Todavía no hay inventarios.</div>'}`;
 }
 async function verInventario(id){
   const i=(INV.hist||[]).find(x=>x.id===id);
