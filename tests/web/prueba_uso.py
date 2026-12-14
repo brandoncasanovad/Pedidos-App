@@ -29,12 +29,16 @@ with sync_playwright() as p:
       merma:prodsDe(R.id).some(p=>p.id===pz[0].id), tras:!surtidoTr(R.id).some(p=>p.id===pz[0].id)};
     enArea.forEach(p=>p.uso='mermas');
     r1.oculta=antes&&!seccionesZona().some(s=>s.nombre===a);
+    enArea.forEach(p=>p.uso='pedidos');
+    const q=pz[1]||pz[0];q.uso='solo_pedidos';
+    r1.soloPed=productosZona().some(p=>p.id===q.id)&&!articulosZonaMermas().some(x=>x.a.id===q.articulo_id);
     renderPedidoUI();return r1}""")
   espera(r['quitado'] and r['n'],'el producto solo de mermas no sale en Nuevo pedido')
   espera(r['sigue'],'su sección sigue mientras tenga productos de pedidos')
   espera(r['oculta'],'una sección con solo productos de mermas no sale en Nuevo pedido')
   espera(r['merma'],'en Mermas sí sale')
   espera(r['tras'],'no sale en traspasos')
+  espera(r['soloPed'],'solo pedidos: sale en Nuevo pedido y no al anotar mermas')
   espera(not errs,'sin errores de JavaScript '+str(errs[:2]))
   b.close()
 print('Todo correcto' if not fallos else f'{len(fallos)} fallo(s)'); exit(1 if fallos else 0)

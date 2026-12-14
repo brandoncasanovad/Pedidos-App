@@ -64,7 +64,7 @@ async function cargarFrecuentesMermas(){
 // Artículos de la zona del dispositivo (surtido del restaurante), con su sección
 function articulosZonaMermas(){
   const zona=zonaMer()||'',arts=DB.articulos||[],porId=new Map(arts.map(a=>[a.id,a])),vistos=new Set(),out=[];
-  prodsDe(RM.id).filter(p=>p.activo!==false&&(!zona||mismaZona(p.zona||'',zona))).forEach(p=>{
+  prodsDe(RM.id).filter(p=>p.activo!==false&&p.uso!=='solo_pedidos'&&(!zona||mismaZona(p.zona||'',zona))).forEach(p=>{
     const a=porId.get(p.articulo_id);if(!a||vistos.has(a.id)||a.activo===false)return;vistos.add(a.id);out.push({a,sec:p.area||'Sin sección'});
   });
   return out;
@@ -86,7 +86,12 @@ function pintarAnotar(){
     // Busca primero en la zona y, si no hay nada, en todo el catálogo maestro
     const coincide=a=>norm(a.nombre).includes(q)||norm(a.id_sap||'').includes(q)||norm(a.codigo||'').includes(q)||String(a.codigo_barras||'')===MER.busca.trim();
     L=zona.map(x=>x.a).filter(coincide);
-    if(!L.length)L=(DB.articulos||[]).filter(a=>a.activo!==false&&coincide(a)).slice(0,60);
+    if(!L.length){
+      // Lo que en este restaurante es «solo pedidos» (limpieza, menaje…) no se anota como merma
+      const ps=prodsDe(RM.id),solo=new Set(ps.filter(p=>p.uso==='solo_pedidos').map(p=>p.articulo_id));
+      ps.forEach(p=>{if(p.uso!=='solo_pedidos')solo.delete(p.articulo_id)});
+      L=(DB.articulos||[]).filter(a=>a.activo!==false&&!solo.has(a.id)&&coincide(a)).slice(0,60);
+    }
   }else if(MER.sec==='__frec__')L=frec;
   else if(MER.sec==='__todo__')L=zona.map(x=>x.a);
   else L=zona.filter(x=>x.sec===MER.sec).map(x=>x.a);
