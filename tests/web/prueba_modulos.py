@@ -28,7 +28,7 @@ with sync_playwright() as p:
   pg.screenshot(path=str(OUT/'m1_inicio.png'))
   # Inventarios
   pg.click('.lz-card:has-text("Inventarios")');pg.wait_for_timeout(700)
-  espera(tabs()==['9','3','4'],'pestañas del módulo Inventarios: '+str(tabs()))
+  espera(tabs()==['9','5','3','4'],'pestañas del módulo Inventarios (con Caducidades): '+str(tabs()))
   pg.click('text=Empezar inventario completo');pg.wait_for_timeout(700)
   espera('inventario_abrir' in rpc('inventario_abrir'),'abre inventario')
   pg.fill('#ivq_a1','3');pg.wait_for_timeout(900)

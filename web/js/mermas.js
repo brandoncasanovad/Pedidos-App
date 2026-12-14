@@ -12,10 +12,19 @@
 const MER={marca:{},aportes:[],sub:'anotar',sec:'',busca:'',sel:null,f:{},jornada:null,lista:[],motivos:[],frecuentes:[],jornadas:[],abiertas:new Set(),periodo:'30d'};
 
 // En el almacén no hay zona ni «¿Quién eres?»: se trabaja por restaurante (chips) y área
-function zonaMer(){return enAlm()?'':(DEV.origen||'')}
+// Zona en la que se anota: la del dispositivo, salvo que se elija otra arriba (MER.zona)
+function zonaMer(){return enAlm()?'':(MER.zona!==undefined?MER.zona:(DEV.origen||''))}
+function elegirZonaMer(z){MER.zona=z;MER.sec='';pintarAnotar()}
+function pintarZonasMer(){
+  const c=$('me-zonas');if(!c)return;
+  const zonas=enAlm()?[]:(DB.zonas||[]).map(z=>z.nombre);
+  if(zonas.length<2){c.style.display='none';c.innerHTML='';return}
+  c.style.display='flex';
+  c.innerHTML=['',...zonas].map(z=>`<button class="${mismaZona(zonaMer(),z)?'on':''}" data-z="${esc(z)}" onclick="elegirZonaMer(this.dataset.z)">${z?I('pin')+' '+esc(z):'Todas las zonas'}</button>`).join('');
+}
 function personaMer(){return enAlm()?'':(DEV.persona||'')}
 function grupoMer(m){return enAlm()?(m.area||'Sin área'):(m.zona||'Sin zona')}
-function cambiaRestMer(){MER.marca={};MER.sec='';MER.busca='';MER.frecT=0;MER.jornada=null;MER.lista=[];MER.aportes=[];const b=$('me-busca');if(b)b.value='';cargarMermas()}
+function cambiaRestMer(){MER.zona=undefined;MER.marca={};MER.sec='';MER.busca='';MER.frecT=0;MER.jornada=null;MER.lista=[];MER.aportes=[];const b=$('me-busca');if(b)b.value='';cargarMermas()}
 function motivoTexto(cod){
   const m=(MER.motivos||[]).find(x=>x.codigo===cod);
   return m&&m.descripcion?`${cod} · ${m.descripcion}`:(/^\d\d$/.test(cod||'')?'Motivo '+cod:(cod||''));
@@ -103,6 +112,7 @@ function pintarAnotar(){
   const n=MER.lista.filter(m=>!m.anulada_at).length+colaMermas().length;
   c.querySelector('.me-cab-n').textContent=n;
   c.querySelector('.me-zona').textContent=enAlm()?'Almacén · mermas de '+RM.nombre:(zonaMer()?zonaMer():'Todas las zonas')+(personaMer()?' · '+personaMer():'');
+  pintarZonasMer();
   $('me-chips').innerHTML=(frec.length?chip('__frec__','Frecuentes'):'')+chip('__todo__','Todo')+secs.map(s=>`<button class="chip ${MER.sec===s&&!q?'active':''}" data-s="${esc(s)}" onclick="MER.sec=this.dataset.s;MER.busca='';$('me-busca').value='';pintarAnotar()">${esc(s)}</button>`).join('');
   $('me-arts').innerHTML=L.map(a=>filaMerma(a,hoy.has(a.id))).join('')
     ||`<div class="empty">${q?'Nada con «'+esc(MER.busca)+'». Prueba con el ID SAP o escanea el código.':MER.sec==='__frec__'?'Aún no hay mermas frecuentes.':'No hay artículos en esta sección.'}</div>`;

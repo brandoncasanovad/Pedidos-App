@@ -70,7 +70,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v47`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v48`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.0.10**. Cargan la misma carpeta `web/`. En `tauri.conf.json` el `productName` sigue siendo «Pedidos» (ver pendientes). |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
@@ -195,7 +195,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 | 2 | Albaranes | permiso `albaranes` o almacén | Pedidos |
 | 3 | Ajustes | permiso `catalogo` o `personalizar` | común |
 | 4 | Administración | maestro | común |
-| 5 | Caducidades | permiso `caducidades` o almacén | Mermas |
+| 5 | Caducidades | permiso `caducidades` o almacén | **todas las funciones** (14/12) |
 | 6 | Resumen | permiso `informes` (el maestro empieza aquí) | Pedidos |
 | 7 | 86 | quien tenga pedidos, almacén, informes o catálogo | Pedidos |
 | 8 | Mermas | permiso `mermas` | Mermas |
@@ -445,6 +445,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 | Commit | Cambio |
 |---|---|
+| (este) | Caducidades en todas las funciones. Mermas: botones de zona (Todas · Sala · Cocina) para anotar en otra zona que la del dispositivo (el maestro solo veía Cocina). Caché `pedidos-v48`. |
 | (este) | **v16** (uso «solo pedidos»: limpieza y menaje fuera de Mermas). Formato oficial del Excel (AREA_PEDIDOS/AREA_MERMAS). Cargado el v4 de Brandon. Caché `pedidos-v47`. |
 | — | GitHub Pages sirvió vacíos 6 JS (ajustes, altas, enlaces, faltantes, inventarios, mermas): relanzado «Publicar web» y comprobados. Usuario maestro `JNUNES`. |
 | (este) | **v15** (`productos.uso`, `stock_objetivo`) y web: productos «solo mermas» fuera de Nuevo pedido, 86 y traspasos. **Catálogo maestro cargado** (borrador 3): copia en `respaldo`, borrado del viejo, 655 artículos y 1.299 productos. Caché `pedidos-v46`. Pendiente 1 reescrito. |

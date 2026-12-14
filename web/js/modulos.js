@@ -87,7 +87,7 @@ function modulosDisponibles(){
 function enModulo(n){
   if(n===3||n===4)return true;
   const m=UI.modulo||'pedidos';
-  if(n===5)return m==='mermas'||(vistaAlmacen()&&m==='pedidos');
+  if(n===5)return true;   // Caducidades: en todas las funciones (pedido por Brandon el 14/12)
   if(n===8)return m==='mermas';
   if(n===9)return m==='inventarios';
   if(n===10)return m==='traspasos';

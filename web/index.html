@@ -848,6 +848,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
     <div class="me-cab"><span class="me-zona muted"></span><span class="me-cab-n" hidden></span></div>
     <div class="me-busca"><input type="search" class="buscar" id="me-busca" placeholder="Nombre, ID SAP o código" oninput="MER.busca=this.value;clearTimeout(MER.tb);MER.tb=setTimeout(pintarAnotar,140)" onkeydown="if(event.key==='Enter'){const a=sumarPorCodigoMerma(this.value);if(a){this.value='';MER.busca='';pintarAnotar();toast(a.nombre+': +1')}}">
       <button class="btn btn-borde me-esc" onclick="escanearMerma()" aria-label="Escanear código de barras"><svg class="ic"><use href="#i-scan"/></svg></button></div>
+    <div class="tr-zonas" id="me-zonas" role="group" aria-label="Zona" style="display:none"></div>
     <div class="chips me-chips" id="me-chips"></div>
     <div id="me-arts" class="me-arts"></div>
     <div class="me-barra" id="me-barra">
