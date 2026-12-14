@@ -40,11 +40,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v__VERSION__
-          releaseName: 'Pedidos v__VERSION__'
+          releaseName: 'Wareorders v__VERSION__'
           releaseBody: |
             **Windows:** descarga el archivo `.msi` (o `-setup.exe`).
             **Mac:** descarga el `.dmg`. La primera vez, abre la app con clic derecho → Abrir.
-            **Android:** descarga el `.apk` y ábrelo en el móvil o la tablet.
+            **Android:** descarga el `.apk` y ábrelo en el móvil o la tablet. Desde la 1.1.0 la app carga https://app.wareorders.com y se actualiza sola al publicar la web: no hace falta instalar otro APK salvo que cambie la propia app (icono, nombre…). Si no deja instalarla encima de la anterior, desinstala la anterior primero.
             **iPhone/iPad:** usa la versión web y "Añadir a pantalla de inicio".
           releaseDraft: false
           prerelease: false
@@ -113,10 +113,10 @@ jobs:
             keytool -genkeypair -keystore firma.jks -storepass $KEYSTORE_PASS -keypass $KEYSTORE_PASS -alias $KEY_ALIAS -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Pedidos"
           fi
           $BT/zipalign -f 4 "$APK" alineada.apk
-          $BT/apksigner sign --ks firma.jks --ks-pass pass:$KEYSTORE_PASS --ks-key-alias $KEY_ALIAS --out "Pedidos_${VERSION}_android.apk" alineada.apk
+          $BT/apksigner sign --ks firma.jks --ks-pass pass:$KEYSTORE_PASS --ks-key-alias $KEY_ALIAS --out "Wareorders_${VERSION}_android.apk" alineada.apk
           rm -f firma.jks
           echo "VERSION=$VERSION" >> $GITHUB_ENV
       - name: Subir APK a Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "v$VERSION" Pedidos_*_android.apk --clobber -R "$GITHUB_REPOSITORY"
+        run: gh release upload "v$VERSION" Wareorders_*_android.apk --clobber -R "$GITHUB_REPOSITORY"

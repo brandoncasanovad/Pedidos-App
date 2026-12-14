@@ -71,7 +71,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
 | PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v49`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
-| Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.0.10**. Cargan la misma carpeta `web/`. En `tauri.conf.json` el `productName` sigue siendo «Pedidos» (ver pendientes). |
+| Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.1.0** («Wareorders», compilada el 14/12 con OK de Brandon). **Desde la 1.1.0 cargan `https://app.wareorders.com/`** (`app.windows[0].url`; `capabilities/default.json` → `remote.urls`), así que se actualizan solas al publicar la web: solo hay que recompilar si cambia la propia app (icono, nombre, permisos). Necesitan conexión la primera vez; luego el `sw.js` sirve la caché sin red. El `identifier` no se toca. |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
 | Compilar apps | Workflow `.github/workflows/compilar-apps.yml`, a mano o con tags `v*`. **No lanzar sin OK.** |
@@ -429,9 +429,6 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 ### Al final
 
-**11. Compilar las apps** · solo con OK de Brandon
-- Siguen en la 1.0.10. Antes: subir la versión, valorar cambiar el `productName` «Pedidos» por «Wareorders» (el `identifier` no se toca) y poner el icono nuevo si ya hay logo.
-
 **12. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com` · opcional
 - Con la redirección web de DonDominio.
 
@@ -448,6 +445,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 | Commit | Cambio |
 |---|---|
+| (este) | Apps **1.1.0** «Wareorders» que cargan app.wareorders.com (se actualizan solas). Compiladas con OK de Brandon (tag `v1.1.0`). Pendiente 11 hecho. |
 | (este) | **v17**: mermas por zonas o todo junto por restaurante (pregunta la primera vez; ajuste en Ajustes › Mermas). Caché `pedidos-v49`. Inventarios: se dejan para otro día (ver pendiente nuevo). |
 | (este) | Caducidades en todas las funciones. Mermas: botones de zona (Todas · Sala · Cocina) para anotar en otra zona que la del dispositivo (el maestro solo veía Cocina). Caché `pedidos-v48`. |
 | (este) | **v16** (uso «solo pedidos»: limpieza y menaje fuera de Mermas). Formato oficial del Excel (AREA_PEDIDOS/AREA_MERMAS). Cargado el v4 de Brandon. Caché `pedidos-v47`. |
