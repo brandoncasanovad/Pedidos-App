@@ -139,7 +139,7 @@ async function cargarUsuarios(){
         <small class="muted">${u.almacen?esc(u.almacen)+' · ':''}${u.tipo==='maestro'?'Todos los restaurantes':u.restaurantes.length?esc(u.restaurantes.join(', ')):u.tipo==='almacen'||u.tipo==='supervisor'?'sin restaurantes enlazados todavía':'—'}${resumenPermisos(u)?' · '+esc(resumenPermisos(u)):''}</small><br>
         <small class="muted">${u.ultimo_acceso?'Último acceso '+haceCuanto(u.ultimo_acceso):'Nunca ha entrado'}</small></span>
       ${u.tipo==='maestro'?'':`<span class="usr-acc"><button class="btn-link" onclick="editarUsuario(${i})">Editar</button>
-      <button class="btn-link" data-u="${esc(u.usuario)}" onclick="cambiarClave(this.dataset.u)">Contraseña</button>
+      <button class="btn-link" data-u="${esc(u.usuario)}" onclick="cambiarClave(this.dataset.u)">Cambiar contraseña</button>
       <button class="btn-link" data-u="${esc(u.usuario)}" data-b="${u.bloqueado?1:0}" onclick="bloquearUsuario(this.dataset.u,this.dataset.b!=='1')">${u.bloqueado?'Desbloquear':'Bloquear'}</button>
       <button class="del" title="Borrar usuario" aria-label="Borrar usuario" data-u="${esc(u.usuario)}" onclick="borrarUsuario(this.dataset.u)"><svg class="ic"><use href="#i-trash"/></svg></button></span>`}
     </div>`).join('')||'<div class="lrow muted">Sin usuarios</div>';
@@ -176,11 +176,11 @@ async function editarUsuario(i){
   toast('<svg class="ic"><use href="#i-check"/></svg> '+u.usuario+' actualizado');cargarAdmin();
 }
 async function cambiarClave(usuario){
-  const clave=await pedirTexto('Nueva contraseña para '+usuario+' (mínimo 6 caracteres):',claveAleatoria());
+  const clave=await pedirClaveNueva(usuario);
   if(!clave)return;
   const{error}=await sb.rpc('admin_cambiar_clave',{p_usuario:usuario,p_clave:clave});
   if(error)return toast(error.message,true);
-  toast('<svg class="ic"><use href="#i-check"/></svg> Contraseña de '+usuario+' cambiada');
+  await mostrarClaveNueva(usuario,clave);
 }
 async function bloquearUsuario(usuario,bloquear){
   if(bloquear&&!await confirmar('¿Bloquear a '+usuario+'? No podrá entrar hasta que lo desbloquees. No se borra nada; si ya tenía la app abierta, la sesión se cierra en menos de una hora.','Bloquear',true))return;

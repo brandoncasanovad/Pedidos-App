@@ -97,6 +97,20 @@ async function pedirTexto(msg,def=''){
   const v=await dialogo({html:esc(msg),input:def,botones:[{texto:'Cancelar',valor:null},{texto:'Aceptar',valor:'__input__',clase:'btn-azul'}]});
   return v===null?null:String(v);
 }
+// Cambiar la contraseña de otro usuario. Las contraseñas no se pueden ver (se guardan cifradas):
+// esto pone una nueva y la anterior deja de valer. Al terminar se enseña la nueva para apuntarla.
+async function pedirClaveNueva(usuario){
+  const v=await dialogo({html:`<b>${I('key')} Cambiar la contraseña de ${esc(usuario)}</b><div style="text-align:left;margin-top:8px;font-size:14px;line-height:1.5">
+      <span class="rojo">La contraseña actual no se puede ver.</span> Si sigues, se pone esta nueva y la anterior <b>deja de funcionar</b>.<br>
+      <small class="muted">Puedes dejar la sugerida o escribir otra (mínimo 6 caracteres).</small></div>`,
+    input:claveAleatoria(),botones:[{texto:'Cancelar',valor:null},{texto:'Cambiar contraseña',valor:'__input__',clase:'btn-azul'}]});
+  const c=v===null?null:String(v).trim();
+  if(c!==null&&c.length<6){toast('La contraseña debe tener al menos 6 caracteres',true);return null}
+  return c||null;
+}
+async function mostrarClaveNueva(usuario,clave){
+  await dialogo({html:`<b>${I('check')} Contraseña cambiada</b><br><br>Usuario: <b>${esc(usuario)}</b><br>Contraseña nueva: <b>${esc(clave)}</b><br><br><span class="muted">Apúntala y dásela: no se vuelve a mostrar. La anterior ya no vale.</span>`,botones:[{texto:'Entendido',valor:true,clase:'btn-azul'}]});
+}
 // ---------- Menú de cuenta: panel que sube desde abajo, por secciones ----------
 function abrirHoja(html){
   cerrarHoja();

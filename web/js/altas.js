@@ -142,7 +142,7 @@ async function pintarUsuariosSup(){
         <small class="muted">${esc(PERMISOS.filter(([k])=>(u.permisos||{})[k]).map(([,t])=>t.toLowerCase()).join(', ')||'sin permisos')}</small><br>
         <small class="muted">${u.ultimo_acceso?'Último acceso '+haceCuanto(u.ultimo_acceso):'Nunca ha entrado'}</small></span>
       <span class="usr-acc"><button class="btn-link" onclick="supEditar(${i})">Permisos</button>
-        <button class="btn-link" onclick="supClave(${i})">Contraseña</button>
+        <button class="btn-link" onclick="supClave(${i})">Cambiar contraseña</button>
         <button class="btn-link" onclick="supBloquear(${i})">${u.bloqueado?'Desbloquear':'Bloquear'}</button></span></div>`).join('')
     ||'<div class="lrow muted">Este restaurante aún no tiene usuarios.</div>';
 }
@@ -168,11 +168,11 @@ async function supEditar(i){
 }
 async function supClave(i){
   const u=UI.supUsuarios[i];if(!u)return;
-  const clave=await pedirTexto(`Nueva contraseña para ${u.usuario} (mínimo 6 caracteres)`,claveAleatoria());
+  const clave=await pedirClaveNueva(u.usuario);
   if(!clave)return;
   const{error}=await sb.rpc('sup_cambiar_clave',{p_usuario:u.usuario,p_clave:clave});
   if(error)return toast(error.message,true);
-  await dialogo({html:`<b>${I('check')} Contraseña cambiada</b><br><br>Usuario: <b>${esc(u.usuario)}</b><br>Contraseña nueva: <b>${esc(clave)}</b>`,botones:[{texto:'Entendido',valor:true,clase:'btn-azul'}]});
+  await mostrarClaveNueva(u.usuario,clave);
 }
 async function supBloquear(i){
   const u=UI.supUsuarios[i];if(!u)return;
