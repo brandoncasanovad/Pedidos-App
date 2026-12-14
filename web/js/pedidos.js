@@ -34,8 +34,14 @@ function getFormatos(prod){return(prod.formatos&&prod.formatos.length)?prod.form
 function selPV(i){UI.pv=DB.pvs[i].id;renderPedidoUI()}
 // Secciones y productos de la zona del dispositivo
 function mismaZona(a,b){return norm(a)===norm(b)}
-function seccionesZona(){return DB.areas.filter(a=>mismaZona(a.zona,DEV.origen))}
-function productosZona(){return DB.productos.filter(p=>mismaZona(p.zona,DEV.origen))}
+// Productos «solo mermas» (uso='mermas': cafés, copas, platos…) no salen en Nuevo pedido
+function dePedidos(p){return p.uso!=='mermas'}
+// Secciones de la zona; se esconden las que solo tienen productos de mermas
+function seccionesZona(){
+  const pz=DB.productos.filter(p=>mismaZona(p.zona,DEV.origen));
+  return DB.areas.filter(a=>mismaZona(a.zona,DEV.origen)&&!(pz.some(p=>p.area===a.nombre)&&!pz.some(p=>p.area===a.nombre&&dePedidos(p))));
+}
+function productosZona(){return DB.productos.filter(p=>mismaZona(p.zona,DEV.origen)&&dePedidos(p))}
 function selArea(i){UI.area=seccionesZona()[i].nombre;UI.areaElegida=true;UI.limite=150;renderPedidoUI()}
 
 function renderPedidoUI(){

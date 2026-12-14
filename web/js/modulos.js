@@ -25,7 +25,7 @@ async function cargarProdAlm(id){
   DB.prodAlm=DB.prodAlm||{};
   if(DB.prodAlm[id]&&Date.now()-(DB.prodAlm[id]._t||0)<5*60000)return DB.prodAlm[id];
   try{
-    const L=await cargarTodasLasFilas(()=>sb.from('productos').select('id,articulo_id,area,zona,activo,nombre').eq('restaurante_id',id).eq('activo',true).order('nombre').order('id'));
+    const L=await cargarTodasLasFilas(()=>sb.from('productos').select('id,articulo_id,area,zona,activo,nombre,uso').eq('restaurante_id',id).eq('activo',true).order('nombre').order('id'));
     L._t=Date.now();DB.prodAlm[id]=L;lsSet('prodalm_'+id,L);
   }catch(e){DB.prodAlm[id]=lsGet('prodalm_'+id,[]);if(!esRed(e))toast('Error: '+(e.message||e),true)}
   return DB.prodAlm[id];

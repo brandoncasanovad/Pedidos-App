@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 13/12/2026 (22:30).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 14/12/2026 (12:30).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -70,7 +70,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v45`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v46`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.0.10**. Cargan la misma carpeta `web/`. En `tauri.conf.json` el `productName` sigue siendo «Pedidos» (ver pendientes). |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
@@ -97,7 +97,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real (v14 el 13/12 a las 22:00).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14**.
+**SQL** (`supabase/`). **Todo está aplicado en la base real (v15 el 14/12).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
 
 | Archivo | Contenido |
 |---|---|
@@ -111,6 +111,8 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 | `v11_mermas_jornada.sql` | Mermas con jornada: `mermas_motivos` (01–11, descripción opcional que edita el maestro), `mermas_jornadas` (una abierta por restaurante; cierre automático al usar Mermas otro día), `mermas` = líneas (índice único jornada+zona+artículo+motivo+formato), `mermas_aportes` (cada aportación, `cliente_id` único: un reenvío no suma dos veces); RPC `aporte_quitar`, `restaurantes.correo_mermas`. RPC `jornada_actual`, `jornada_cerrar`, `jornada_enviada`, `motivo_merma_guardar`, `restaurante_correo_mermas`. |
 | `v13_almacen_traspasos.sql` | Almacén con mermas, inventarios y traspasos. `permiso()`: el almacén tiene `mermas`, `inventarios` y `traspasos` en sus restaurantes. `es_almacen_de`, `almacen_de`. Mermas: `mermas_jornadas.del_almacen` (libreta del almacén aparte; índice único abierta por restaurante + del_almacen), `mermas.area`, `jornada_actual(…, p_almacen)`, `merma_registrar` con `almacen` y `area`. Inventario: `ubicaciones.del_almacen` y `almacen_ubicacion(restaurante)` (crea/pone al día la ubicación del almacén con el surtido y áreas de pedidos). Traspasos: `traspasos`, `traspaso_lineas`, `traspaso_crear`, `traspaso_anular`, `traspaso_exportado`. Catálogo: `articulos.no_traspasable` y `articulo_traspasable`. |
 | `v14_traspasos_restaurantes.sql` | Traspasos desde los restaurantes. Permiso `traspasos` (restaurante con el permiso, almacén y supervisor; `admin_guardar_accesos` lo guarda). `mismo_almacen(a,b)`: enlace automático si los dos están aceptados en el mismo almacén. `traspasos.iniciado_por` (almacen/restaurante), `estado` (enviado → recibido / incidencias), `recibido_at/por`, `nota_recepcion`; `traspaso_lineas.recibido`. RPC `traspaso_destinos`, `traspaso_crear` (modo `desde: 'restaurante'`, push al destino), `traspaso_recibir`, `traspaso_anular`, `traspaso_exportado`; RLS con `ve_traspaso`. |
+| `v15_catalogo_uso.sql` | `productos.uso` ('pedidos' = Pedidos y mermas / 'mermas' = solo mermas: productos de venta como cafés, copas, bocadillos y platos) y `productos.stock_objetivo` (del Excel de Natoo; la app aún no lo usa). `almacen_ubicacion` deja fuera los de solo mermas. En la web, los de solo mermas no salen en Nuevo pedido (ni sus secciones si solo tienen esos), 86 ni traspasos; sí en Mermas; en Ajustes llevan la etiqueta «solo mermas». |
+| `datos/2026-12-14_catalogo_maestro.sql` | Carga del catálogo maestro (borrador 3) del 14/12. Copia lo anterior en el esquema `respaldo` (tablas `*_20261214`), borra el catálogo viejo y carga 655 artículos y 1.299 productos. |
 | `v12_inventario_persona.sql` | `inventario_lineas.persona` y `inventario_contar(…, p_persona)`: cada recuento guarda quién lo contó («¿Quién eres?»); sale en la fila y en el Excel («Contado por»). |
 
 ## 5. Modelo de datos y permisos
@@ -128,6 +130,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   - Guarda `origen` (restaurante, almacen o albaran), autor, nota y `estado`.
   - Al reponerse se rellenan `resuelto_at`, `resuelto_por` y `resuelto_como`.
   - Solo se escribe con las RPC `faltante_anadir`, `faltante_resolver`, `faltante_reabrir` y `faltante_estado`.
+- `productos.uso` (v15): 'pedidos' o 'mermas' (solo al anotar mermas). `productos.stock_objetivo`: referencia, sin uso todavía.
 - `productos.sin_stock` significa «está en el 86». Lo mantiene un trigger a partir de `faltantes`; no se escribe a mano.
 - `accesos` (usuario ↔ restaurante, con tipo y permisos), `superadmins` y `push_suscripciones`.
 
@@ -325,18 +328,18 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - Funcionamiento: triggers → `avisar_push()` con pg_net → Edge Function `enviar-push`.
 - Las claves VAPID y el secreto están en Vault. La clave pública está en `config.js`.
 
-## 7. Datos reales (13/12/2026)
+## 7. Datos reales (14/12/2026)
 
-- **Restaurantes:**
-  - Beercode: 313 productos (uno dado de baja: el atún repetido de «Frigorifico»), zonas SALA y COCINA. 64 productos están en las dos zonas, es normal.
-  - Reserva Ibérica: 170 productos.
-  - Natoo: 0 productos, con la estructura estándar.
-  - Los tres tienen su **código de enlace**. Ninguno tiene aún **correo de mermas**.
+- **Catálogo cargado el 14/12** desde el «Catalogo maestro Wareorders - borrador 3» (plantilla de Brandon con ID SAP + Excel de Natoo). El catálogo anterior (333 artículos, 483 productos) se borró a petición de Brandon; copia en `respaldo.*_20261214` (no visible desde la app).
+  - **Artículos:** 655, de ellos **419 con ID SAP**. Ninguno con abreviatura SAP; muchos formatos sin equivalencia (`factor` vacío = «Caja=?»). Unos 158 de Natoo con nombres genéricos y sin ID SAP.
+  - **Surtido:** 1.299 productos (Beercode 498, Reserva Ibérica 385, Natoo 416); **122 «solo mermas»** (Café, Copas, Bocadillos y Platos Calientes). Las filas «todos» del Excel se repartieron a los tres restaurantes y, sin zona, a Sala y Cocina (por eso limpieza, menaje, refrescos, alcohol… salen en las dos zonas).
+  - Áreas de Natoo: Seco → Secos, Congelador → Congelados, Refrigerado → Cámara (Cocina). Beercode: Congelado → Congelador. 7 bebidas de Natoo (LEMONAID, CHARITEA) en «Sin área».
+  - **Dudas sin resolver (hoja Revisar del borrador 3):** entraron **sin unir**. Los nombres repetidos con dos ID SAP van como «NOMBRE (ID SAP)» (EDEN NATURAL, ROULET CHEESECAKE, TRENZA DE CREMA CON MANZANA, TULIPE YOGURT & ARANDANOS, TULIPES CHOCOLATE EXTREME).
+- Los tres restaurantes tienen su **código de enlace**. Ninguno tiene aún **correo de mermas**.
 - **Almacenes:** `AlmacenAero`, enlazado y aceptado con los tres restaurantes.
-- **Catálogo maestro:** 333 artículos, **ninguno con ID SAP ni con equivalencia de formatos**.
 - **Motivos de merma:** 01–11 creados, **sin descripción**.
-- **Actividad:** 2 pedidos de prueba y 1 merma de prueba (13/12). Todavía no hay inventarios, ubicaciones, supervisores ni solicitudes de alta.
-- **Usuarios:** solo `brandoncasanovad@gmail.com` (maestro) y `AlmacenAero` (almacén). Aún no hay usuarios de restaurante; al crearlos, activar Mermas, Inventarios y Traspasos (pendiente 3).
+- **Actividad:** 2 pedidos de prueba (13/12). La entrada de prueba del 86 y la merma de prueba se borraron con el catálogo. Todavía no hay inventarios, ubicaciones, supervisores ni solicitudes de alta.
+- **Usuarios:** `brandoncasanovad@gmail.com` (maestro), `JNUNES` (maestro, de Jorge; creado el 14/12) y `AlmacenAero` (almacén). Aún no hay usuarios de restaurante; al crearlos, activar Mermas, Inventarios y Traspasos (pendiente 3).
 
 ## 8. Cómo se trabaja y se prueba
 
@@ -376,17 +379,14 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 ### Siguiente
 
-**1. Excel maestro del catálogo** · necesita a Brandon (catálogo de Lagardère y abreviaturas de formato)
-- **Para qué:** dar a los 333 artículos su **ID SAP**, la **equivalencia de formatos** (Caja = 12…) y la **abreviatura SAP de cada formato** (UN, CJ, L, KG…). Sin eso, los Excel SAP de mermas, inventarios y traspasos salen incompletos, y es la base de lo demás.
-- **Falta de Brandon:**
-  - El catálogo de productos de Lagardère (un listado exportado de SAP vale).
-  - **La lista de abreviaturas de formato que usa SAP** (UN, CJ, L, KG, BOT…). La mira en el trabajo el 14/12.
-- **Cómo:**
-  1. Se cruza el catálogo con los 333 artículos, que se leen de Supabase **solo en lectura**. Orden del cruce: por ID SAP, luego por nombre normalizado y, por último, por parecido (el parecido solo propone candidatos).
-  2. Excel resultante con las hojas **Articulos** (Producto · ID_SAP · Codigo · Codigo_barras · Unidad · Formatos «Caja=12, Botella=1» con su abreviatura SAP · Categoria · No_traspasable · Baja), **Revisar** (cruces dudosos con columna «Decisión»), **Nuevos_en_catalogo** y **Resumen**. Reglas: no inventar ID SAP, factores ni abreviaturas; no dar de baja nada y no escribir en Supabase.
-  3. Brandon revisa «Revisar» y se importa en **Administración → Catálogo maestro** (vista previa; modo «solo rellenar vacíos»). Conviene partir de «Descargar catálogo en Excel» y no borrar la hoja **Info**.
-- La app ya guarda la abreviatura de cada formato («Caja=12 (CJ)», también al importar) y la marca «No traspasable» (editor de Administración). Que la importación lea la columna `No_traspasable` está en el pendiente 9.
-- **Ya hay un borrador** del 12/12 (chat «Excel maestro catálogo Pedidos PDV»): 257 artículos con «Caja=?» (falta cuántas unidades trae), 76 que solo se cuentan por caja, dos azúcares probablemente duplicados y 17 nombres raros. Sirve de base cuando llegue el catálogo.
+**1. Completar el catálogo maestro** · necesita a Brandon (abreviaturas SAP, cajas y la hoja Revisar)
+- **Ya cargado** el borrador 3 (14/12). Falta:
+  - **Abreviaturas SAP de cada formato** (UN, CJ, L, KG, BOT…). Brandon las mira en el trabajo.
+  - **Cuántas unidades trae cada caja** (formatos con «=?»).
+  - **Hoja Revisar del borrador 3** (57 dudas): uniones dudosas, productos con dos ID SAP y nombres de Natoo que quizá ya existen. Cuando las decida, se aplican con SQL o desde Administración.
+  - ID SAP de los artículos de Natoo, limpieza y menaje (no tienen).
+- **Cómo:** Administración → Catálogo maestro → «Descargar catálogo en Excel», rellenar y volver a subir (vista previa; «solo rellenar vacíos»). No borrar la hoja **Info**.
+- Que la importación lea `No_traspasable` y la hoja Surtido con USO está en el pendiente 9.
 
 **2. Traspasos: plantilla de SAP** · necesita a Brandon
 - Un ejemplo (o captura) de la plantilla de SAP para un traspaso entre centros. Con ella se ajustan las columnas del Excel de traspasos (hoy provisionales: Código SAP · Nombre · Cantidad · Formato · Área origen, y arriba De/A con sus centros SAP).
@@ -416,7 +416,9 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 **8. Logo definitivo de Wareorders** · necesita el logo
 - Se cambia en `.ware-marca` (`index.html`) y `marcaWare()` (`js/modulos.js`), `web/icon-192.png`, `web/icon-512.png`, `app-icon.png` y el lienzo.
 
-**9. Ajustes pequeños de traspasos** · lo hace Claude (cuando Brandon lo pida)
+**9. Importación del catálogo de dos hojas y ajustes de traspasos** · lo hace Claude (cuando Brandon lo pida)
+- Que Administración importe el Excel maestro con las hojas Articulos + Surtido (RESTAURANTE/ZONA vacíos = todos, USO, STOCK_OBJETIVO) con vista previa; hoy la carga del 14/12 se hizo por SQL.
+- Poder cambiar el USO de un producto desde Ajustes (hoy solo se ve la etiqueta «solo mermas»).
 - Que la importación del catálogo lea la columna `No_traspasable` del Excel maestro (hoy solo se marca a mano en Administración).
 - Que los restaurantes aprobados por la solicitud de alta (v10) nazcan con el permiso «Traspasos» (hoy hay que activarlo a mano).
 
@@ -439,6 +441,13 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 ---
 
 ## 10. Cambios
+
+### 14/12/2026
+
+| Commit | Cambio |
+|---|---|
+| — | GitHub Pages sirvió vacíos 6 JS (ajustes, altas, enlaces, faltantes, inventarios, mermas): relanzado «Publicar web» y comprobados. Usuario maestro `JNUNES`. |
+| (este) | **v15** (`productos.uso`, `stock_objetivo`) y web: productos «solo mermas» fuera de Nuevo pedido, 86 y traspasos. **Catálogo maestro cargado** (borrador 3): copia en `respaldo`, borrado del viejo, 655 artículos y 1.299 productos. Caché `pedidos-v46`. Pendiente 1 reescrito. |
 
 ### 13/12/2026
 

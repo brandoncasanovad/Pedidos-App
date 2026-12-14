@@ -77,7 +77,7 @@ async function cambiarEstado86(ids,estado){
 }
 async function anadirFaltante(){
   const alm=vistaAlmacen()&&(UI.P||{}).almacen;
-  const fuente=alm&&DB.prodAlm?[...DB.prodAlm.values()]:(DB.productos||[]);
+  const fuente=(alm&&DB.prodAlm?[...DB.prodAlm.values()]:(DB.productos||[])).filter(p=>p.uso!=='mermas');
   const nombres=[...new Set(fuente.map(p=>p.nombre))].sort((a,b)=>a.localeCompare(b,'es'));
   const rests=alm?(UI.restaurantes||[]).filter(r=>idsVista().includes(r.id)):[];
   const v=await dialogo({html:`<b>${I('box-off')} Apuntar en la lista 86</b>

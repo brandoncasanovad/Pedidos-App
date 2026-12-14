@@ -254,7 +254,7 @@ function renderAdmin(){
     const cpBtns=COLORES_ADMIN.map(c=>`<button class="cp-btn ${colActual===c.k?'sel':''}" style="background:${c.bg}" title="${c.k}" onclick="setColorProd('${p.id}','${c.k}')"></button>`).join('');
     return `<div class="lrow" style="flex-direction:column;align-items:flex-start;gap:6px;${colorStyle(colActual)}">
       <div style="display:flex;width:100%;align-items:center">
-        ${p.foto_url?`<img class="pfoto" src="${esc(p.foto_url)}" loading="lazy" alt="" onclick="verFoto('${p.id}')">`:''}<span class="nom"><b>${esc(p.nombre)}</b> <span class="muted">· ${esc(p.unidad)} · ${esc(p.zona?p.zona+' › ':'')}${esc(p.area)}</span>
+        ${p.foto_url?`<img class="pfoto" src="${esc(p.foto_url)}" loading="lazy" alt="" onclick="verFoto('${p.id}')">`:''}<span class="nom"><b>${esc(p.nombre)}</b>${p.uso==='mermas'?' <span class="badge b-am" title="Solo sale al anotar mermas, no en Nuevo pedido">solo mermas</span>':''} <span class="muted">· ${esc(p.unidad)} · ${esc(p.zona?p.zona+' › ':'')}${esc(p.area)}</span>
           <span class="prod-extra">${p.codigo_barras?`<span>${I('scan')} ${esc(p.codigo_barras)}</span>`:''}${p.ubicacion?`<span>${I('pin')} ${esc(p.ubicacion)}</span>`:''}${p.sin_stock?`<span class="rojo">${I('box-off')} Sin stock</span>`:''}</span></span>
         <button class="del" title="Foto" onclick="elegirFoto('${p.id}')">${I('camera')}</button>
         <button class="del" title="Código y ubicación" onclick="editarDetalles('${p.id}')">${I('pencil')}</button>

@@ -14,7 +14,7 @@
 const TRA={sub:'nuevo',de:null,a:null,todos:false,marca:{},busca:'',sec:'',hist:[],lineas:{},abiertos:new Set(),enviando:false,destinos:[]};
 
 function restPorId(id){return (enAlm()?(UI.restaurantes||[]):[R,...(TRA.destinos||[])]).find(r=>r&&r.id===id)||null}
-function surtidoTr(rid){return enAlm()?((DB.prodAlm||{})[rid]||[]):(R&&rid===R.id?(DB.productos||[]):[])}
+function surtidoTr(rid){return (enAlm()?((DB.prodAlm||{})[rid]||[]):(R&&rid===R.id?(DB.productos||[]):[])).filter(p=>p.uso!=='mermas')}
 function idsSurtido(rid){
   if(!enAlm()&&R&&rid!==R.id)return new Set((TRA.destinos.find(d=>d.id===rid)||{}).articulos||[]);
   return new Set(surtidoTr(rid).map(p=>p.articulo_id).filter(Boolean));
