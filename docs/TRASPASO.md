@@ -70,7 +70,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v48`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v49`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.0.10**. Cargan la misma carpeta `web/`. En `tauri.conf.json` el `productName` sigue siendo «Pedidos» (ver pendientes). |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
@@ -97,7 +97,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real (v16 el 14/12).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
+**SQL** (`supabase/`). **Todo está aplicado en la base real (v17 el 14/12).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
 
 | Archivo | Contenido |
 |---|---|
@@ -113,6 +113,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 | `v14_traspasos_restaurantes.sql` | Traspasos desde los restaurantes. Permiso `traspasos` (restaurante con el permiso, almacén y supervisor; `admin_guardar_accesos` lo guarda). `mismo_almacen(a,b)`: enlace automático si los dos están aceptados en el mismo almacén. `traspasos.iniciado_por` (almacen/restaurante), `estado` (enviado → recibido / incidencias), `recibido_at/por`, `nota_recepcion`; `traspaso_lineas.recibido`. RPC `traspaso_destinos`, `traspaso_crear` (modo `desde: 'restaurante'`, push al destino), `traspaso_recibir`, `traspaso_anular`, `traspaso_exportado`; RLS con `ve_traspaso`. |
 | `v15_catalogo_uso.sql` | `productos.uso` ('pedidos' = Pedidos y mermas / 'mermas' = solo mermas: productos de venta como cafés, copas, bocadillos y platos) y `productos.stock_objetivo` (del Excel de Natoo; la app aún no lo usa). `almacen_ubicacion` deja fuera los de solo mermas. En la web, los de solo mermas no salen en Nuevo pedido (ni sus secciones si solo tienen esos), 86 ni traspasos; sí en Mermas; en Ajustes llevan la etiqueta «solo mermas». |
 | `v16_uso_solo_pedidos.sql` | `productos.uso` admite 'solo_pedidos' (sale en Pedidos, no al anotar Mermas ni en su búsqueda). Etiqueta «solo pedidos» en Ajustes. |
+| `v17_mermas_por_zona.sql` | `restaurantes.mermas_por_zona` (true = cada zona anota lo suyo, con botones Todas/Sala/Cocina; false = todo junto, salen todos los artículos de merma y la libreta se agrupa por área; null = sin decidir: la app lo pregunta a quien tiene «personalizar» al abrir Mermas). RPC `restaurante_mermas_zona`. Se cambia en Ajustes con Mermas abierta. Beercode = por zonas, Reserva Ibérica = todo junto (14/12); Natoo sin decidir. |
 | `datos/2026-12-14b_surtido_v4.sql` | Surtido del «Catalogo maestro Wareorders v4» (formato nuevo con AREA_PEDIDOS y AREA_MERMAS). Copia previa en `respaldo.*_20261214b`. |
 | `datos/2026-12-14_catalogo_maestro.sql` | Carga del catálogo maestro (borrador 3) del 14/12. Copia lo anterior en el esquema `respaldo` (tablas `*_20261214`), borra el catálogo viejo y carga 655 artículos y 1.299 productos. |
 | `v12_inventario_persona.sql` | `inventario_lineas.persona` y `inventario_contar(…, p_persona)`: cada recuento guarda quién lo contó («¿Quién eres?»); sale en la fila y en el Excel («Contado por»). |
@@ -400,7 +401,9 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 **4. Mermas: correo de cada restaurante y descripciones de los motivos 01–11** · necesita a Brandon
 - **Cómo:** en Ajustes, con la función Mermas abierta: «Correo al que se envían las mermas» (uno o varios separados por coma) y, solo el maestro, la descripción de cada motivo (opcional; el código va siempre al Excel).
 
-**5. Ubicaciones de inventario** · necesita a Brandon (después del pendiente 1)
+**5. Inventarios: distribución de restaurantes y almacén** · necesita a Brandon (aplazado el 14/12)
+- Propuesta: los restaurantes cuentan por su AREA_PEDIDOS (sin mantener nada aparte; sin los «solo mermas»); el almacén, con una hoja «Almacen» en el Excel (ID_SAP · Producto · UBICACION_ALMACEN), que sirve también para «Preparar por ubicación». **Falta que Brandon diga** si el stock del almacén es uno solo o va por restaurante (hoy el inventario del almacén es por restaurante).
+- Ubicaciones de inventario actuales (lo de antes):
 - **Para qué:** definir dónde se cuenta en cada restaurante (Barra, Almacén, Cámara…) y qué artículos hay en cada sitio. Sin ubicaciones no se puede usar Inventarios.
 - **Cómo:** Ajustes → función Inventarios → Ubicaciones de inventario. Se crea cada ubicación y se importa su Excel (Producto, Area y, opcionales, ID_SAP, Codigo, Unidad, Formatos).
 
@@ -445,6 +448,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 | Commit | Cambio |
 |---|---|
+| (este) | **v17**: mermas por zonas o todo junto por restaurante (pregunta la primera vez; ajuste en Ajustes › Mermas). Caché `pedidos-v49`. Inventarios: se dejan para otro día (ver pendiente nuevo). |
 | (este) | Caducidades en todas las funciones. Mermas: botones de zona (Todas · Sala · Cocina) para anotar en otra zona que la del dispositivo (el maestro solo veía Cocina). Caché `pedidos-v48`. |
 | (este) | **v16** (uso «solo pedidos»: limpieza y menaje fuera de Mermas). Formato oficial del Excel (AREA_PEDIDOS/AREA_MERMAS). Cargado el v4 de Brandon. Caché `pedidos-v47`. |
 | — | GitHub Pages sirvió vacíos 6 JS (ajustes, altas, enlaces, faltantes, inventarios, mermas): relanzado «Publicar web» y comprobados. Usuario maestro `JNUNES`. |

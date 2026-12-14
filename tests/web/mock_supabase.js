@@ -80,7 +80,7 @@ const RPC={
  articulo_traspasable:a=>{articulos.find(x=>x.id===a.p_articulo).no_traspasable=!a.p_traspasable},
  jornada_cerrar:a=>{const j=T.mermas_jornadas.find(x=>x.id===a.p_jornada);j.estado='cerrada';j.cerrada_at=new Date().toISOString();j.cerrada_por=a.p_persona||'maestro';return j},
  jornada_enviada:a=>{const j=T.mermas_jornadas.find(x=>x.id===a.p_jornada);j.enviada_at=new Date().toISOString();return 1},
- motivo_merma_guardar:()=>null, restaurante_correo_mermas:()=>null,
+ motivo_merma_guardar:()=>null, restaurante_correo_mermas:()=>null, restaurante_mermas_zona:()=>null,
  articulos_importar_v2:a=>{const r={crear:[],cambiar:[],bajas:[],rechazos:[],recientes:[],iguales:0,omitidos:0,aplicado:!!a.p_aplicar};
    a.p_filas.forEach(f=>{const ex=articulos.find(x=>(f.id_sap&&x.id_sap===f.id_sap)||x.nombre.toLowerCase()===String(f.nombre).toLowerCase());
      if(/^s/i.test(f.baja||'')){ex?r.bajas.push({fila:f.fila,id:ex.id,nombre:ex.nombre}):r.rechazos.push({fila:f.fila,nombre:f.nombre,motivo:'Marcado de baja pero no está en el catálogo'});return}

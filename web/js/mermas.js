@@ -13,17 +13,19 @@ const MER={marca:{},aportes:[],sub:'anotar',sec:'',busca:'',sel:null,f:{},jornad
 
 // En el almacén no hay zona ni «¿Quién eres?»: se trabaja por restaurante (chips) y área
 // Zona en la que se anota: la del dispositivo, salvo que se elija otra arriba (MER.zona)
-function zonaMer(){return enAlm()?'':(MER.zona!==undefined?MER.zona:(DEV.origen||''))}
+// ¿Este restaurante anota las mermas por zonas? (restaurantes.mermas_por_zona; sin decidir = sí)
+function porZonaMer(){return !enAlm()&&!!RM&&RM.mermas_por_zona!==false}
+function zonaMer(){return !porZonaMer()?'':(MER.zona!==undefined?MER.zona:(DEV.origen||''))}
 function elegirZonaMer(z){MER.zona=z;MER.sec='';pintarAnotar()}
 function pintarZonasMer(){
   const c=$('me-zonas');if(!c)return;
   const zonas=enAlm()?[]:(DB.zonas||[]).map(z=>z.nombre);
-  if(zonas.length<2){c.style.display='none';c.innerHTML='';return}
+  if(zonas.length<2||!porZonaMer()){c.style.display='none';c.innerHTML='';return}
   c.style.display='flex';
   c.innerHTML=['',...zonas].map(z=>`<button class="${mismaZona(zonaMer(),z)?'on':''}" data-z="${esc(z)}" onclick="elegirZonaMer(this.dataset.z)">${z?I('pin')+' '+esc(z):'Todas las zonas'}</button>`).join('');
 }
 function personaMer(){return enAlm()?'':(DEV.persona||'')}
-function grupoMer(m){return enAlm()?(m.area||'Sin área'):(m.zona||'Sin zona')}
+function grupoMer(m){return enAlm()||!porZonaMer()?(m.area||'Sin área'):(m.zona||'Sin zona')}
 function cambiaRestMer(){MER.zona=undefined;MER.marca={};MER.sec='';MER.busca='';MER.frecT=0;MER.jornada=null;MER.lista=[];MER.aportes=[];const b=$('me-busca');if(b)b.value='';cargarMermas()}
 function motivoTexto(cod){
   const m=(MER.motivos||[]).find(x=>x.codigo===cod);
@@ -40,10 +42,30 @@ async function cargarMermas(){
   if(enAlm())await cargarProdAlm(RM.id);
   enviarColaMermas();
   if(!MER.motivos.length){const{data}=await sb.from('mermas_motivos').select('*').order('codigo');MER.motivos=data||[]}
+  await preguntarZonaMermas();
   await cargarJornadaMermas();
   if(MER.sub==='anotar'){await cargarArticulos();await cargarFrecuentesMermas();pintarAnotar()}
   else if(MER.sub==='libreta')pintarLibreta();
   else await cargarHistoricoMermas();
+}
+// La primera vez, quien puede personalizar decide si este restaurante anota por zonas o todo junto
+async function preguntarZonaMermas(){
+  if(enAlm()||!RM||RM.mermas_por_zona!=null||!(UI.P||{}).personalizar||(DB.zonas||[]).length<2||MER.preguntado===RM.id)return;
+  MER.preguntado=RM.id;
+  const v=await dialogo({html:`<b>${I('pin')} ¿Cómo se anotan las mermas en ${esc(RM.nombre)}?</b><div style="text-align:left;margin-top:10px;font-size:14px;line-height:1.5">
+      <b>Por zonas</b>: cada zona (${(DB.zonas||[]).map(z=>esc(z.nombre)).join(', ')}) anota lo suyo; útil si hay encargados por área.<br><br>
+      <b>Todo junto</b>: salen todos los artículos de merma del restaurante, sin separar por zonas; útil si es un mismo equipo.<br><br>
+      <small class="muted">Se puede cambiar después en Ajustes, con la función Mermas abierta.</small></div>`,
+    botones:[{texto:'Por zonas',valor:true},{texto:'Todo junto',valor:false,clase:'btn-azul'}]});
+  if(v===null||v===undefined)return;
+  await guardarZonaMermas(v,true);
+}
+async function guardarZonaMermas(v,silencio){
+  const{error}=await sb.rpc('restaurante_mermas_zona',{p_restaurante:RM.id,p_por_zona:!!v});
+  if(error)return toast(error.message,true);
+  RM.mermas_por_zona=!!v;MER.zona=undefined;MER.sec='';
+  toast(I('check')+' '+RM.nombre+': mermas '+(v?'por zonas':'todo junto'));
+  if(!silencio&&typeof pintarAnotar==='function'&&$('me-anotar'))pintarAnotar();
 }
 async function cargarJornadaMermas(){
   try{
@@ -111,7 +133,7 @@ function pintarAnotar(){
   const chip=(k,t)=>`<button class="chip ${MER.sec===k&&!q?'active':''}" onclick="MER.sec='${k}';MER.busca='';$('me-busca').value='';pintarAnotar()">${esc(t)}</button>`;
   const n=MER.lista.filter(m=>!m.anulada_at).length+colaMermas().length;
   c.querySelector('.me-cab-n').textContent=n;
-  c.querySelector('.me-zona').textContent=enAlm()?'Almacén · mermas de '+RM.nombre:(zonaMer()?zonaMer():'Todas las zonas')+(personaMer()?' · '+personaMer():'');
+  c.querySelector('.me-zona').textContent=enAlm()?'Almacén · mermas de '+RM.nombre:(!porZonaMer()?'Todo el restaurante':zonaMer()?zonaMer():'Todas las zonas')+(personaMer()?' · '+personaMer():'');
   pintarZonasMer();
   $('me-chips').innerHTML=(frec.length?chip('__frec__','Frecuentes'):'')+chip('__todo__','Todo')+secs.map(s=>`<button class="chip ${MER.sec===s&&!q?'active':''}" data-s="${esc(s)}" onclick="MER.sec=this.dataset.s;MER.busca='';$('me-busca').value='';pintarAnotar()">${esc(s)}</button>`).join('');
   $('me-arts').innerHTML=L.map(a=>filaMerma(a,hoy.has(a.id))).join('')
@@ -153,7 +175,7 @@ function pintarBarraMermas(){
   const b=$('me-barra');if(!b)return;
   const L=marcadasMermas(),sin=L.filter(([,m])=>!m.mot).length,listo=L.length&&!sin;
   b.querySelector('.me-barra-res').innerHTML=`<b>${L.length?L.length+(L.length===1?' artículo':' artículos'):'Nada marcado'}</b>
-    <small class="${sin?'rojo':''}">${!L.length?'Pon la cantidad con − / +':sin?sin+' sin motivo':(enAlm()?'Libreta del almacén para '+esc(RM.nombre):'Se suman a la libreta de '+esc(zonaMer()||'tu zona'))}</small>`;
+    <small class="${sin?'rojo':''}">${!L.length?'Pon la cantidad con − / +':sin?sin+' sin motivo':(enAlm()?'Libreta del almacén para '+esc(RM.nombre):!porZonaMer()?'Se suman a la libreta de '+esc(RM.nombre):'Se suman a la libreta de '+esc(zonaMer()||'tu zona'))}</small>`;
   const ok=$('me-ok');ok.disabled=!listo;
   ok.innerHTML=I('plus')+' '+(listo?'Anotar '+L.length+(L.length===1?' merma':' mermas'):L.length?'Falta elegir el motivo':'Anotar mermas');
   $('me-nf').disabled=!L.length;
@@ -403,11 +425,15 @@ async function htmlAjustesMermas(){
   return `<h3 class="sec-t">Mermas</h3>
     ${P.personalizar?`<div class="card card-pad"><div class="cfg-row"><label for="aj-correo-mermas">Correo al que se envían las mermas de ${esc(RM.nombre)} (varios, separados por coma)</label>
       <div style="display:flex;gap:8px"><input type="email" id="aj-correo-mermas" value="${esc(RM.correo_mermas||'')}" placeholder="mermas@ejemplo.com" style="flex:1">
-      <button class="btn btn-azul btn-sm" onclick="guardarCorreoMermas()">Guardar</button></div></div></div>`:''}
+      <button class="btn btn-azul btn-sm" onclick="guardarCorreoMermas()">Guardar</button></div></div>
+      <div class="cfg-row"><label>Cómo se anotan las mermas en ${esc(RM.nombre)}</label>
+      <div class="tr-zonas" role="group" aria-label="Mermas por zonas o todo junto"><button class="${RM.mermas_por_zona!==false?'on':''}" onclick="guardarZonaMermas(true).then(()=>abrirAjustesMermasOtraVez())">${I('pin')} Por zonas</button><button class="${RM.mermas_por_zona===false?'on':''}" onclick="guardarZonaMermas(false).then(()=>abrirAjustesMermasOtraVez())">Todo junto</button></div>
+      <small class="muted">Por zonas: cada zona anota lo suyo (encargados por área). Todo junto: salen todos los artículos de merma (un mismo equipo).</small></div></div>`:''}
     <div class="card"><div class="lrow"><span class="nom"><b>Motivos de merma</b><br><small class="muted">Los códigos 01–11 son los de SAP. ${maestro?'La descripción es opcional y la ven todos los restaurantes.':'Solo el maestro cambia las descripciones.'}</small></span></div>
       ${MER.motivos.map(m=>`<div class="lrow me-mot-row"><span class="me-cod">${m.codigo}</span>
         ${maestro?`<input type="text" value="${esc(m.descripcion||'')}" placeholder="Descripción del motivo ${m.codigo} (opcional)" aria-label="Descripción del motivo ${m.codigo}" onchange="guardarMotivoMerma('${m.codigo}',this.value)">`:`<span class="nom">${esc(m.descripcion||'Sin descripción')}</span>`}</div>`).join('')}</div>`;
 }
+function abrirAjustesMermasOtraVez(){if(typeof pintarUbicacionesAjustes==='function')pintarUbicacionesAjustes()}
 async function guardarCorreoMermas(){
   const c=$('aj-correo-mermas').value.trim();
   const{error}=await sb.rpc('restaurante_correo_mermas',{p_restaurante:RM.id,p_correo:c});
