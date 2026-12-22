@@ -341,13 +341,14 @@ async function cerrarJornadaMermas(){
 
 // ---------- Excel SAP y correo ----------
 async function filasJornada(jid){
+  await cargarArticulos();
   const L=await cargarTodasLasFilas(()=>sb.from('mermas').select('*').eq('jornada_id',jid).is('anulada_at',null).order('zona').order('fecha').order('id'));
   const ids=L.map(m=>m.id);
   const A=ids.length?await cargarTodasLasFilas(()=>sb.from('mermas_aportes').select('*').in('merma_id',ids).is('anulado_at',null).order('fecha').order('id')):[];
   const de=id=>A.filter(x=>x.merma_id===id);
   const centro=RM.centro_sap||'';
-  return L.map(m=>({'ID SAP':m.id_sap||'','Código Producto':m.codigo||'','Producto':m.nombre,'Área':m.zona||'','Cantidad':Number(m.cantidad),'Formato':m.formato||'',
-    'Código Motivo':m.motivo,'Motivo':(MER.motivos.find(x=>x.codigo===m.motivo)||{}).descripcion||'','Cantidad en unidad base':cantidadBase(m.cantidad,m.factor),'Unidad':m.unidad||'',
+  return L.map(m=>({'ID SAP':m.id_sap||'','Código Producto':m.codigo||'','Producto':m.nombre,'Área':m.zona||'','Cantidad':Number(m.cantidad),'Formato':formatoSap(m.articulo_id,m.formato),
+    'Código Motivo':m.motivo,'Motivo':(MER.motivos.find(x=>x.codigo===m.motivo)||{}).descripcion||'','Cantidad en unidad base':cantidadBase(m.cantidad,m.factor),'Unidad':formatoSap(m.articulo_id,m.unidad),
     'Centro SAP':centro,'Fecha':isoDe(new Date(m.fecha)),'Hora':horaES(m.fecha),
     'Personas':[...new Set(de(m.id).map(x=>x.persona||corto86(x.creado_por||'')).filter(Boolean))].join(', ')||m.persona||'',
     'Aportaciones':de(m.id).length||1,'Nota':de(m.id).map(x=>x.nota).filter(Boolean).join(' · ')||m.nota||'','Foto':de(m.id).map(x=>x.foto_url).filter(Boolean).join(' ')||m.foto_url||''}));

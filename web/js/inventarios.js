@@ -101,7 +101,8 @@ function suscribirInv(){
       pintarFilaInv(k);pintarProgresoInv();
     })
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'inventarios',filter:'id=eq.'+INV.inv.id},p=>{
-      if(!p.new)return;const antes=INV.inv.estado;INV.inv=p.new;
+      if(!p.new)return;const antes=INV.inv.estado,areas=INV.inv.tipo+JSON.stringify(INV.inv.areas);INV.inv=p.new;
+      if(p.new.estado===antes&&p.new.tipo+JSON.stringify(p.new.areas)!==areas)return renderInventario();   // otro dispositivo ha añadido áreas
       if(p.new.estado!==antes){toast('Inventario '+ESTADO_INV[p.new.estado][0].toLowerCase()+(p.new.estado==='cerrado'&&p.new.cerrado_por?' por '+p.new.cerrado_por:''));
         if(p.new.estado==='cerrado'||p.new.estado==='anulado')cargarUbicacionInv();else renderInventario()}
     })
@@ -144,6 +145,7 @@ function renderInventario(){
         ${i.estado==='abierto'?`<button class="btn btn-sm iv-btn-claro" onclick="estadoInv('revision')">Pasar a revisión</button>`
           :`<button class="btn btn-sm iv-btn-claro" onclick="estadoInv('abierto')">Seguir contando</button><button class="btn btn-sm iv-btn-claro" onclick="cerrarInventario()">${I('lock')} Cerrar y exportar</button>`}
         <button class="btn-link iv-anular" onclick="estadoInv('anulado')">Anular</button></div></div>
+    ${i.tipo==='parcial'?`<div class="cola-aviso" id="iv-parcial"><span><b>Parcial: solo ${esc(areas.join(', '))}.</b> Las demás áreas no entran en este inventario.</span>${areasFueraInv().length?'<button class="btn btn-borde btn-sm" onclick="anadirAreasInv()">Añadir áreas</button>':''}</div>`:''}
     ${i.estado==='revision'?'<div id="iv-revision"><div class="card card-pad muted">Preparando la revisión…</div></div>':''}
     <div class="chips" id="iv-filtro">${['todos','sin','contados'].map(f=>`<button class="chip ${INV.filtro===f?'active':''}" onclick="INV.filtro='${f}';renderListaInv()">${{todos:'Todos',sin:'Sin contar',contados:'Contados'}[f]}</button>`).join('')}</div>
     <div class="chips">${areas.length>1?`<button class="chip ${!INV.area?'active':''}" onclick="INV.area=null;renderInventario()">Todas las áreas</button>`:''}${areas.map(a=>`<button class="chip ${INV.area===a?'active':''}" data-a="${esc(a)}" onclick="INV.area=this.dataset.a;renderInventario()">${esc(a)}</button>`).join('')}</div>
@@ -289,6 +291,18 @@ async function empezarInventario(tipo){
   if(error)return toast(error.message,true);
   toast(I('clipboard')+' Inventario empezado');cargarUbicacionInv();
 }
+function areasFueraInv(){const A=new Set(areasInv());return [...new Set(INV.surtido.map(areaInvDe))].filter(a=>!A.has(a))}
+async function anadirAreasInv(){
+  const inv=INV.inv,v=await dialogo({html:`<b>Añadir áreas</b><p class="muted" style="margin:6px 0 10px">Lo que ya está contado no cambia.</p>
+    <div class="f86-rests">${areasFueraInv().map(a=>`<label><input type="checkbox" class="iv-ar" value="${esc(a)}"> ${esc(a)}</label>`).join('')}</div>`,
+    botones:[{texto:'Cancelar',valor:null},{texto:'Añadir',valor:'ok',clase:'btn-azul'}]});
+  if(!v)return;
+  const areas=[...document.querySelectorAll('.iv-ar:checked')].map(x=>x.value);
+  if(!areas.length)return toast('Elige al menos un área',true);
+  const{error}=await sb.rpc('inventario_anadir_areas',{p_inventario:inv.id,p_areas:areas});
+  if(error)return toast(error.message,true);
+  toast('Áreas añadidas');if(INV.inv?.id===inv.id)cargarUbicacionInv();
+}
 async function estadoInv(estado){
   if(estado==='anulado'&&!await confirmar('¿Anular este inventario? Lo contado no se exporta. Queda en el histórico como anulado.','Anular',true))return;
   if(estado==='revision'){
@@ -339,9 +353,12 @@ async function cerrarInventario(){
 async function exportarInventario(id){
   const{data:i,error}=await sb.from('inventarios').select('*').eq('id',id).single();
   if(error)return toast(error.message,true);
-  const L=await cargarTodasLasFilas(()=>sb.from('inventario_lineas').select('*').eq('inventario_id',id).order('area').order('nombre'));
+  const T=await cargarTodasLasFilas(()=>sb.from('inventario_lineas').select('*').eq('inventario_id',id).order('area').order('nombre'));
+  // SAP no admite cantidades a 0: lo que está sin stock o a 0 no va en el Excel
+  const L=T.filter(conStock);
+  if(!L.length)return toast('Todo está sin stock o a 0: no hay nada que llevar a SAP',true);
+  await cargarArticulos();
   if(enAlm()){
-    await cargarArticulos();
     const quien=[...new Set(L.map(l=>l.persona||corto86(l.actualizado_por||'')).filter(Boolean))].join(', ')||corto86(i.cerrado_por||i.creado_por||'');
     const filas=L.map(l=>({_area:l.area||'Sin área','Código SAP':l.id_sap||'','Nombre':l.nombre,'Cantidad':l.sin_stock?0:Number(l.cantidad),'Formato':formatoSap(l.articulo_id,l.formato)}));
     if(await excelsPorArea('Inventario',RM.nombre,i.fecha,quien,['Código SAP','Nombre','Cantidad','Formato'],filas,[14,36,10,10],[['Centro SAP',i.centro_sap||RM.centro_sap||''],['Hecho en','Almacén']]))
@@ -350,23 +367,27 @@ async function exportarInventario(id){
   }
   const centro=i.centro_sap||RM.centro_sap||'';
   const filas=L.map(l=>({'Material (ID_SAP)':l.id_sap||'','Código producto':l.codigo||'','Descripción':l.nombre,'Centro/Almacén':centro,'Restaurante':RM.nombre,
-    'Ubicación':i.ubicacion_nombre||'','Área':l.area||'','Cantidad contada':l.sin_stock?0:Number(l.cantidad),'Formato':l.formato||'','Unidad de medida':l.unidad||'',
+    'Ubicación':i.ubicacion_nombre||'','Área':l.area||'','Cantidad contada':l.sin_stock?0:Number(l.cantidad),'Formato':formatoSap(l.articulo_id,l.formato),'Unidad de medida':formatoSap(l.articulo_id,l.unidad),
     'Fecha de recuento':i.fecha,'Equivalencia':l.factor||'','Cantidad en unidad base':l.sin_stock?0:cantidadBase(l.cantidad,l.factor),'Contado por':l.persona||corto86(l.actualizado_por||'')}));
   if(descargarExcel(`Inventario_${RM.nombre}_${i.ubicacion_nombre||''}_${i.fecha}.xlsx`,'Inventario',filas,[16,14,32,14,16,14,14,14,12,12,14,12,16,16]))
     await sb.rpc('inventario_exportado',{p_inventario:id});
 }
 
+// En el histórico no se enseña lo marcado sin stock o a 0 (se sigue guardando)
+const conStock=l=>!l.sin_stock&&Number(l.cantidad)>0;
+const textoCeros=n=>n?`${n} ${n===1?'artículo':'artículos'} sin stock o a 0 no se ${n===1?'muestra':'muestran'}`:'';
 async function tablaInventario(id){
   const{data:i,error}=await sb.from('inventarios').select('*').eq('id',id).single();
   if(error)return toast(error.message,true);
   const L=await cargarTodasLasFilas(()=>sb.from('inventario_lineas').select('*').eq('inventario_id',id).order('area').order('nombre'));
   await cargarArticulos();
+  const V=L.filter(conStock),ceros=textoCeros(L.length-V.length);
   const centro=i.centro_sap||RM.centro_sap||'';
   const cols=enAlm()?['Área','Código SAP','Nombre','Cantidad','Formato']:['Material (ID_SAP)','Código producto','Descripción','Área','Cantidad contada','Formato','Unidad de medida','Equivalencia','Cantidad en unidad base','Contado por'];
-  const filas=L.map(l=>enAlm()?{'Área':l.area||'Sin área','Código SAP':l.id_sap||'','Nombre':l.nombre,'Cantidad':l.sin_stock?0:Number(l.cantidad),'Formato':formatoSap(l.articulo_id,l.formato)}
-    :{'Material (ID_SAP)':l.id_sap||'','Código producto':l.codigo||'','Descripción':l.nombre,'Área':l.area||'','Cantidad contada':l.sin_stock?0:Number(l.cantidad),'Formato':l.formato||'',
-      'Unidad de medida':l.unidad||'','Equivalencia':l.factor||'','Cantidad en unidad base':l.sin_stock?0:cantidadBase(l.cantidad,l.factor),'Contado por':l.persona||corto86(l.actualizado_por||'')});
-  verTabla('Inventario · '+RM.nombre+' · '+(i.ubicacion_nombre||'')+' · '+fechaInv(i.fecha),[['Restaurante',RM.nombre],['Ubicación',i.ubicacion_nombre||''],['Fecha',fechaInv(i.fecha)],['Centro SAP',centro]],cols,filas);
+  const filas=V.map(l=>enAlm()?{'Área':l.area||'Sin área','Código SAP':l.id_sap||'','Nombre':l.nombre,'Cantidad':l.sin_stock?0:Number(l.cantidad),'Formato':formatoSap(l.articulo_id,l.formato)}
+    :{'Material (ID_SAP)':l.id_sap||'','Código producto':l.codigo||'','Descripción':l.nombre,'Área':l.area||'','Cantidad contada':l.sin_stock?0:Number(l.cantidad),'Formato':formatoSap(l.articulo_id,l.formato),
+      'Unidad de medida':formatoSap(l.articulo_id,l.unidad),'Equivalencia':l.factor||'','Cantidad en unidad base':l.sin_stock?0:cantidadBase(l.cantidad,l.factor),'Contado por':l.persona||corto86(l.actualizado_por||'')});
+  verTabla('Inventario · '+RM.nombre+' · '+(i.ubicacion_nombre||'')+' · '+fechaInv(i.fecha),[['Restaurante',RM.nombre],['Ubicación',i.ubicacion_nombre||''],['Fecha',fechaInv(i.fecha)],['Centro SAP',centro],...(ceros?[['No se muestran',(L.length-V.length)+' sin stock o a 0']]:[])],cols,filas);
 }
 // ---------- Histórico ----------
 async function cargarHistoricoInv(){
@@ -401,11 +422,12 @@ function renderHistoricoInv(){
 }
 async function verInventario(id){
   const i=(INV.hist||[]).find(x=>x.id===id);
-  const L=await cargarTodasLasFilas(()=>sb.from('inventario_lineas').select('*').eq('inventario_id',id).order('area').order('nombre'));
+  const T=await cargarTodasLasFilas(()=>sb.from('inventario_lineas').select('*').eq('inventario_id',id).order('area').order('nombre'));
+  const L=T.filter(conStock),ceros=textoCeros(T.length-L.length);
   const porArea={};L.forEach(l=>{(porArea[l.area||'']=porArea[l.area||'']||[]).push(l)});
-  dialogo({html:`<b>${esc(i?i.ubicacion_nombre:'')} · ${i?fechaInv(i.fecha):''} · ${L.length} líneas</b>
+  dialogo({html:`<b>${esc(i?i.ubicacion_nombre:'')} · ${i?fechaInv(i.fecha):''} · ${L.length} líneas</b>${ceros?`<p class="muted" style="margin-top:4px">${ceros}.</p>`:''}
     <div style="max-height:60vh;overflow:auto;margin-top:10px"><table class="t86"><thead><tr><th>Artículo</th><th>Cantidad</th><th>Formato</th></tr></thead><tbody>
-    ${Object.keys(porArea).map(a=>`<tr><td colspan="3" class="iv-area-td">${esc(a)}</td></tr>`+porArea[a].map(l=>`<tr><td>${esc(l.nombre)}<small>${l.id_sap?'SAP '+esc(l.id_sap):''}</small></td><td><b>${l.sin_stock?'Sin stock':fmtNum(l.cantidad)}</b></td><td>${esc(l.formato||'')}</td></tr>`).join('')).join('')}
+    ${Object.keys(porArea).map(a=>`<tr><td colspan="3" class="iv-area-td">${esc(a)}</td></tr>`+porArea[a].map(l=>`<tr><td>${esc(l.nombre)}<small>${l.id_sap?'SAP '+esc(l.id_sap):''}</small></td><td><b>${fmtNum(l.cantidad)}</b></td><td>${esc(l.formato||'')}</td></tr>`).join('')).join('')}
     </tbody></table></div>`,botones:[{texto:'Cerrar',valor:null,clase:'btn-azul'}]});
 }
 async function reabrirInv(id){

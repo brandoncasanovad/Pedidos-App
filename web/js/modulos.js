@@ -42,11 +42,14 @@ function pintarRestsAlm(cont,fn){
   c.innerHTML=`<div class="alm-rests-t">${I('store')} Restaurante</div><div class="chips alm-chips">${L.map(r=>`<button class="chip alm-chip ${act&&act.id===r.id?'active':''}" style="--rc:${esc(r.color||'#334155')}" onclick="UI.restAlm='${r.id}';${fn}()">${logoMini(r)}${esc(r.nombre)}</button>`).join('')}</div>`;
 }
 function logoMini(r){return `<span class="logo-mini" style="background:${esc(r.color||'#334155')}">${r.logo_url?`<img src="${esc(r.logo_url)}" alt="">`:esc((r.nombre||'?').charAt(0))}</span>`}
-// Formato con la abreviatura de SAP si el catálogo la tiene ("sap":"CJ"); si no, el nombre
+// Abreviaturas de SAP: SAP no admite el nombre completo («Unidad» → UN). Lo que no está en la lista sale con su nombre
+const UNIDADES_SAP={un:'UN',ud:'UN',uds:'UN',und:'UN',unidad:'UN',unidades:'UN',cj:'CJ',caja:'CJ',cajas:'CJ',kg:'KG',kilo:'KG',kilos:'KG',l:'L',litro:'L',litros:'L'};
+function unidadSap(t){return UNIDADES_SAP[norm(t||'').replace(/\.$/,'')]||t||''}
+// La del catálogo («Caja=12 (CJ)») manda; si no tiene, la de la lista
 function formatoSap(aid,formato){
   const a=(DB.articulos||[]).find(x=>x.id===aid);
   const f=a&&formatosDe(a).find(x=>norm(x.nombre)===norm(formato||''));
-  return (f&&f.sap)||formato||'';
+  return (f&&f.sap)||unidadSap(formato);
 }
 function fechaArchivo(d){const x=d?new Date(String(d).length===10?d+'T12:00':d):new Date();return String(x.getDate()).padStart(2,'0')+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+x.getFullYear()}
 // Excel con cabecera (datos del documento arriba) y la tabla debajo

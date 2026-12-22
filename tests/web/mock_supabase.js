@@ -53,6 +53,7 @@ const RPC={
  inventario_contar:a=>{T.inventario_lineas=T.inventario_lineas.filter(l=>!(l.inventario_id===a.p_inventario&&l.articulo_id===a.p_articulo&&l.area===a.p_area));
    if(a.p_cantidad!==null||a.p_sin_stock){const ar=articulos.find(x=>x.id===a.p_articulo),ua=T.ubicacion_articulos.find(x=>x.articulo_id===a.p_articulo);
    T.inventario_lineas.push({id:'l'+Math.random(),inventario_id:a.p_inventario,articulo_id:a.p_articulo,nombre:ar.nombre,id_sap:ar.id_sap,area:a.p_area||(ua&&ua.area),cantidad:a.p_cantidad||0,formato:a.p_formato,factor:a.p_factor,sin_stock:a.p_sin_stock})}},
+ inventario_anadir_areas:a=>{const i=T.inventarios.find(x=>x.id===a.p_inventario);i.areas=[...new Set([...i.areas,...a.p_areas])]},
  inventario_estado:a=>{const i=T.inventarios.find(x=>x.id===a.p_inventario);i.estado=a.p_estado;if(a.p_estado==='cerrado'){i.cerrado_at=new Date().toISOString();i.cerrado_por='maestro'}},
  merma_registrar:a=>{const p=a.p;if((T.mermas_aportes||[]).some(x=>x.cliente_id&&x.cliente_id===p.cliente_id))return {repetido:true};
    let j=T.mermas_jornadas.find(x=>x.estado==='abierta'&&!!x.del_almacen===!!p.almacen&&(!p.almacen||x.restaurante_id===p.restaurante_id));if(!j){j={id:'j'+Math.random(),restaurante_id:p.restaurante_id,fecha:new Date().toISOString().slice(0,10),estado:'abierta',del_almacen:!!p.almacen};T.mermas_jornadas.push(j)}
