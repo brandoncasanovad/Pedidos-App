@@ -533,6 +533,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
     <button class="tab oculto" data-t="8" id="tab-mermas" onclick="goTab(8)"><svg class="ic"><use href="#i-merma"/></svg><span class="tl"> Mermas</span></button>
     <button class="tab oculto" data-t="9" id="tab-inv" onclick="goTab(9)"><svg class="ic"><use href="#i-clipboard"/></svg><span class="tl"> Inventario</span> <span class="dot" id="dot-inv" style="display:none">0</span></button>
     <button class="tab oculto" data-t="10" id="tab-tras" onclick="goTab(10)"><svg class="ic"><use href="#i-swap"/></svg><span class="tl"> Traspasos</span> <span class="dot" id="dot-tras" style="display:none">0</span></button>
+    <button class="tab oculto" data-t="11" id="tab-bit" onclick="goTab(11)"><svg class="ic"><use href="#i-note"/></svg><span class="tl"> Bitácora</span></button>
     <button class="tab oculto" data-t="6" id="tab-res" onclick="goTab(6)"><svg class="ic"><use href="#i-chart"/></svg><span class="tl"> Resumen</span> <span class="dot" id="dot-res" style="display:none">0</span></button>
     <button class="tab active" data-t="0" onclick="goTab(0)"><svg class="ic"><use href="#i-cart"/></svg><span class="tl"> Pedidos</span></button>
     <button class="tab" data-t="7" id="tab-86" onclick="goTab(7)" title="Lista 86 (faltantes)"><svg class="ic"><use href="#i-box-off"/></svg><span class="tl"> 86</span> <span class="dot" id="dot-86" style="display:none">0</span></button>
@@ -881,6 +882,18 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
   <div id="tr-nuevo"></div>
   <div id="tr-historico" style="display:none"></div>
 </div>
+
+<!-- ============ BITÁCORA ============ -->
+<div class="screen" id="s11">
+  <div class="subtabs">
+    <button id="bi-st-turno" class="on" onclick="subBitacora('turno')"><svg class="ic"><use href="#i-clipboard"/></svg> Turno</button>
+    <button id="bi-st-mes" onclick="subBitacora('mes')"><svg class="ic"><use href="#i-calendar"/></svg> Mes</button>
+    <button id="bi-st-gerente" onclick="subBitacora('gerente')"><svg class="ic"><use href="#i-sliders"/></svg> Gerente</button>
+  </div>
+  <div id="bi-turno"></div>
+  <div id="bi-mes" style="display:none"></div>
+  <div id="bi-gerente" style="display:none"></div>
+</div>
 </div>
 
 <!-- Conexión (solo si config.js está vacío) -->
@@ -1049,6 +1062,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <script src="js/enlaces.js"></script>
 <script src="js/altas.js"></script>
 <script src="js/traspasos.js"></script>
+<script src="js/bitacora.js"></script>
 <script src="js/catalogo.js"></script>
 <script>
 // Arranque

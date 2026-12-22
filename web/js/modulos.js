@@ -9,7 +9,8 @@ const MODULOS={
   pedidos:{nombre:'Pedidos',icono:'cart',txt:'Pedir al almacén, lista 86 y albaranes'},
   mermas:{nombre:'Mermas',icono:'merma',txt:'Registrar mermas y caducidades y exportarlas al ERP'},
   inventarios:{nombre:'Inventarios',icono:'clipboard',txt:'Contar por ubicación y exportar a SAP'},
-  traspasos:{nombre:'Traspasos',icono:'swap',txt:'Enviar mercancía a otro restaurante del mismo almacén y recibir la que te envían'}
+  traspasos:{nombre:'Traspasos',icono:'swap',txt:'Enviar mercancía a otro restaurante del mismo almacén y recibir la que te envían'},
+  bitacora:{nombre:'Bitácora',icono:'note',txt:'Tareas de apertura y cierre, notas, averías y calendario del mes'}
 };
 // Lo que hace cada función vista desde el almacén
 const TXT_ALM={traspasos:'Pasar mercancía de un restaurante a otro',pedidos:'Preparar los pedidos de los restaurantes, albaranes y lista 86',mermas:'Mermas de cada restaurante por área, con Excel por área',inventarios:'Contar el surtido de cada restaurante por área'};
@@ -154,16 +155,19 @@ function modulosDisponibles(){
   if(P.mermas||P.caducidades)m.push('mermas');
   if(P.inventarios)m.push('inventarios');
   if(P.traspasos)m.push('traspasos');
+  if(P.bitacora)m.push('bitacora');
   return m;
 }
 // ¿La pestaña n pertenece al módulo abierto? (Ajustes y Administración son comunes)
 function enModulo(n){
-  if(n===3||n===4)return true;
   const m=UI.modulo||'pedidos';
+  if(n===3)return m!=='bitacora';   // la bitácora se ajusta en su pestaña Gerente
+  if(n===4)return true;
   if(n===5)return true;   // Caducidades: en todas las funciones (pedido por Brandon el 14/12)
   if(n===8)return m==='mermas';
   if(n===9)return m==='inventarios';
   if(n===10)return m==='traspasos';
+  if(n===11)return m==='bitacora';
   return m==='pedidos';
 }
 function decidirModulo(){
@@ -275,6 +279,10 @@ async function estadosFunciones(mods){
     if(mods.includes('traspasos')){
       const{count}=await sb.from('traspasos').select('id',{count:'exact',head:true}).eq('destino_id',R.id).eq('estado','enviado').is('anulado_at',null);
       pon('traspasos',count?count+(count===1?' por recibir':' por recibir'):'','b-am');pintarDotTr(count||0);
+    }
+    if(mods.includes('bitacora')){
+      const{data}=await sb.rpc('bitacora_dia',{p_restaurante:R.id});
+      if(data){const n=data.tareas.filter(t=>!t.hecha_at).length,a=data.averias.length;pon('bitacora',data.pendiente?'Relevo por leer':n?n+(n===1?' tarea por hacer':' tareas por hacer'):a?a+(a===1?' avería abierta':' averías abiertas'):'',data.pendiente||n?'b-am':'b-r')}
     }
   }catch(e){}
 }

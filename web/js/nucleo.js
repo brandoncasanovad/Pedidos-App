@@ -342,7 +342,7 @@ function tipoAcceso(r){
 }
 // Permisos en un restaurante (el servidor los comprueba también)
 function permisosDe(r){
-  const todo={pedidos:true,albaranes:true,catalogo:true,personalizar:true,almacen:true,caducidades:true,informes:true,mermas:true,inventarios:true,traspasos:true};
+  const todo={pedidos:true,albaranes:true,catalogo:true,personalizar:true,almacen:true,caducidades:true,informes:true,mermas:true,inventarios:true,traspasos:true,bitacora:true,bitacora_gestion:true};
   if(!r)return {};
   if(UI.rol?.superadmin&&UI.enAlmacen)return {almacen:true,albaranes:true,caducidades:true,mermas:true,inventarios:true,traspasos:true};   // el maestro viendo el almacén
   if(UI.rol?.superadmin||r.owner_id===UI.user?.id)return todo;
@@ -351,7 +351,7 @@ function permisosDe(r){
   if(a.tipo==='almacen')return {almacen:true,albaranes:true,caducidades:true,mermas:true,inventarios:true,traspasos:true};
   if(a.tipo==='supervisor')return {...todo,almacen:false};   // supervisor: todo menos preparar pedidos
   const p=a.permisos||{};
-  return {pedidos:p.pedidos!==false,albaranes:!!p.albaranes,catalogo:!!p.catalogo,personalizar:!!p.personalizar,caducidades:!!p.caducidades,informes:!!p.informes,mermas:!!p.mermas,inventarios:!!p.inventarios,traspasos:!!p.traspasos};
+  return {pedidos:p.pedidos!==false,albaranes:!!p.albaranes,catalogo:!!p.catalogo,personalizar:!!p.personalizar,caducidades:!!p.caducidades,informes:!!p.informes,mermas:!!p.mermas,inventarios:!!p.inventarios,traspasos:!!p.traspasos,bitacora:!!p.bitacora,bitacora_gestion:!!p.bitacora_gestion};
 }
 function puedeCambiar(){return UI.rol?.superadmin||(UI.restaurantes||[]).length>1}
 function mostrarSelector(){
@@ -377,7 +377,7 @@ async function abrirRestaurante(r,almacen=false){
   // Otro restaurante (o entrar o salir del almacén): nada del anterior puede quedarse a la vista
   const cambia=!R||R.id!==r.id||antes!==UI.enAlmacen;
   if(cambia){
-    soltarInv();
+    soltarInv();soltarBit();
     Object.assign(MER,{jornada:null,lista:[],aportes:[],frecT:0,zona:undefined,marca:{},sec:'',busca:''});
     Object.assign(TRA,{de:null,a:null,marca:{},zona:undefined,sec:'',busca:'',hist:[]});
   }
@@ -395,7 +395,7 @@ async function abrirRestaurante(r,almacen=false){
   pintarMarca();
   // Primera pestaña permitida: el almacén empieza en Almacén
   if(UI.tab===4||!pestanaVisible(UI.tab)||(!UI.yaAbierto&&['maestro','supervisor'].includes(tipoCuenta()))||antes!==UI.enAlmacen||modAntes!==UI.modulo)goTab(primeraPestana());
-  else if(cambia&&[3,8,9,10].includes(UI.tab))goTab(UI.tab);   // estas pestañas cargan sus datos al abrirse
+  else if(cambia&&[3,8,9,10,11].includes(UI.tab))goTab(UI.tab);   // estas pestañas cargan sus datos al abrirse
   UI.yaAbierto=true;
   await cargarTodo();
   suscribir();
@@ -465,11 +465,12 @@ function pestanaPermitida(n){
   if(n===8)return !!R&&!!P.mermas;
   if(n===9)return !!R&&!!P.inventarios;
   if(n===10)return !!R&&!!P.traspasos;
+  if(n===11)return !!R&&!!P.bitacora&&!vistaAlmacen();
   return false;
 }
 function pestanaVisible(n){return pestanaPermitida(n)&&(typeof enModulo!=='function'||enModulo(n))}
 function primeraPestana(){
-  const orden=UI.modulo==='mermas'?[8,5,3,4]:UI.modulo==='inventarios'?[9,3,4]:UI.modulo==='traspasos'?[10,3,4]:(tipoCuenta()==='maestro'&&!UI.enAlmacen)||tipoCuenta()==='supervisor'?[6,1,0,2,5,7,3,4]:[1,0,2,5,6,7,3,4];
+  const orden=UI.modulo==='mermas'?[8,5,3,4]:UI.modulo==='inventarios'?[9,3,4]:UI.modulo==='traspasos'?[10,3,4]:UI.modulo==='bitacora'?[11,5,4]:(tipoCuenta()==='maestro'&&!UI.enAlmacen)||tipoCuenta()==='supervisor'?[6,1,0,2,5,7,3,4]:[1,0,2,5,6,7,3,4];
   return orden.find(pestanaVisible)??0;
 }
 
@@ -553,6 +554,7 @@ function recargarEnBreve(que){
     else if(que==='albaranes')cargarAlbaranes();
     else if(que==='caducidades'&&typeof cargarCaducidades==='function')cargarCaducidades();
     else if(que==='faltantes')cargarFaltantes();
+    else if(que==='bitacora'){if(UI.tab===11)refrescarBit()}
     else if(que==='mermas'&&UI.tab===8&&!$('hoja'))cargarMermas();
     else if(que==='productos'){if((UI.P||{}).pedidos||(UI.P||{}).catalogo)cargarCatalogo();if((UI.P||{}).almacen){UI.extrasT=0;cargarPedidos()}}
     if(UI.tab===6&&que!=='productos')cargarResumen();
@@ -573,6 +575,10 @@ function suscribir(){
     .on('postgres_changes',ff('albaranes'),()=>recargarEnBreve('albaranes'))
     .on('postgres_changes',ff('caducidades'),()=>recargarEnBreve('caducidades'))
     .on('postgres_changes',{event:'*',schema:'public',table:'mermas',filter:'restaurante_id=eq.'+R.id},()=>recargarEnBreve('mermas'))
+    .on('postgres_changes',{event:'*',schema:'public',table:'bitacora_tareas',filter:'restaurante_id=eq.'+R.id},()=>recargarEnBreve('bitacora'))
+    .on('postgres_changes',{event:'*',schema:'public',table:'bitacora_notas',filter:'restaurante_id=eq.'+R.id},()=>recargarEnBreve('bitacora'))
+    .on('postgres_changes',{event:'*',schema:'public',table:'bitacora_eventos',filter:'restaurante_id=eq.'+R.id},()=>recargarEnBreve('bitacora'))
+    .on('postgres_changes',{event:'*',schema:'public',table:'bitacora_relevos',filter:'restaurante_id=eq.'+R.id},()=>recargarEnBreve('bitacora'))
     .on('postgres_changes',ff('faltantes'),p=>{
       if(p.eventType==='INSERT'&&p.new&&!p.new.resuelto_at&&p.new.creado_por!==UI.cuenta)toast(I('box-off')+' Lista 86: falta «'+esc(p.new.nombre)+'»'+(verTodos()?' · '+esc(restDe(p.new.restaurante_id).nombre):''),true);
       recargarEnBreve('faltantes');
@@ -629,6 +635,7 @@ function goTab(n){
   if(n===8)cargarMermas();
   if(n===9){if(INV.sub==='historico')cargarHistoricoInv();else cargarInventario()}
   if(n===10)cargarTraspasos();
+  if(n===11)cargarBitacora();
   if(n===5)cargarCaducidades();
   if(n===7)cargarFaltantes();
   if(n===6){cargarResumen();pollTimer=setInterval(cargarResumen,120000)}

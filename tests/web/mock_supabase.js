@@ -30,7 +30,7 @@ function q(t){const f=[];const b={select(){return b},order(){return b},limit(){r
  eq(c,v){f.push(r=>r[c]===v);return b},in(c,v){f.push(r=>v.includes(r[c]));return b},is(c,v){f.push(r=>(r[c]??null)===v);return b},
  neq(){return b},gte(){return b},lte(){return b},lt(){return b},gt(){return b},not(){return b},or(){return b},ilike(){return b},
  maybeSingle(){b._one=1;return b},single(){b._one=1;return b},
- insert(x){(Array.isArray(x)?x:[x]).forEach(r=>(T[t]=T[t]||[]).push({id:'n'+Math.random(),activo:true,...r}));return b},update(x){b._upd=x;return b},upsert(){return b},delete(){b._del=1;return b},
+ insert(x){(Array.isArray(x)?x:[x]).forEach(r=>(T[t]=T[t]||[]).push({id:'n'+Math.random(),activo:true,creado:new Date().toISOString(),...(t==='bitacora_tareas'?{quitada:false}:{}),...r}));return b},update(x){b._upd=x;return b},upsert(){return b},delete(){b._del=1;return b},
  then(res,rej){let d=(T[t]||[]).filter(r=>f.every(x=>x(r)));if(b._upd)d.forEach(r=>Object.assign(r,b._upd));if(b._del)T[t]=T[t].filter(r=>!d.includes(r));
   return Promise.resolve({data:b._one?d[0]||null:d,error:null,count:d.length}).then(res,rej)}};return b}
 const RPC={
@@ -54,6 +54,15 @@ const RPC={
    if(a.p_cantidad!==null||a.p_sin_stock){const ar=articulos.find(x=>x.id===a.p_articulo),ua=T.ubicacion_articulos.find(x=>x.articulo_id===a.p_articulo);
    T.inventario_lineas.push({id:'l'+Math.random(),inventario_id:a.p_inventario,articulo_id:a.p_articulo,nombre:ar.nombre,id_sap:ar.id_sap,area:a.p_area||(ua&&ua.area),cantidad:a.p_cantidad||0,formato:a.p_formato,factor:a.p_factor,sin_stock:a.p_sin_stock})}},
  inventario_anadir_areas:a=>{const i=T.inventarios.find(x=>x.id===a.p_inventario);i.areas=[...new Set([...i.areas,...a.p_areas])]},
+ bitacora_dia:a=>{const h=new Date(Date.now()-5*36e5).toISOString().slice(0,10),f=a.p_fecha||h,B=k=>(T['bitacora_'+k]=T['bitacora_'+k]||[]).filter(x=>x.restaurante_id===a.p_restaurante);
+   B('plantillas').filter(p=>p.activo!==false&&!T.bitacora_tareas?.some(t=>t.plantilla_id===p.id&&t.fecha===h)).forEach(p=>(T.bitacora_tareas=T.bitacora_tareas||[]).push({id:'bt'+Math.random(),restaurante_id:p.restaurante_id,fecha:h,turno:p.turno,texto:p.texto,plantilla_id:p.id,quitada:false}));
+   const t=B('tareas').filter(x=>!x.quitada),n=B('notas'),r=B('relevos'),u=r[r.length-1];
+   return {fecha:f,hoy:h,tareas:t.filter(x=>x.fecha===f),sin_hacer:t.filter(x=>x.fecha<h&&!x.hecha_at),notas:n.filter(x=>x.fecha===f),averias:n.filter(x=>x.tipo==='averia'&&!x.resuelta_at),eventos:B('eventos').filter(x=>x.fecha===f),relevos:r.filter(x=>x.fecha===f),
+     pendiente:u&&!u.leido_at?{...u,notas:n.filter(x=>x.fecha===u.fecha&&x.turno===u.turno),sin_hacer:t.filter(x=>x.fecha===u.fecha&&x.turno===u.turno&&!x.hecha_at).map(x=>x.texto)}:null}},
+ bitacora_marcar:a=>{const x=T[a.p_tipo==='tarea'?'bitacora_tareas':'bitacora_eventos'].find(y=>y.id===a.p_id);x.hecha_at=a.p_hecha?new Date().toISOString():null;x.hecha_por=a.p_hecha?(a.p_persona||'maestro'):null;return {hecha_at:x.hecha_at,hecha_por:x.hecha_por}},
+ bitacora_averia:a=>{const x=T.bitacora_notas.find(y=>y.id===a.p_id);if(a.p_resuelta){x.resuelta_at=new Date().toISOString();x.resuelta_por=a.p_persona||'maestro';x.resuelta_nota=a.p_nota}else x.cita=a.p_cita},
+ bitacora_leer:a=>{const x=T.bitacora_relevos.find(y=>y.id===a.p_relevo);x.leido_at=new Date().toISOString();x.leido_por=a.p_persona||'maestro'},
+ bitacora_cerrar_turno:a=>{(T.bitacora_relevos=T.bitacora_relevos||[]).push({id:'br'+Math.random(),restaurante_id:a.p_restaurante,fecha:a.p_fecha,turno:a.p_turno,nota:a.p_nota,cerrado_at:new Date().toISOString(),cerrado_por:a.p_persona||'maestro'});return {sin_hacer:0}},
  sap_marcar:a=>{const x=T[{merma:'mermas_jornadas',inventario:'inventarios',traspaso:'traspasos',albaran:'albaranes'}[a.p_tipo]].find(y=>y.id===a.p_id);x.sap_at=a.p_cargado?new Date().toISOString():null;x.sap_por=a.p_cargado?(a.p_persona||'maestro'):null;return {sap_at:x.sap_at,sap_por:x.sap_por}},
  inventario_estado:a=>{const i=T.inventarios.find(x=>x.id===a.p_inventario);i.estado=a.p_estado;if(a.p_estado==='cerrado'){i.cerrado_at=new Date().toISOString();i.cerrado_por='maestro'}},
  merma_registrar:a=>{const p=a.p;if((T.mermas_aportes||[]).some(x=>x.cliente_id&&x.cliente_id===p.cliente_id))return {repetido:true};
