@@ -71,7 +71,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v58`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v59`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.1.0** («Wareorders», compilada el 14/12 con OK de Brandon). **Desde la 1.1.0 cargan `https://app.wareorders.com/`** (`app.windows[0].url`; `capabilities/default.json` → `remote.urls`), así que se actualizan solas al publicar la web: solo hay que recompilar si cambia la propia app (icono, nombre, permisos). Necesitan conexión la primera vez; luego el `sw.js` sirve la caché sin red. El `identifier` no se toca. |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
@@ -235,10 +235,12 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   - Muestra el logo del local y la zona del dispositivo, los nombres ya usados ahí y «Otra persona».
   - Permite quitar un nombre de la lista y cambiar la zona.
   - El nombre elegido va en los pedidos.
-- **«¿Qué vas a hacer?»:**
-  - Saluda («Hola, Laura») y muestra las funciones con su estado: pedidos en curso o productos en el 86, mermas sin exportar e inventarios abiertos.
-  - Arriba está «No soy Laura».
-  - Con una sola función, entra directo. El almacén también pasa por aquí (Pedidos, Mermas, Inventarios y Traspasos).
+- **Pantalla de inicio (v26, `pintarFunciones` en `modulos.js` y `…InicioBit` en `bitacora.js`):**
+  - Arriba, el nombre del local en grande (cambia de restaurante), el saludo, la fecha, «No soy Laura» y la inicial, que abre «Mi cuenta».
+  - Lo principal es el **turno de ahora** de la Bitácora: progreso, relevo sin leer, averías abiertas, hasta 4 tareas que se marcan ahí mismo (primero lo pendiente y prioritario), «Abrir bitácora» y «Anotar». Siempre es de hoy y se actualiza sola.
+  - Debajo, el próximo evento y las demás funciones en botones pequeños: lo pendiente o «Al día».
+  - Sin permiso de Bitácora salen solo las funciones. Con una sola función, entra directo. El almacén ve lo mismo con su bitácora.
+  - Propuestas A–D: https://claude.ai/artifact/QJFopJGi74aYW52PMfifmc (elegida la A).
 - El maestro y el almacén no pasan por «¿Quién eres?».
 - **Menú de cuenta:**
   - Panel que sube desde abajo, con tres secciones: «Dónde estás» (persona, restaurante, función y zona), «Este dispositivo» (interruptores de avisos, notificaciones y vista grande) y «Cuenta» (cambiar mi contraseña y panel de administración).
@@ -313,9 +315,9 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - El que recibe: aviso push, «N por recibir» en «¿Qué vas a hacer?», punto en la pestaña y bloque «Por recibir» con «Confirmar recepción» (corrige lo que no llegó y añade nota; queda «Recibido» o «Recibido con incidencias»).
 - El que envía puede anularlo mientras no se haya recibido. El almacén ve también estos traspasos (sin Excel, que es del restaurante).
 
-**Avisos en «¿Qué vas a hacer?» (22/12)**
+**Avisos en la pantalla de inicio (22/12)**
 - El nombre grande de arriba es el botón para cambiar de restaurante.
-- «N operaciones por cargar» cuenta lo terminado sin marcar «Cargado en SAP» (`porCargarSap` en `modulos.js`), también en el almacén. Sustituye a «sin exportar».
+- «N por cargar» cuenta lo terminado sin marcar «Cargado en SAP» (`porCargarSap` en `modulos.js`), también en el almacén. Sustituye a «sin exportar».
 - Tarjeta para activar las notificaciones si el dispositivo no las tiene; «Ahora no» la esconde 7 días.
 
 **Históricos (14/12, v18)** — mermas, albaranes (pedidos), inventarios y traspasos
@@ -449,9 +451,6 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 ### Siguiente
 
-**0. Rediseño de la pantalla de inicio** · Brandon elige
-- La Bitácora pasa a ser lo principal y las demás funciones, secundarias. Tres propuestas en https://claude.ai/artifact/QJFopJGi74aYW52PMfifmc
-
 **1. Resolver la hoja «Revisar» del Excel maestro v5** · necesita a Brandon
 - El **514488** lo comparten SALCHICHON IB LONCH 100GR (lo tiene puesto) y QUESO CUÑA CORTADA SEMICURADO 500 GR (sin ID SAP). ¿De cuál es?
 - ¿Manzanilla (381880) = MANZANILLA? ¿CROISSANT SEMILLADO (249834) = Croissant semillado (240246)?
@@ -523,7 +522,8 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 | (datos) | Entre las 06:24 y las 06:25 UTC se importó el Excel del almacén de Reserva Ibérica en el catálogo maestro con «Sobrescribir»: 5 artículos nuevos, 33 nombres cambiados y 101 unidades pasadas a cj / un,cj. |
 | (datos) | Cargado el «Catalogo maestro Wareorders v5» desde la app: 695 artículos (35 nuevos, 111 corregidos: recupera los nombres y unidades que estropeó la importación de las 06:24 UTC) y 880 filas de inventario. Ubicaciones Restaurant y Almacen en Beercode (242 y 210 productos) y Reserva Ibérica (162 y 108). El surtido no cambia (1.298). |
 | (este) | **v20:** «Almacen» se cuenta desde Almacén con las áreas del Excel y deja de salir en el restaurante. Arreglado: al cambiar de restaurante con Inventarios, Mermas, Traspasos o Ajustes abierto se quedaban los datos del anterior. Caché `pedidos-v53`. |
-| (este) | **v25:** personas por local, supervisor con almacén, «Crear otro igual» y nombre grande para cambiar de restaurante. Caché `pedidos-v58`. |
+| (este) | **v26:** pantalla de inicio nueva con el turno de la Bitácora como lo principal. Solo web, sin cambios en la base. Caché `pedidos-v59`. |
+| `4aad1fb` | **v25:** personas por local, supervisor con almacén, «Crear otro igual» y nombre grande para cambiar de restaurante. Caché `pedidos-v58`. |
 | `2bd0412` | **v24:** bitácora del almacén, crear en varios locales, «operaciones por cargar» y recordatorio de notificaciones. Caché `pedidos-v57`. |
 | `e119526` | **v23:** función Bitácora. Caché `pedidos-v56`. |
 | `97b7188` | **v22:** «Cargado en SAP» en los históricos de inventarios, mermas, traspasos y albaranes. Caché `pedidos-v55`. |

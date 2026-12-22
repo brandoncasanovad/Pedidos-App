@@ -156,7 +156,7 @@ async function accionCuenta(v){
   const interruptor={avisos:1,push:1,grande:1}[v];
   if(!interruptor)cerrarHoja();
   if(v==='cambiar')mostrarSelector();
-  else if(v==='admin')goTab(4);
+  else if(v==='admin'){ocultarLanzador();goTab(4)}
   else if(v==='enlaces')hojaEnlacesRestaurante();
   else if(v==='misenlaces')hojaMisEnlaces();
   else if(v==='modulo')mostrarLanzador();
@@ -567,7 +567,7 @@ function recargarEnBreve(que){
     else if(que==='albaranes')cargarAlbaranes();
     else if(que==='caducidades'&&typeof cargarCaducidades==='function')cargarCaducidades();
     else if(que==='faltantes')cargarFaltantes();
-    else if(que==='bitacora'){if(UI.tab===11)refrescarBit()}
+    else if(que==='bitacora'){if(document.body.classList.contains('lanzador-on'))cargarInicioBit();else if(UI.tab===11)refrescarBit()}
     else if(que==='mermas'&&UI.tab===8&&!$('hoja'))cargarMermas();
     else if(que==='productos'){if((UI.P||{}).pedidos||(UI.P||{}).catalogo)cargarCatalogo();if((UI.P||{}).almacen){UI.extrasT=0;cargarPedidos()}}
     if(UI.tab===6&&que!=='productos')cargarResumen();

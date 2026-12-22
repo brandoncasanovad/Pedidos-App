@@ -21,8 +21,8 @@ with sync_playwright() as p:
   ok=lambda pg,t:(pg.click(f'#dlg-botones button:has-text("{t}")'),w(pg))
   pg=abrir()
   pg.click('#selector-lista .sel-rest >> nth=0');w(pg,600)
-  espera(pg.locator('.lz-card:has-text("Bitácora")').count()==1,'sale la función Bitácora')
-  pg.click('.lz-card:has-text("Bitácora")');w(pg,600);limpio(pg)
+  espera(pg.locator('.lz-bit button:has-text("Abrir bitácora")').count()==1,'sale la función Bitácora')
+  pg.click('.lz-bit button:has-text("Abrir bitácora")');w(pg,600);limpio(pg)
   # Gerente: predeterminadas
   pg.click('#bi-st-gerente');w(pg)
   for t,k in(('Temperaturas','apertura'),('Encender hornos','apertura'),('Sacar la basura','cierre')):
@@ -84,7 +84,7 @@ with sync_playwright() as p:
   espera(not pg.errs,'sin errores con cuenta de restaurante '+str(pg.errs[:2]));pg.close()
   # v24: varios locales a la vez, almacén y «por cargar»
   pg=abrir();pg.click('#selector-lista .sel-rest >> nth=0');w(pg,900)
-  t=pg.inner_text('.lz-card:has-text("Inventarios")');espera('1 operación por cargar' in t and 'sin exportar' not in pg.inner_text('#lanzador'),'las funciones dicen «por cargar» '+repr(t[-40:]))
+  t=pg.inner_text('.lz-card:has-text("Inventarios")');espera('1 por cargar' in t and 'sin exportar' not in pg.inner_text('#lanzador'),'las funciones dicen «por cargar» '+repr(t[-40:]))
   pg.evaluate("sb.rpc('sap_marcar',{p_tipo:'inventario',p_id:'i-old',p_cargado:true}).then(()=>pintarFunciones())");w(pg,600)
   espera('por cargar' not in pg.inner_text('.lz-card:has-text("Inventarios")'),'al marcarlo como cargado se quita el aviso')
   pg.evaluate("elegirModulo('bitacora')");w(pg,600);limpio(pg);pg.click('#bi-st-mes');w(pg)
@@ -102,8 +102,8 @@ with sync_playwright() as p:
   espera('Revisar transpaletas' in pg.inner_text('#bi-turno'),'la vista Almacén abre la bitácora del almacén')
   espera(not pg.errs,'sin errores '+str(pg.errs[:2]));pg.close()
   pg=abrir("{superadmin:false,tipo:'almacen',accesos:[{restaurante_id:'r1',tipo:'almacen',permisos:{}},{restaurante_id:'r2',tipo:'almacen',permisos:{}}]}");w(pg,400)
-  espera(pg.locator('.lz-card:has-text("Bitácora")').count()==1,'la cuenta de almacén tiene Bitácora')
-  pg.click('.lz-card:has-text("Bitácora")');w(pg,600);limpio(pg);espera(pg.locator('#bi-texto').count()==1 and not pg.locator('#bi-st-gerente').is_visible(),'la usa, sin pestaña Gerente')
+  espera(pg.locator('.lz-bit button:has-text("Abrir bitácora")').count()==1,'la cuenta de almacén tiene Bitácora')
+  pg.click('.lz-bit button:has-text("Abrir bitácora")');w(pg,600);limpio(pg);espera(pg.locator('#bi-texto').count()==1 and not pg.locator('#bi-st-gerente').is_visible(),'la usa, sin pestaña Gerente')
   pg.fill('#bi-texto','Falta un palet');pg.click('#bi-turno button:text-is("Anotar")');w(pg);espera(pg.evaluate("__T.bitacora_notas[0].restaurante_id")=='al1','sus notas van a la bitácora del almacén')
   espera(not pg.errs,'sin errores con cuenta de almacén '+str(pg.errs[:2]));pg.close()
   b.close()

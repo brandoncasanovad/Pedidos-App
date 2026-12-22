@@ -12,8 +12,6 @@ const MODULOS={
   traspasos:{nombre:'Traspasos',icono:'swap',txt:'Enviar mercancía a otro restaurante del mismo almacén y recibir la que te envían'},
   bitacora:{nombre:'Bitácora',icono:'note',txt:'Tareas de apertura y cierre, notas, averías y calendario del mes'}
 };
-// Lo que hace cada función vista desde el almacén
-const TXT_ALM={bitacora:'Tareas de apertura y cierre del almacén, notas, averías y calendario',traspasos:'Pasar mercancía de un restaurante a otro',pedidos:'Preparar los pedidos de los restaurantes, albaranes y lista 86',mermas:'Mermas de cada restaurante por área, con Excel por área',inventarios:'Contar el surtido de cada restaurante por área'};
 // En el almacén, Mermas e Inventario trabajan sobre el restaurante elegido en los chips (RM);
 // en un restaurante, RM es el propio restaurante (R).
 function enAlm(){return typeof vistaAlmacen==='function'&&vistaAlmacen()}
@@ -274,49 +272,44 @@ function confirmarQuien(){
   if(mods.length===1)elegirModulo(mods[0]);else pintarFunciones();
 }
 function noSoyYo(){try{sessionStorage.removeItem(claveQuien())}catch(e){}UI.quienSel='';pintarQuienEres()}
+// Pantalla de inicio: la Bitácora del turno es lo principal; las demás funciones, botones más pequeños debajo.
 function pintarFunciones(){
-  const mods=modulosDisponibles();
-  const multi=puedeCambiar()&&tipoCuenta()!=='almacen';
-  const nombre=usaQuien()&&DEV.persona?DEV.persona:(UI.cuenta&&!UI.cuenta.includes('@')?UI.cuenta:'');
+  const mods=modulosDisponibles(),bit=mods.includes('bitacora'),otras=mods.filter(k=>k!=='bitacora');
+  const multi=puedeCambiar()&&tipoCuenta()!=='almacen',quien=usaQuien()&&DEV.persona;
+  const nombre=quien?DEV.persona:(UI.cuenta&&!UI.cuenta.includes('@')?UI.cuenta:'');
   const local=R?(vistaAlmacen()?'Almacén':R.nombre):'Wareorders';
-  const arriba=usaQuien()&&DEV.persona?`<button class="lz-volver" onclick="noSoyYo()">${I('chevron-left')} No soy ${esc(DEV.persona)}</button>${mods.length>1?'<span class="lz-paso">Paso 2 de 2</span>':''}`:marcaWare();
-  $('lanzador').innerHTML=bandaEntrada(arriba,
-      `<div class="lz-hola"><span class="lz-ini">${esc((multi?local:nombre||local).charAt(0).toUpperCase())}</span><span>${multi?`<button class="lz-local-b" onclick="mostrarSelector()" aria-label="${esc(local)}: cambiar de restaurante">${esc(local)}${I('swap')}</button><small>${nombre?'Hola, '+esc(nombre)+' · ':''}Toca el nombre para cambiar</small>`
-        :`<b>${nombre?'Hola, '+esc(nombre):esc(local)}</b><small>${nombre?esc(local):''}${usaQuien()&&DEV.origen?' · '+esc(DEV.origen):''}</small>`}</span></div>`)+
-    `<div class="lz-hoja lz-hoja-gris"><div class="lz-hoja-in">
-      <h1 class="lz-tit">¿Qué vas a hacer?</h1>
+  $('lanzador').innerHTML=`<div class="lz-banda lz-banda-ini"><div class="lz-banda-in lz-cabeza"><div class="lz-cabeza-t">
+      ${multi?`<button class="lz-local-b" onclick="mostrarSelector()" aria-label="${esc(local)}: cambiar de restaurante">${esc(local)}${I('swap')}</button>`:`<b class="lz-local-n">${esc(local)}</b>`}
+      <small>${nombre?'Hola, '+esc(nombre)+' · ':''}${fechaBit(hoyBit()).replace(',','')}</small>
+      ${quien?`<button class="lz-volver" onclick="noSoyYo()">No soy ${esc(DEV.persona)}</button>${DEV.origen?`<small class="lz-zona">${I('pin')} ${esc(DEV.origen)}</small>`:''}`:''}</div>
+      <button class="lz-cuenta" onclick="menuCuenta()" aria-label="Mi cuenta">${nombre?esc(nombre.charAt(0).toUpperCase()):I('user')}</button></div></div>
+    <div class="lz-panel"><div class="lz-hoja-in">
+      ${bit?'<section class="lz-bit" id="lz-bit" aria-label="Bitácora"></section><div id="lz-prox"></div>':''}
+      <div class="lz-funciones">${otras.map(k=>`<button class="lz-card" onclick="elegirModulo('${k}')"><b>${I(MODULOS[k].icono)}${MODULOS[k].nombre}</b><span class="lz-estado" id="lz-est-${k}"></span></button>`).join('')}</div>
       <div id="lz-push"></div>
-      <div class="lz-funciones">${mods.map(k=>`<button class="lz-fun lz-card" onclick="elegirModulo('${k}')"><span class="lz-fun-ico">${I(MODULOS[k].icono)}</span>
-        <span class="lz-fun-txt"><b>${MODULOS[k].nombre}</b><small>${vistaAlmacen()&&TXT_ALM[k]||MODULOS[k].txt}</small><span class="lz-estado" id="lz-est-${k}"></span></span>${I('chevron-right')}</button>`).join('')}</div>
     </div></div>`;
+  if(bit){pintarInicioBit();cargarInicioBit()}
   estadosFunciones(mods);ofrecerPush();
 }
-// Una línea de estado por función (si falla o no hay nada que contar, no se muestra)
+// Una línea de estado por función: lo pendiente o «Al día» (si no se ha podido mirar, se queda en blanco)
 async function estadosFunciones(mods){
   if(!R)return;
-  const alm=vistaAlmacen(),pon=(k,t,cl)=>{const e=$('lz-est-'+k);if(e&&t){e.textContent=t;e.className='lz-estado badge '+(cl||'')}};
+  const alm=vistaAlmacen(),id=R.id,pon=(k,t)=>{const e=$('lz-est-'+k);if(e&&R&&R.id===id&&vistaAlmacen()===alm){e.textContent=t||'Al día';e.className='lz-estado'+(t?' pend':'')}};
   try{
-    const C=await porCargarSap(mods,alm),txt=n=>n?n+(n===1?' operación por cargar':' operaciones por cargar'):'',une=(...t)=>t.filter(Boolean).join(' · ');
-    if(mods.includes('pedidos')&&alm)pon('pedidos',txt(C.pedidos),'b-az');
+    const C=await porCargarSap(mods,alm),txt=n=>n?n+' por cargar':'',une=(...t)=>t.filter(Boolean).join(' · ');
+    if(mods.includes('pedidos')&&alm)pon('pedidos',txt(C.pedidos));
     if(mods.includes('pedidos')&&!alm){
       const F=(DB.faltantes||[]).filter(f=>!f.resuelto_at&&f.restaurante_id===R.id).length;
       const{count}=await sb.from('pedidos').select('id',{count:'exact',head:true}).eq('restaurante_id',R.id).eq('estado','pendiente');
-      pon('pedidos',une(count?count+(count===1?' pedido en curso':' pedidos en curso'):F?F+(F===1?' producto en el 86':' productos en el 86'):'',txt(C.pedidos)),count?'b-am':F?'b-r':'b-az');
+      pon('pedidos',une(count?count+(count===1?' pedido en curso':' pedidos en curso'):F?F+(F===1?' producto en el 86':' productos en el 86'):'',txt(C.pedidos)));
     }
-    if(mods.includes('mermas')){
-      pon('mermas',txt(C.mermas),'b-az');
-    }
+    if(mods.includes('mermas')&&(UI.P||{}).mermas)pon('mermas',txt(C.mermas));
     if(mods.includes('inventarios')){
-      const n=C.abiertos;pon('inventarios',une(n?n+(n===1?' abierto':' abiertos'):'',txt(C.inventarios)),C.inventarios?'b-az':'b-v');
+      const n=C.abiertos;pon('inventarios',une(n?n+(n===1?' abierto':' abiertos'):'',txt(C.inventarios)));
     }
     if(mods.includes('traspasos')){
       const{count}=alm?{count:0}:await sb.from('traspasos').select('id',{count:'exact',head:true}).eq('destino_id',R.id).eq('estado','enviado').is('anulado_at',null);
-      pon('traspasos',une(count?count+' por recibir':'',txt(C.traspasos)),count?'b-am':'b-az');pintarDotTr(count||0);
-    }
-    if(mods.includes('bitacora')){
-      await cargarLocalesBit();
-      const{data}=idBit()?await sb.rpc('bitacora_dia',{p_restaurante:idBit()}):{data:null};
-      if(data){const n=data.tareas.filter(t=>!t.hecha_at).length,a=data.averias.length;pon('bitacora',data.pendiente?'Relevo por leer':n?n+(n===1?' tarea por hacer':' tareas por hacer'):a?a+(a===1?' avería abierta':' averías abiertas'):'',data.pendiente||n?'b-am':'b-r')}
+      pon('traspasos',une(count?count+' por recibir':'',txt(C.traspasos)));pintarDotTr(count||0);
     }
   }catch(e){}
 }

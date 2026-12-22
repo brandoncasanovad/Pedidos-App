@@ -24,7 +24,7 @@ with sync_playwright() as p:
   # Maestro: selector → Bar Uno → pantalla de inicio
   pg.click('#selector-lista .sel-rest >> nth=0');pg.wait_for_timeout(700)
   espera(pg.evaluate("document.body.classList.contains('lanzador-on')"),'al entrar sale la pantalla de inicio')
-  espera(pg.locator('.lz-card').count()==5,'cinco funciones (con Traspasos y Bitácora)')
+  espera(pg.locator('.lz-card').count()==4 and pg.locator('.lz-bit').count()==1,'cinco funciones (con Traspasos y Bitácora)')
   pg.screenshot(path=str(OUT/'m1_inicio.png'))
   # Inventarios
   pg.click('.lz-card:has-text("Inventarios")');pg.wait_for_timeout(700)

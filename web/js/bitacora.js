@@ -71,6 +71,73 @@ function refrescarBit(){
 }
 function errorBit(e){toast(esRed(e)?I('wifi-off')+' Sin conexión: inténtalo cuando vuelva la red':(e.message||e),true)}
 
+// ---------- Pantalla de inicio: el turno de ahora ----------
+// Se carga aparte de la pestaña Turno, que puede estar en otro día.
+const INI={clave:'',dia:null,turno:'',prox:null,pasos:'',orden:[],error:''};
+const TAREAS_INICIO=4;
+let iniCarga=0;
+// El turno que toca: el cierre, desde las 16:00 o en cuanto se cierra la apertura
+function turnoAhoraBit(d){return (d.relevos||[]).some(r=>r.turno==='apertura')||new Date(Date.now()-5*36e5).getHours()>=11?'cierre':'apertura'}
+function claveInicioBit(){return (UI.user?.id||'')+'|'+(vistaAlmacen()?'almacen':R?R.id:'')}
+async function cargarInicioBit(){
+  if(!$('lz-bit')||!R)return;
+  const n=++iniCarga,clave=claveInicioBit(),vale=()=>n===iniCarga&&clave===claveInicioBit()&&$('lz-bit');
+  try{
+    await cargarLocalesBit();if(!vale())return;
+    const id=idBit();
+    if(!id){Object.assign(INI,{clave,dia:null,prox:null,error:vistaAlmacen()?'Esta cuenta no tiene ficha de almacén.':'No tienes la bitácora de este restaurante.'});return pintarInicioBit()}
+    const[D,E]=await Promise.all([sb.rpc('bitacora_dia',{p_restaurante:id}),
+      sb.from('bitacora_eventos').select('id,titulo,fecha,hora,hecha_at').eq('restaurante_id',id).is('hecha_at',null).gte('fecha',hoyBit()).order('fecha').order('hora').order('id').limit(1)]);
+    if(D.error)throw D.error;
+    const prox=(E.data||[])[0]||null;let pasos='';
+    if(prox){const{data}=await sb.from('bitacora_tareas').select('id,hecha_at').eq('evento_id',prox.id).eq('quitada',false);if(data&&data.length)pasos=data.filter(t=>t.hecha_at).length+' de '+data.length+' tareas'}
+    if(!vale())return;
+    const turno=turnoAhoraBit(D.data);
+    if(INI.clave!==clave||INI.turno!==turno)INI.orden=[];
+    Object.assign(INI,{clave,dia:D.data,turno,prox,pasos,error:''});
+  }catch(e){if(!vale())return;if(INI.clave!==clave||!INI.dia)Object.assign(INI,{clave,dia:null,prox:null});INI.error=esRed(e)?'Sin conexión. La bitácora necesita internet.':(e.message||String(e))}
+  pintarInicioBit();
+}
+// Primero lo que falta (lo prioritario, arriba). Al marcar una no se mueve de sitio; cuando están todas las que se ven, entran las siguientes
+function tareasInicioBit(T){
+  let L=INI.orden.map(id=>T.find(t=>t.id===id)).filter(Boolean);
+  if(L.length<Math.min(TAREAS_INICIO,T.length)||L.every(t=>t.hecha_at))
+    L=[...T].sort((a,b)=>!!a.hecha_at-!!b.hecha_at||!!b.prioridad-!!a.prioridad).slice(0,TAREAS_INICIO);
+  INI.orden=L.map(t=>t.id);return L;
+}
+function pintarInicioBit(){
+  const c=$('lz-bit');if(!c)return;
+  const d=INI.clave===claveInicioBit()?INI.dia:null,error=INI.clave===claveInicioBit()?INI.error:'';
+  const pie=`<div class="lz-bit-pie"><button class="btn btn-tinta" onclick="abrirBitInicio()">Abrir bitácora</button><button class="btn btn-borde" onclick="abrirBitInicio('anotar')">Anotar</button></div>`;
+  if(!d){c.innerHTML=`<div class="lz-bit-cab"><span><h1>Bitácora</h1><p>${esc(error||'Cargando…')}</p></span></div>${pie}`;$('lz-prox').innerHTML='';return}
+  const T=d.tareas.filter(t=>t.turno===INI.turno),h=T.filter(t=>t.hecha_at).length,q=T.length-h,L=tareasInicioBit(T),cerrado=d.relevos.some(r=>r.turno===INI.turno);
+  const p=d.pendiente&&!(d.pendiente.fecha===d.fecha&&d.pendiente.turno===INI.turno)?d.pendiente:null;
+  const res=p?p.nota||(p.notas[0]||{}).texto||(p.sin_hacer.length?'Quedó sin hacer: '+p.sin_hacer.join(', '):'Sin novedades.'):'',a=d.averias.length,e=INI.prox;
+  c.innerHTML=`<div class="lz-bit-cab"><span><h1>Turno de ${TURNOS_BIT[INI.turno].toLowerCase()}</h1><p>${error?esc(error):cerrado?'Turno cerrado'+(q?' · '+q+' sin hacer':''):!T.length?'Sin tareas en este turno':q?(q===1?'Queda 1 tarea':'Quedan '+q+' tareas'):'Todo hecho'}</p></span>${T.length?`<b class="lz-bit-n${q?'':' ok'}">${h}/${T.length}</b>`:''}</div>
+    ${T.length?`<div class="lz-bit-barra"><i style="width:${Math.round(h*100/T.length)}%"></i></div>`:''}
+    ${p?`<div class="lz-bit-av"><span><b>Relevo ${p.turno==='cierre'?'del cierre':'de la apertura'} sin leer.</b> <span class="lz-bit-res">${esc(res)}</span></span><button class="btn btn-sm" onclick="abrirBitInicio()">Leer</button></div>`:''}
+    ${a?`<div class="lz-bit-av averia"><span><b>${a===1?'1 avería abierta':a+' averías abiertas'}.</b> <span class="lz-bit-res">${esc(d.averias[0].texto)}</span></span><button class="btn btn-sm" onclick="abrirBitInicio()">Ver</button></div>`:''}
+    ${L.map(t=>`<button class="lz-tarea${t.hecha_at?' hecha':''}" data-id="${t.id}" aria-pressed="${!!t.hecha_at}" onclick="marcarInicioBit('${t.id}',this)"><i>${t.hecha_at?I('check'):''}</i><span>${esc(t.texto)}${t.hecha_at&&t.hecha_por?`<small>${esc(corto86(t.hecha_por))}</small>`:t.persona?`<small>Para ${esc(t.persona)}</small>`:''}</span>${t.prioridad&&!t.hecha_at?'<em class="badge b-r">Prioridad</em>':''}</button>`).join('')}
+    ${T.length>L.length?`<button class="btn-link lz-bit-mas" onclick="abrirBitInicio()">Ver las ${T.length} tareas</button>`:''}
+    ${!T.length&&gestionBit()?`<button class="btn-link lz-bit-mas" onclick="abrirBitInicio('gerente')">${I('plus')} Poner las tareas de cada turno</button>`:''}${pie}`;
+  $('lz-prox').innerHTML=e?`<button class="lz-prox" onclick="abrirBitInicio('mes')"><span class="lz-prox-d"><b>${Number(e.fecha.slice(8))}</b>${fechaBit(e.fecha,{month:'short'}).replace('.','')}</span><span><b>${esc(e.titulo)}</b><small>${e.fecha===d.hoy?'Hoy':'Próximo evento'}${e.hora?' · '+e.hora.slice(0,5):''}${INI.pasos?' · '+INI.pasos:''}</small></span>${I('chevron-right')}</button>`:'';
+}
+async function marcarInicioBit(id,b){
+  const t=INI.dia&&INI.dia.tareas.find(x=>x.id===id);if(!t)return;
+  b.disabled=true;
+  const{data,error}=await sb.rpc('bitacora_marcar',{p_tipo:'tarea',p_id:id,p_hecha:!t.hecha_at,p_persona:personaBit()});
+  if(error){b.disabled=false;return errorBit(error)}
+  Object.assign(t,data);const v=INI.dia.tareas.find(x=>x.id===id);if(v)Object.assign(v,data);
+  pintarInicioBit();document.querySelector(`.lz-tarea[data-id="${id}"]`)?.focus({preventScroll:true});
+}
+// Entra en la Bitácora de hoy por donde toca
+function abrirBitInicio(que){
+  BIT.fecha=null;BIT.turno=INI.clave===claveInicioBit()&&INI.turno||null;BIT.anotar=que==='anotar';
+  BIT.sub=que==='mes'||que==='gerente'?que:'turno';
+  if(que==='mes'&&INI.prox){BIT.sel=INI.prox.fecha;BIT.mes=BIT.sel.slice(0,7)}
+  elegirModulo('bitacora');
+}
+
 // ---------- Turno ----------
 async function cargarTurnoBit(){
   const n=++bitCarga;
@@ -78,8 +145,9 @@ async function cargarTurnoBit(){
   if(n!==bitCarga)return;
   if(error){$('bi-turno').innerHTML=`<div class="empty">${esRed(error)?'Sin conexión. La bitácora necesita internet.':esc(error.message)}</div>`;return}
   BIT.dia=data;
-  if(!BIT.turno){const cerrada=(data.relevos||[]).some(r=>r.turno==='apertura');BIT.turno=cerrada||new Date(Date.now()-5*36e5).getHours()>=11?'cierre':'apertura'}
+  if(!BIT.turno)BIT.turno=turnoAhoraBit(data);
   pintarTurnoBit();
+  if(BIT.anotar){BIT.anotar=false;const t=$('bi-texto');if(t){t.scrollIntoView({block:'center'});t.focus()}}
 }
 function filaCheckBit(tipo,x,titulo,detalle,extra){
   const h=!!x.hecha_at;

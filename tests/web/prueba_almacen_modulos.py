@@ -29,7 +29,7 @@ with sync_playwright() as p:
   # Al abrir, el almacén ve «¿Qué vas a hacer?» con sus cuatro funciones (como los restaurantes)
   espera(pg.evaluate('UI.modulo') is None and pg.evaluate("document.body.classList.contains('lanzador-on')"),'al abrir, el almacén ve «¿Qué vas a hacer?»')
   espera(pg.evaluate('modulosDisponibles()')==['pedidos','mermas','inventarios','traspasos','bitacora'],'el almacén tiene sus cinco funciones')
-  espera(pg.locator('.lz-card').count()==5 and pg.locator('.lz-card:has-text("Traspasos")').count()==1,'cinco tarjetas, con Traspasos y Bitácora')
+  espera(pg.locator('.lz-card').count()==4 and pg.locator('.lz-bit').count()==1 and pg.locator('.lz-card:has-text("Traspasos")').count()==1,'cinco tarjetas, con Traspasos y Bitácora')
   pg.screenshot(path=str(OUT/'almacen_funciones.png'))
   pg.click('.lz-card:has-text("Pedidos")');pg.wait_for_timeout(600)
   espera(pg.evaluate('UI.tab')==1,'Pedidos lleva a preparar pedidos (Almacén)')
