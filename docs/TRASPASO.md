@@ -71,7 +71,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v51`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v52`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.1.0** («Wareorders», compilada el 14/12 con OK de Brandon). **Desde la 1.1.0 cargan `https://app.wareorders.com/`** (`app.windows[0].url`; `capabilities/default.json` → `remote.urls`), así que se actualizan solas al publicar la web: solo hay que recompilar si cambia la propia app (icono, nombre, permisos). Necesitan conexión la primera vez; luego el `sw.js` sirve la caché sin red. El `identifier` no se toca. |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
@@ -99,7 +99,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real (v18 el 14/12).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
+**SQL** (`supabase/`). **Todo está aplicado en la base real (v19 el 22/12).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
 
 | Archivo | Contenido |
 |---|---|
@@ -117,7 +117,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 | `v16_uso_solo_pedidos.sql` | `productos.uso` admite 'solo_pedidos' (sale en Pedidos, no al anotar Mermas ni en su búsqueda). Etiqueta «solo pedidos» en Ajustes. |
 | `v17_mermas_por_zona.sql` | `restaurantes.mermas_por_zona` (true = cada zona anota lo suyo, con botones Todas/Sala/Cocina; false = todo junto, salen todos los artículos de merma y la libreta se agrupa por área; null = sin decidir: la app lo pregunta a quien tiene «personalizar» al abrir Mermas). RPC `restaurante_mermas_zona`. Se cambia en Ajustes con Mermas abierta. Beercode = por zonas, Reserva Ibérica = todo junto (14/12); Natoo sin decidir. |
 | `v18_historico_borrar.sql` | RPC `historico_borrar(tipo, id)` solo maestro: 'merma' (jornada y sus líneas), 'pedido' (con su albarán), 'inventario', 'traspaso'. Queda en `admin_registro` como `borrar_historico`. |
-| `v19_importar_catalogo.sql` | **Sin aplicar todavía en la base real.** (1) Inventario por área: `ubicacion_articulos` e `inventario_lineas` únicos por artículo + **área**, `ubicacion_articulos.formato`, `inventario_contar(…, p_area)`. (2) RPC `catalogo_importar(articulos, surtido, restaurante, aplicar, sobrescribir, reemplazar, descargado, inventario)`: valida y aplica todo o nada; la vista previa hace el trabajo y lo deshace. Maestro (restaurante null) = todas las hojas; restaurante con permiso `catalogo` = su Surtido y su Inventario. Quitar del surtido = `activo=false`. `txt_norm()` compara sin mayúsculas ni tildes. |
+| `v19_importar_catalogo.sql` | (1) Inventario por área: `ubicacion_articulos` e `inventario_lineas` únicos por artículo + **área**, `ubicacion_articulos.formato`, `inventario_contar(…, p_area)`. (2) RPC `catalogo_importar(articulos, surtido, restaurante, aplicar, sobrescribir, reemplazar, descargado, inventario)`: valida y aplica todo o nada; la vista previa hace el trabajo y lo deshace. Maestro (restaurante null) = todas las hojas; restaurante con permiso `catalogo` = su Surtido y su Inventario. Quitar del surtido = `activo=false`. `txt_norm()` compara sin mayúsculas ni tildes. |
 | `datos/2026-12-14b_surtido_v4.sql` | Surtido del «Catalogo maestro Wareorders v4» (formato nuevo con AREA_PEDIDOS y AREA_MERMAS). Copia previa en `respaldo.*_20261214b`. |
 | `datos/2026-12-14_catalogo_maestro.sql` | Carga del catálogo maestro (borrador 3) del 14/12. Copia lo anterior en el esquema `respaldo` (tablas `*_20261214`), borra el catálogo viejo y carga 655 artículos y 1.299 productos. |
 | `v12_inventario_persona.sql` | `inventario_lineas.persona` y `inventario_contar(…, p_persona)`: cada recuento guarda quién lo contó («¿Quién eres?»); sale en la fila y en el Excel («Contado por»). |
@@ -325,7 +325,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   - Columna **Baja**: con «Sí» se da de baja el artículo.
   - El Excel descargado lleva una hoja **Info** con la fecha de descarga. Si alguien cambió un artículo después, avisa antes de pisarlo.
   - Busca primero por ID SAP (así se puede renombrar) y luego por nombre. Nunca pisa un ID SAP distinto.
-- **Excel oficial (v19, pendiente de publicar):** «Descargar catálogo» saca Articulos + Surtido + Inventario + Info. **Inventario:** ID_SAP · Producto · RESTAURANTE · UBICACION · AREA_INVENTARIO · FORMATO · ORDEN, una fila por cada sitio donde se cuenta (el mismo producto puede ir en varias áreas); «Plantilla vacía» baja `web/plantilla-catalogo.xlsx` (se genera con `herramientas/plantilla_catalogo.py`). En Ajustes, cada restaurante descarga y sube solo su Surtido y su Inventario. Con algún error no se aplica nada. Por defecto solo toca los productos del Excel, en la zona de cada fila; la casilla «Quitar del surtido lo que no está en este Excel» lo sustituye entero, solo en los restaurantes que salen en él. Los Excel antiguos de una hoja se siguen pudiendo importar.
+- **Excel oficial (v19, publicado el 22/12):** «Descargar catálogo» saca Articulos + Surtido + Inventario + Info. **Inventario:** ID_SAP · Producto · RESTAURANTE · UBICACION · AREA_INVENTARIO · FORMATO · ORDEN, una fila por cada sitio donde se cuenta (el mismo producto puede ir en varias áreas); «Plantilla vacía» baja `web/plantilla-catalogo.xlsx` (se genera con `herramientas/plantilla_catalogo.py`). En Ajustes, cada restaurante descarga y sube solo su Surtido y su Inventario. Con algún error no se aplica nada. Por defecto solo toca los productos del Excel, en la zona de cada fila; la casilla «Quitar del surtido lo que no está en este Excel» lo sustituye entero, solo en los restaurantes que salen en él. Los Excel antiguos de una hoja se siguen pudiendo importar.
 - **Historial de cambios** del catálogo.
 - Buscar, editar y dar de baja artículos.
 
@@ -395,8 +395,8 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 ### Siguiente
 
-**1. Publicar la v19 (Excel oficial + inventarios por área) y cargar el Excel maestro v5** · necesita el OK de Brandon
-- Hecha y probada en local el 22/12. Orden: aplicar `supabase/v19_importar_catalogo.sql` en la base real → publicar la web (caché `pedidos-v52`) → importar «Catalogo maestro Wareorders v5.xlsx» en Administración con «Cambiar también los datos de artículos que ya tienen valor» marcado.
+**1. Cargar el Excel maestro v5** · necesita a Brandon (revisar la hoja Revisar)
+- La v19 ya está publicada. Importar «Catalogo maestro Wareorders v5.xlsx» en Administración con «Cambiar también los datos de artículos que ya tienen valor» marcado y «Quitar lo que no está» sin marcar.
 - El v5 lleva las hojas Inventario (880 filas: Restaurant y Almacen de Beercode y de Reserva Ibérica), Revisar y Sin inventario. Ensayado con copia de los datos reales: 35 artículos nuevos, 111 cambian y los 1.298 del surtido quedan iguales.
 - **Ojo:** el 22/12 a las 06:24 UTC se importó por error el Excel del almacén de Reserva en el catálogo maestro con «Sobrescribir»: 33 nombres cortados y 101 unidades cambiadas a cj / un,cj. El v5 lo devuelve a como estaba. Queda el código «ABC123» en el artículo 255055.
 
@@ -459,7 +459,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 | Commit | Cambio |
 |---|---|
-| (este) | **v19, sin publicar:** importar y descargar el Excel oficial del catálogo (Articulos, Surtido, Inventario) desde Administración y Ajustes; inventarios con el mismo artículo en varias áreas. Se quita el botón «Importar Excel (reemplazar)» de Ajustes: ahora es una casilla en la vista previa. |
+| (este) | **v19:** importar y descargar el Excel oficial del catálogo (Articulos, Surtido, Inventario) desde Administración y Ajustes; inventarios con el mismo artículo en varias áreas. Se quita el botón «Importar Excel (reemplazar)» de Ajustes: ahora es una casilla en la vista previa. |
 
 ### 15/12/2026
 
