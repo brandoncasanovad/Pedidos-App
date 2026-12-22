@@ -32,7 +32,7 @@ with sync_playwright() as p:
   pg.evaluate("exportarInventario('i-old')");pg.wait_for_timeout(400)
   x=pg.evaluate("__xls");espera([r['Formato'] for r in x]==['CJ','CJ','UN'] and all(r['Cantidad contada']>0 for r in x),'Excel SAP: abreviaturas y sin los de 0 '+str([r['Formato'] for r in x]))
   pg.evaluate("document.querySelectorAll('[id^=overlay].show').forEach(o=>o.classList.remove('show'));document.getElementById('vt').remove();subInventario('recuento')");pg.wait_for_timeout(500)
-  pg.evaluate("sb.rpc('inventario_abrir',{p_ubicacion:INV.ubic,p_tipo:'parcial',p_areas:['Fruta']}).then(()=>cargarUbicacionInv())");pg.wait_for_timeout(600)
+  pg.evaluate("sb.rpc('inventario_abrir',{p_ubicacion:INV.ubic,p_tipo:'parcial',p_areas:['Fruta']}).then(r=>entrarInv(r.data))");pg.wait_for_timeout(600)
   espera('Parcial: solo Fruta.' in pg.inner_text('#iv-parcial'),'avisa de que es parcial')
   pg.screenshot(path=str(OUT/'v21_parcial.png'))
   pg.click('text=Añadir áreas');pg.wait_for_timeout(300);pg.check('.iv-ar[value="Refrescos"]');pg.click('#dlg-botones button:has-text("Añadir")');pg.wait_for_timeout(700)

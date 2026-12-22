@@ -1,0 +1,30 @@
+-- v27: varios parciales a la vez, sin compartir área
+begin;
+\i tests/sql/_datos.sql
+insert into ubicaciones(id,restaurante_id,nombre) values ('55555555-0000-0000-0000-000000000001','11111111-0000-0000-0000-000000000001','Restaurant');
+insert into ubicacion_articulos(ubicacion_id,articulo_id,area) select '55555555-0000-0000-0000-000000000001', articulo_de('Pan'), a from unnest(array['Seco','Barra','Neveras']) a;
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+create temp table iv as select inventario_abrir('55555555-0000-0000-0000-000000000001','parcial',array['Barra']) a, inventario_abrir('55555555-0000-0000-0000-000000000001','parcial',array['Seco']) b;
+select pg_temp.espera((select a <> b from iv), 'dos áreas, dos inventarios abiertos');
+select pg_temp.espera(inventario_abrir('55555555-0000-0000-0000-000000000001','parcial',array['Barra']) = (select a from iv), 'la misma área entra en el que ya hay');
+select pg_temp.falla($$select inventario_abrir('55555555-0000-0000-0000-000000000001','parcial',array['Barra','Neveras'])$$, 'no se solapan');
+select pg_temp.falla($$select inventario_abrir('55555555-0000-0000-0000-000000000001','completo')$$, 'ni un completo con parciales abiertos');
+select pg_temp.falla($$select inventario_abrir('55555555-0000-0000-0000-000000000001','parcial',array[]::text[])$$, 'un parcial sin áreas no');
+select pg_temp.falla($$select inventario_anadir_areas((select a from iv), array['Seco'])$$, 'no se añade un área que cuenta otro');
+select inventario_anadir_areas((select a from iv), array['Neveras']);
+select inventario_contar((select a from iv), articulo_de('Pan'), 2, 'Unidad', 1, false, 'Ana', 'Barra');
+select inventario_contar((select b from iv), articulo_de('Pan'), 7, 'Unidad', 1, false, 'Eva', 'Seco');
+select inventario_estado((select a from iv), 'revision');
+select inventario_estado((select a from iv), 'cerrado');
+select pg_temp.espera((select estado from inventarios where id = (select b from iv)) = 'abierto', 'cerrar uno no toca el otro');
+select pg_temp.espera((select cantidad from inventario_lineas where inventario_id = (select b from iv)) = 7, 'cada uno con lo suyo');
+select inventario_abrir('55555555-0000-0000-0000-000000000001','parcial',array['Barra']);
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+select pg_temp.falla($$select inventario_estado((select a from iv), 'abierto')$$, 'no se reabre si choca con otro');
+select inventario_estado((select id from inventarios where estado = 'abierto' and areas = array['Barra']), 'anulado');
+select inventario_estado((select a from iv), 'abierto');
+select pg_temp.espera((select count(*) from inventarios where estado = 'abierto') = 2, 'y si no choca, se reabre');
+select inventario_estado(id, 'anulado') from inventarios where estado = 'abierto';
+create temp table co as select inventario_abrir('55555555-0000-0000-0000-000000000001') c;
+select pg_temp.espera(inventario_abrir('55555555-0000-0000-0000-000000000001','parcial',array['Seco']) = (select c from co), 'con un completo abierto se cuenta en ese, como siempre');
+rollback;

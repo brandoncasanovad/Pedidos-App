@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 22/12/2026, 13:50 (v26, caché `pedidos-v60`).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 22/12/2026, 13:50 (v27, caché `pedidos-v61`).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -9,7 +9,7 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 ## 0. Empieza por aquí
 
 **Cómo está hoy**
-- Todo lo pedido está hecho, probado y publicado: web **v26** (`e8359bc` y su arreglo de logos, caché `pedidos-v60`) y base de datos **v25**. No hay nada a medias.
+- Todo lo pedido está hecho, probado y publicado: web y base de datos **v27** (caché `pedidos-v61`). No hay nada a medias.
 - Lo último es la **pantalla de inicio** nueva (propuesta A), con la Bitácora como lo principal. Brandon la está probando con el equipo: puede pedir cambios o volver a la anterior (revertir `e8359bc` y subir la caché; no toca datos).
 - La **Bitácora está vacía** en todos los locales: 0 tareas predeterminadas, 0 eventos y 0 notas. Hasta que el gerente ponga las tareas de cada turno, el inicio dice «Sin tareas en este turno».
 
@@ -96,7 +96,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v60`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v61`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.1.0** («Wareorders», compilada el 14/12 con OK de Brandon). **Desde la 1.1.0 cargan `https://app.wareorders.com/`** (`app.windows[0].url`; `capabilities/default.json` → `remote.urls`), así que se actualizan solas al publicar la web: solo hay que recompilar si cambia la propia app (icono, nombre, permisos). Necesitan conexión la primera vez; luego el `sw.js` sirve la caché sin red. El `identifier` no se toca. |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
@@ -125,7 +125,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real (v25 el 22/12; la v26 es solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
+**SQL** (`supabase/`). **Todo está aplicado en la base real (v27 el 22/12; la v26 es solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25 → v27**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
 
 | Archivo | Contenido |
 |---|---|
@@ -150,6 +150,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 | `v23_bitacora.sql` | Bitácora: `bitacora_plantillas`, `bitacora_tareas`, `bitacora_eventos`, `bitacora_notas`, `bitacora_relevos`. Permisos `bitacora` y `bitacora_gestion` (gerente). RPC `bitacora_dia` (genera las tareas del día), `bitacora_marcar`, `bitacora_averia`, `bitacora_leer`, `bitacora_cerrar_turno`. Al cerrar un inventario se marca su evento. |
 | `v24_bitacora_almacen_global.sql` | Bitácora propia del almacén y creación en varios locales. `bitacora_locales` (un restaurante o un almacén, con su mismo id; en las tablas de la bitácora la columna `restaurante_id` es ese local), `bitacora_permiso`, `bitacora_locales_ver`, columna `grupo`. |
 | `v25_personas_supervisor_almacen.sql` | `personas` (nombres de «¿Quién eres?» por restaurante; los cambia quien tiene `bitacora_gestion`). `supervisor_almacen`: un supervisor puede llevar además un almacén (vista Almacén y su bitácora). El maestro pone los restaurantes de un supervisor sin códigos (`p_permisos.sync`). |
+| `v27_inventarios_a_la_vez.sql` | Varios inventarios parciales abiertos en la misma ubicación, sin compartir área. Quita el índice `inventarios_abierto_uq`; rehace `inventario_abrir` e `inventario_estado`. (La v26 es solo web.) |
 | `datos/2026-12-14b_surtido_v4.sql` | Surtido del «Catalogo maestro Wareorders v4» (formato nuevo con AREA_PEDIDOS y AREA_MERMAS). Copia previa en `respaldo.*_20261214b`. |
 | `datos/2026-12-14_catalogo_maestro.sql` | Carga del catálogo maestro (borrador 3) del 14/12. Copia lo anterior en el esquema `respaldo` (tablas `*_20261214`), borra el catálogo viejo y carga 655 artículos y 1.299 productos. |
 | `v12_inventario_persona.sql` | `inventario_lineas.persona` y `inventario_contar(…, p_persona)`: cada recuento guarda quién lo contó («¿Quién eres?»); sale en la fila y en el Excel («Contado por»). |
@@ -186,7 +187,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
 **Inventarios (v6)**
 - `ubicaciones` (con `centro_sap` opcional) → `ubicacion_articulos` (artículo + área, con `formato` y `orden`; el mismo artículo puede ir en varias áreas) → `inventarios` → `inventario_lineas`.
-- Solo puede haber un inventario abierto por ubicación. Estados: abierto → revisión → cerrado, o anulado.
+- Por ubicación puede haber abierto **un completo, o varios parciales a la vez si no comparten área** (v27, trigger `inventario_sin_choque`). Cada dispositivo recuerda en cuál entró (`inv_elegido_<ubicación>`). Estados: abierto → revisión → cerrado, o anulado.
 - Se escribe con las RPC `inventario_abrir`, `inventario_contar` (con `p_persona` desde v12 y `p_area` desde v19), `inventario_estado`, `inventario_exportado`, `ubicacion_importar` y `ubicacion_anadir`.
 - `inventario_lineas.persona` (v12): quién contó cada línea según «¿Quién eres?».
 
@@ -352,7 +353,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - **Borrar:** solo el maestro, con confirmación; queda en el historial de administración («Borrado del histórico»). No se borran jornadas ni inventarios abiertos.
 
 **Inventarios**
-- Ubicaciones y áreas, e inventario completo o parcial.
+- Ubicaciones y áreas, e inventario completo o parcial. **Varias personas pueden contar áreas distintas a la vez**, cada una en su parcial, que se cierra y exporta aparte. Al entrar se ve quién cuenta qué y qué áreas quedan libres. Un completo lo comparten todos. Un evento de inventario de la ubicación completa no se marca solo si se cuenta por parciales.
 - **Un artículo puede estar en varias áreas** de la misma ubicación (Barra y Seco): se cuenta aparte en cada una y sale en una línea por área en el Excel. Cada área empieza con su formato (Caja o Unidad) (v19, 22/12).
 - Las áreas salen en el orden de la columna ORDEN del Excel.
 - Recuento en directo entre dispositivos y sin conexión.
@@ -432,7 +433,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
 - **Base de datos:**
   - Cada cambio va en un archivo `supabase/vN_*.sql` idempotente, que se pueda ejecutar dos veces.
-  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v25 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
+  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v27 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
   - Después se aplica en la base real con el conector de Supabase (`apply_migration`), con el OK de Brandon.
   - Al terminar se revisan los avisos de seguridad (`get_advisors`).
 - **Web.** Las pruebas cargan `web/index.html` en Chromium con Playwright y sustituyen `vendor/supabase.js` por `tests/web/mock_supabase.js` (un Supabase en memoria). Son estas:
@@ -449,6 +450,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   | `tests/web/prueba_traspasos_restaurante.py` | Traspasos desde el restaurante: dos pasos, destinos del mismo almacén, Excel del que envía, «por recibir», recepción con incidencia y sin permiso no sale |
   | `tests/web/prueba_catalogo.py` | Excel oficial: leer, vista previa, errores, aplicar, quitar con confirmación, descargar en el mismo formato y solo Surtido e Inventario en Ajustes |
   | `tests/web/prueba_inventario_areas.py` | Mismo artículo en dos áreas: se cuenta aparte en cada una, con su formato, también sin conexión |
+  | `tests/web/prueba_inventario_a_la_vez.py` | Dos dispositivos cuentan áreas distintas a la vez; un completo se comparte |
   | `tests/web/prueba_cambio_restaurante.py` | Cambiar de restaurante con Inventarios abierto no deja datos del anterior; «Almacen» solo sale en el almacén |
   | `tests/web/prueba_historico_sap.py` | Histórico y Excel sin lo que está a 0, unidades SAP y «Añadir áreas» |
   | `tests/web/prueba_cargado_sap.py` | «Cargado en SAP» en los cuatro históricos y sus filtros |
@@ -560,7 +562,8 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 | (datos) | Entre las 06:24 y las 06:25 UTC se importó el Excel del almacén de Reserva Ibérica en el catálogo maestro con «Sobrescribir»: 5 artículos nuevos, 33 nombres cambiados y 101 unidades pasadas a cj / un,cj. |
 | (datos) | Cargado el «Catalogo maestro Wareorders v5» desde la app: 695 artículos (35 nuevos, 111 corregidos: recupera los nombres y unidades que estropeó la importación de las 06:24 UTC) y 880 filas de inventario. Ubicaciones Restaurant y Almacen en Beercode (242 y 210 productos) y Reserva Ibérica (162 y 108). El surtido no cambia (1.298). |
 | `9465ca5` | **v20:** «Almacen» se cuenta desde Almacén con las áreas del Excel y deja de salir en el restaurante. Arreglado: al cambiar de restaurante con Inventarios, Mermas, Traspasos o Ajustes abierto se quedaban los datos del anterior. Caché `pedidos-v53`. |
-| (este) | Arreglado: el logo del restaurante no salía en la pantalla de inicio nueva; los logos se guardan también para usar sin conexión. «Panel de administración» en «Elige restaurante» se veía negro y sin texto. Caché `pedidos-v60`. |
+| (este) | **v27:** contar áreas distintas a la vez. Antes solo cabía un inventario abierto por ubicación: quien entraba después veía el parcial del otro y no podía contar su área. Caché `pedidos-v61`. |
+| `5f0ed11` | Arreglado: el logo del restaurante no salía en la pantalla de inicio nueva; los logos se guardan también para usar sin conexión. «Panel de administración» en «Elige restaurante» se veía negro y sin texto. Caché `pedidos-v60`. |
 | `e8359bc` | **v26:** pantalla de inicio nueva con el turno de la Bitácora como lo principal. Solo web, sin cambios en la base. Caché `pedidos-v59`. |
 | `4aad1fb` | **v25:** personas por local, supervisor con almacén, «Crear otro igual» y nombre grande para cambiar de restaurante. Caché `pedidos-v58`. |
 | `2bd0412` | **v24:** bitácora del almacén, crear en varios locales, «operaciones por cargar» y recordatorio de notificaciones. Caché `pedidos-v57`. |

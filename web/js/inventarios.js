@@ -1,13 +1,13 @@
 // =====================================================================
 //  Módulo Inventarios
-//  Ubicación → Área → artículos. Un inventario abierto por ubicación,
-//  contado en directo desde varios dispositivos (y sin conexión),
+//  Ubicación → Área → artículos. Un inventario completo abierto por ubicación, o varios
+//  parciales a la vez si no comparten área (v27). Cada uno, contado en directo desde varios dispositivos (y sin conexión),
 //  abierto → en revisión → cerrado. Al cerrar se descarga el Excel para SAP.
 // =====================================================================
 
 // Un artículo puede contarse en varias áreas de la misma ubicación. Cada fila del surtido (ubicacion_articulos.id)
 // es una cuenta aparte: «k» es ese id y las líneas del recuento se enlazan por artículo + área.
-const INV={ubics:[],surtido:[],inv:null,lineas:new Map(),previo:null,canal:null,timers:{},sub:'recuento',area:null,filtro:'todos',busca:''};
+const INV={ubics:[],surtido:[],inv:null,abiertos:[],lineas:new Map(),previo:null,canal:null,timers:{},sub:'recuento',area:null,filtro:'todos',busca:''};
 const ESTADO_INV={abierto:['Abierto','b-v'],revision:['En revisión','b-am'],cerrado:['Cerrado','b-az'],anulado:['Anulado','b-r']};
 
 const areaInvDe=x=>x.area||'General';
@@ -27,7 +27,7 @@ function soltarInv(){
   invCarga++;enviarColaInv();
   Object.values(INV.timers).forEach(clearTimeout);INV.timers={};
   if(INV.canal){sb.removeChannel(INV.canal);INV.canal=null}
-  Object.assign(INV,{ubics:[],ubic:null,surtido:[],inv:null,lineas:new Map(),previo:null,area:null,busca:'',filtro:'todos',hist:null,fHist:''});
+  Object.assign(INV,{ubics:[],ubic:null,surtido:[],inv:null,abiertos:[],lineas:new Map(),previo:null,area:null,busca:'',filtro:'todos',hist:null,fHist:''});
   ['iv-recuento','iv-historico'].forEach(id=>{if($(id))$(id).innerHTML='<div class="empty">Cargando…</div>'});
   const d=$('dot-inv');if(d)d.style.display='none';
 }
@@ -61,33 +61,71 @@ async function cargarInventario(){
 async function elegirUbicacionInv(id){enviarColaInv();Object.values(INV.timers).forEach(clearTimeout);INV.timers={};INV.ubic=id;lsSet('inv_ubic_'+RM.id,id);INV.area=null;INV.busca='';const b=$('iv-busca');if(b)b.value='';await cargarUbicacionInv()}
 async function cargarUbicacionInv(){
   const n=++invCarga,vieja=()=>n!==invCarga;
-  INV.inv=null;INV.lineas=new Map();INV.previo=null;INV.surtido=[];
+  INV.inv=null;INV.abiertos=[];INV.lineas=new Map();INV.previo=null;INV.surtido=[];
   if(INV.canal){sb.removeChannel(INV.canal);INV.canal=null}
   if(!INV.ubic)return renderInventario();
   const ck='inv_datos_'+INV.ubic;
   try{
     const[s,i]=await Promise.all([
       cargarTodasLasFilas(()=>sb.from('ubicacion_articulos').select('id,area,orden,formato,articulo_id,articulos(*)').eq('ubicacion_id',INV.ubic).order('orden').order('area').order('id')),
-      sb.from('inventarios').select('*').eq('ubicacion_id',INV.ubic).in('estado',['abierto','revision']).maybeSingle()]);
+      sb.from('inventarios').select('*').eq('ubicacion_id',INV.ubic).in('estado',['abierto','revision']).order('creado')]);
     if(vieja())return;
     if(i.error)throw i.error;
-    INV.surtido=s.filter(x=>x.articulos&&x.articulos.activo!==false);INV.inv=i.data||null;
+    INV.surtido=s.filter(x=>x.articulos&&x.articulos.activo!==false);INV.abiertos=i.data||[];
+    INV.inv=invElegido();
+    if(!INV.inv&&INV.abiertos.length)await contarAbiertos();
+    if(vieja())return;
     if(INV.inv){
       const L=await cargarTodasLasFilas(()=>sb.from('inventario_lineas').select('*').eq('inventario_id',INV.inv.id).order('id'));
       if(vieja())return;
       L.forEach(l=>INV.lineas.set(claveLinea(l),l));
     }
-    lsSet(ck,{surtido:INV.surtido,inv:INV.inv,lineas:[...INV.lineas.values()]});
+    lsSet(ck,{surtido:INV.surtido,inv:INV.inv,abiertos:INV.abiertos,lineas:[...INV.lineas.values()]});
   }catch(e){
     if(vieja())return;
     const c=lsGet(ck,null);if(!c||!esRed(e)){toast('Error: '+(e.message||e),true);return renderInventario()}
-    INV.surtido=c.surtido;INV.inv=c.inv;(c.lineas||[]).forEach(l=>INV.lineas.set(claveLinea(l),l));
+    INV.surtido=c.surtido;INV.inv=c.inv;INV.abiertos=c.abiertos||(c.inv?[c.inv]:[]);(c.lineas||[]).forEach(l=>INV.lineas.set(claveLinea(l),l));
     toast('Sin conexión: trabajando con lo guardado en este dispositivo',true);
   }
   aplicarColaInv();
-  if(INV.inv)suscribirInv();
+  if(INV.inv)suscribirInv();else suscribirAbiertos();
   renderInventario();
   enviarColaInv();
+}
+// Con varios parciales abiertos, este dispositivo entra en el que eligió (o empezó). Un completo es de todos: se entra solo.
+// Si no eligió ninguno, no se abre el de otra persona: se enseña qué se está contando y qué áreas quedan libres.
+function invElegido(){
+  const id=lsGet('inv_elegido_'+INV.ubic,'');
+  return INV.abiertos.find(x=>x.tipo!=='parcial')||INV.abiertos.find(x=>x.id===id)||null;
+}
+async function contarAbiertos(){
+  const L=await cargarTodasLasFilas(()=>sb.from('inventario_lineas').select('id,inventario_id,persona,actualizado_por').in('inventario_id',INV.abiertos.map(x=>x.id)).order('id'));
+  INV.abiertos.forEach(x=>{const M=L.filter(l=>l.inventario_id===x.id);x.n=M.length;x.quien=[...new Set(M.map(l=>l.persona||corto86(l.actualizado_por||'')).filter(Boolean))]});
+}
+function suscribirAbiertos(){
+  const ubic=INV.ubic;let t;
+  INV.canal=sb.channel('invs-'+ubic).on('postgres_changes',{event:'*',schema:'public',table:'inventarios',filter:'ubicacion_id=eq.'+ubic},()=>{
+    clearTimeout(t);t=setTimeout(()=>{if(INV.ubic===ubic&&!INV.inv)cargarUbicacionInv()},300)}).subscribe();
+}
+function entrarInv(id){lsSet('inv_elegido_'+INV.ubic,id);INV.area=null;INV.busca='';cargarUbicacionInv()}
+// Deja este inventario abierto (lo contado se guarda) para contar otra área aparte
+async function salirInv(){
+  const inv=INV.inv;if(!inv)return;
+  Object.values(INV.timers).forEach(clearTimeout);INV.timers={};
+  for(let i=0;INV.enviando&&i<50;i++)await new Promise(r=>setTimeout(r,100));
+  await enviarColaInv();if(INV.inv?.id!==inv.id)return;
+  if(Object.keys(lsGet('inv_cola_'+inv.id,{})).length)return toast('Hay cambios sin enviar: espera a tener conexión',true);
+  entrarInv('');
+}
+// Áreas que no está contando ningún inventario abierto
+function areasLibresInv(){const O=new Set(INV.abiertos.flatMap(x=>x.areas||[]));return [...new Set(INV.surtido.map(areaInvDe))].filter(a=>!O.has(a))}
+function htmlAbiertosInv(ubic){
+  const L=areasLibresInv();
+  return `<div class="card bi-lista"><h3>${I('users')} Se está contando en ${esc(ubic.nombre||'')}</h3>
+      ${INV.abiertos.map(x=>`<div class="bi-fila"><span class="bi-txt"><b>${esc((x.areas||[]).join(', '))}</b><small>${x.quien&&x.quien.length?esc(x.quien.join(', ')):'Empezado por '+esc(corto86(x.creado_por||''))} · desde ${fechaCorta(x.creado)}${x.n!=null?' · '+x.n+(x.n===1?' línea contada':' líneas contadas'):''}${x.estado==='revision'?' · en revisión':''}</small></span>
+        <button class="btn btn-borde btn-sm" onclick="entrarInv('${x.id}')">Entrar</button></div>`).join('')}</div>
+    <div class="card card-pad iv-empezar">${L.length?`<h3>¿Vas a contar otra área?</h3><p class="muted">Quedan libres: ${esc(L.join(', '))}. Tu recuento va aparte y se cierra por separado.</p>
+      <button class="btn btn-azul" onclick="empezarInventario('parcial')">${I('clipboard')} Contar otra área</button>`:'<h3>Todas las áreas se están contando</h3><p class="muted">Entra en una de ellas para ayudar.</p>'}</div>`;
 }
 function suscribirInv(){
   INV.canal=sb.channel('inv-'+INV.inv.id)
@@ -101,7 +139,7 @@ function suscribirInv(){
       pintarFilaInv(k);pintarProgresoInv();
     })
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'inventarios',filter:'id=eq.'+INV.inv.id},p=>{
-      if(!p.new)return;const antes=INV.inv.estado,areas=INV.inv.tipo+JSON.stringify(INV.inv.areas);INV.inv=p.new;
+      if(!p.new)return;const antes=INV.inv.estado,areas=INV.inv.tipo+JSON.stringify(INV.inv.areas);INV.inv=p.new;INV.abiertos=INV.abiertos.map(x=>x.id===p.new.id?p.new:x);
       if(p.new.estado===antes&&p.new.tipo+JSON.stringify(p.new.areas)!==areas)return renderInventario();   // otro dispositivo ha añadido áreas
       if(p.new.estado!==antes){toast('Inventario '+ESTADO_INV[p.new.estado][0].toLowerCase()+(p.new.estado==='cerrado'&&p.new.cerrado_por?' por '+p.new.cerrado_por:''));
         if(p.new.estado==='cerrado'||p.new.estado==='anulado')cargarUbicacionInv();else renderInventario()}
@@ -126,6 +164,8 @@ function renderInventario(){
   const chips=enAlm()?'':`<div class="chips">${INV.ubics.map(u=>`<button class="chip ${u.id===INV.ubic?'active':''}" onclick="elegirUbicacionInv('${u.id}')">${esc(u.nombre)}</button>`).join('')}</div>`;
   const ubic=INV.ubics.find(u=>u.id===INV.ubic)||{};
   if(!INV.inv){
+    const dot=$('dot-inv');if(dot)dot.style.display='none';
+    if(INV.abiertos.length){c.innerHTML=chips+htmlAbiertosInv(ubic);return}
     const areas=[...new Set(INV.surtido.map(x=>x.area||'General'))];
     c.innerHTML=chips+(INV.surtido.length?`<div class="card card-pad iv-empezar"><h3>${esc(ubic.nombre||'')}: no hay inventario abierto</h3>
       <p class="muted">${new Set(INV.surtido.map(x=>x.articulo_id)).size} artículos en ${areas.length} ${areas.length===1?'área':'áreas'}: ${esc(areas.join(', '))}.</p>
@@ -145,7 +185,8 @@ function renderInventario(){
         ${i.estado==='abierto'?`<button class="btn btn-sm iv-btn-claro" onclick="estadoInv('revision')">Pasar a revisión</button>`
           :`<button class="btn btn-sm iv-btn-claro" onclick="estadoInv('abierto')">Seguir contando</button><button class="btn btn-sm iv-btn-claro" onclick="cerrarInventario()">${I('lock')} Cerrar y exportar</button>`}
         <button class="btn-link iv-anular" onclick="estadoInv('anulado')">Anular</button></div></div>
-    ${i.tipo==='parcial'?`<div class="cola-aviso" id="iv-parcial"><span><b>Parcial: solo ${esc(areas.join(', '))}.</b> Las demás áreas no entran en este inventario.</span>${areasFueraInv().length?'<button class="btn btn-borde btn-sm" onclick="anadirAreasInv()">Añadir áreas</button>':''}</div>`:''}
+    ${i.tipo==='parcial'?`<div class="cola-aviso" id="iv-parcial"><span><b>Parcial: solo ${esc(areas.join(', '))}.</b> Las demás áreas se pueden contar aparte a la vez.</span></div>
+      <div class="iv-otras"><button class="btn btn-borde btn-sm" onclick="salirInv()">${I('swap')} Contar otra área</button>${areasLibresInv().length?'<button class="btn btn-borde btn-sm" onclick="anadirAreasInv()">Añadir áreas a este</button>':''}</div>`:''}
     ${i.estado==='revision'?'<div id="iv-revision"><div class="card card-pad muted">Preparando la revisión…</div></div>':''}
     <div class="chips" id="iv-filtro">${['todos','sin','contados'].map(f=>`<button class="chip ${INV.filtro===f?'active':''}" onclick="INV.filtro='${f}';renderListaInv()">${{todos:'Todos',sin:'Sin contar',contados:'Contados'}[f]}</button>`).join('')}</div>
     <div class="chips">${areas.length>1?`<button class="chip ${!INV.area?'active':''}" onclick="INV.area=null;renderInventario()">Todas las áreas</button>`:''}${areas.map(a=>`<button class="chip ${INV.area===a?'active':''}" data-a="${esc(a)}" onclick="INV.area=this.dataset.a;renderInventario()">${esc(a)}</button>`).join('')}</div>
@@ -279,7 +320,7 @@ window.addEventListener('online',()=>{if(INV.inv)enviarColaInv()});
 async function empezarInventario(tipo){
   let areas=null;
   if(tipo==='parcial'){
-    const todas=[...new Set(INV.surtido.map(x=>x.area||'General'))];
+    const todas=areasLibresInv();
     const v=await dialogo({html:`<b>Inventario parcial</b><p class="muted" style="margin:6px 0 10px">Elige las áreas que vas a contar.</p>
       <div class="f86-rests">${todas.map(a=>`<label><input type="checkbox" class="iv-ar" value="${esc(a)}"> ${esc(a)}</label>`).join('')}</div>`,
       botones:[{texto:'Cancelar',valor:null},{texto:'Empezar',valor:'ok',clase:'btn-azul'}]});
@@ -287,14 +328,16 @@ async function empezarInventario(tipo){
     areas=[...document.querySelectorAll('.iv-ar:checked')].map(x=>x.value);
     if(!areas.length)return toast('Elige al menos un área',true);
   }
-  const{error}=await sb.rpc('inventario_abrir',{p_ubicacion:INV.ubic,p_tipo:tipo,p_areas:areas});
-  if(error)return toast(error.message,true);
-  toast(I('clipboard')+' Inventario empezado');cargarUbicacionInv();
+  const ubic=INV.ubic,{data,error}=await sb.rpc('inventario_abrir',{p_ubicacion:ubic,p_tipo:tipo,p_areas:areas});
+  if(error){toast(error.message,true);return cargarUbicacionInv()}   // otro dispositivo se ha adelantado: se ve lo que hay
+  lsSet('inv_elegido_'+ubic,data);toast(I('clipboard')+' Inventario empezado');if(INV.ubic===ubic)cargarUbicacionInv();
 }
-function areasFueraInv(){const A=new Set(areasInv());return [...new Set(INV.surtido.map(areaInvDe))].filter(a=>!A.has(a))}
 async function anadirAreasInv(){
-  const inv=INV.inv,v=await dialogo({html:`<b>Añadir áreas</b><p class="muted" style="margin:6px 0 10px">Lo que ya está contado no cambia.</p>
-    <div class="f86-rests">${areasFueraInv().map(a=>`<label><input type="checkbox" class="iv-ar" value="${esc(a)}"> ${esc(a)}</label>`).join('')}</div>`,
+  const inv=INV.inv,{data:ab}=await sb.from('inventarios').select('*').eq('ubicacion_id',inv.ubicacion_id).in('estado',['abierto','revision']);
+  if(INV.inv?.id!==inv.id)return;if(ab)INV.abiertos=ab;
+  if(!areasLibresInv().length){toast('Las demás áreas ya se están contando en otro inventario',true);return renderInventario()}
+  const v=await dialogo({html:`<b>Añadir áreas</b><p class="muted" style="margin:6px 0 10px">Lo que ya está contado no cambia.</p>
+    <div class="f86-rests">${areasLibresInv().map(a=>`<label><input type="checkbox" class="iv-ar" value="${esc(a)}"> ${esc(a)}</label>`).join('')}</div>`,
     botones:[{texto:'Cancelar',valor:null},{texto:'Añadir',valor:'ok',clase:'btn-azul'}]});
   if(!v)return;
   const areas=[...document.querySelectorAll('.iv-ar:checked')].map(x=>x.value);
@@ -319,8 +362,9 @@ async function estadoInv(estado){
 async function pintarRevisionInv(){
   const c=$('iv-revision');if(!c)return;
   if(!INV.previo){
-    const{data}=await sb.from('inventarios').select('id,fecha').eq('ubicacion_id',INV.ubic).eq('estado','cerrado').order('fecha',{ascending:false}).order('cerrado_at',{ascending:false}).limit(1);
-    INV.previo={inv:(data||[])[0]||null,lineas:new Map()};
+    const{data}=await sb.from('inventarios').select('id,fecha,tipo,areas').eq('ubicacion_id',INV.ubic).eq('estado','cerrado').order('fecha',{ascending:false}).order('cerrado_at',{ascending:false}).limit(30);
+    const A=areasInv();   // el último que contó alguna de estas áreas
+    INV.previo={inv:(data||[]).find(x=>x.tipo!=='parcial'||(x.areas||[]).some(a=>A.includes(a)))||null,lineas:new Map()};
     if(INV.previo.inv){const L=await cargarTodasLasFilas(()=>sb.from('inventario_lineas').select('*').eq('inventario_id',INV.previo.inv.id).order('id'));L.forEach(l=>INV.previo.lineas.set(claveLinea(l),l))}
   }
   const S=surtidoInv(),sin=S.filter(x=>!INV.lineas.has(x.id)),varias=new Set(S.map(areaInvDe)).size>1;
@@ -369,7 +413,7 @@ async function exportarInventario(id){
   const filas=L.map(l=>({'Material (ID_SAP)':l.id_sap||'','Código producto':l.codigo||'','Descripción':l.nombre,'Centro/Almacén':centro,'Restaurante':RM.nombre,
     'Ubicación':i.ubicacion_nombre||'','Área':l.area||'','Cantidad contada':l.sin_stock?0:Number(l.cantidad),'Formato':formatoSap(l.articulo_id,l.formato),'Unidad de medida':formatoSap(l.articulo_id,l.unidad),
     'Fecha de recuento':i.fecha,'Equivalencia':l.factor||'','Cantidad en unidad base':l.sin_stock?0:cantidadBase(l.cantidad,l.factor),'Contado por':l.persona||corto86(l.actualizado_por||'')}));
-  if(descargarExcel(`Inventario_${RM.nombre}_${i.ubicacion_nombre||''}_${i.fecha}.xlsx`,'Inventario',filas,[16,14,32,14,16,14,14,14,12,12,14,12,16,16]))
+  if(descargarExcel(`Inventario_${RM.nombre}_${i.ubicacion_nombre||''}${i.tipo==='parcial'&&(i.areas||[]).length?'_'+i.areas.join('-'):''}_${i.fecha}.xlsx`,'Inventario',filas,[16,14,32,14,16,14,14,14,12,12,14,12,16,16]))
     await sb.rpc('inventario_exportado',{p_inventario:id});
 }
 
@@ -410,7 +454,7 @@ function renderHistoricoInv(){
   const resp=(UI.P||{}).catalogo||UI.rol?.superadmin;
   c.innerHTML=`<div class="filtros"><select onchange="INV.fHist=this.value;renderHistoricoInv()"><option value="">Todas las ubicaciones</option>${ubs.map(([id,n])=>`<option value="${id}" ${id===f?'selected':''}>${esc(n)}</option>`).join('')}</select></div>${chipsSap('inventario',U.filter(i=>listo(i)&&!i.sap_at).length)}
     ${L.map(i=>{const[et,ec]=ESTADO_INV[i.estado];return `<div class="card${claseSap(i)}"><div class="iv-hist">
-      <div class="iv-hist-txt"><b>${esc(i.ubicacion_nombre||'')} · ${fechaInv(i.fecha)}</b> <span class="badge ${ec}">${et}</span>${i.tipo==='parcial'?' <span class="badge">Parcial</span>':''}
+      <div class="iv-hist-txt"><b>${esc(i.ubicacion_nombre||'')} · ${fechaInv(i.fecha)}</b> <span class="badge ${ec}">${et}</span>${i.tipo==='parcial'?` <span class="badge">Parcial${(i.areas||[]).length?': '+esc(i.areas.join(', ')):''}</span>`:''}
         <small>${i.cerrado_por?'Cerrado por '+esc(corto86(i.cerrado_por))+' · '+fechaCorta(i.cerrado_at):i.creado_por?'Empezado por '+esc(corto86(i.creado_por)):''}${i.exportado_at?' · exportado '+fechaCorta(i.exportado_at):''}${i.reabierto_por?' · reabierto por '+esc(corto86(i.reabierto_por)):''}${i.anulado_por?' · anulado por '+esc(corto86(i.anulado_por)):''}</small></div>
       <div class="iv-hist-acc">
         <button class="btn-link" onclick="verInventario('${i.id}')">Ver</button>
@@ -434,7 +478,7 @@ async function reabrirInv(id){
   if(!await confirmar('¿Reabrir este inventario para corregirlo? Queda registrado quién lo reabre. Al cerrarlo de nuevo se vuelve a exportar y habrá que marcarlo otra vez como cargado en SAP.','Reabrir'))return;
   const{error}=await sb.rpc('inventario_estado',{p_inventario:id,p_estado:'abierto'});
   if(error)return toast(error.message,true);
-  const i=(INV.hist||[]).find(x=>x.id===id);if(i){INV.ubic=i.ubicacion_id;lsSet('inv_ubic_'+RM.id,i.ubicacion_id)}
+  const i=(INV.hist||[]).find(x=>x.id===id);if(i){lsSet('inv_elegido_'+i.ubicacion_id,id);INV.ubic=i.ubicacion_id;lsSet('inv_ubic_'+RM.id,i.ubicacion_id)}
   toast('Inventario reabierto');subInventario('recuento');
 }
 async function anularInvHist(id){
