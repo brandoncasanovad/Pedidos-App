@@ -326,7 +326,7 @@ function pintarMaestroAdmin(){
   const ver=(q?L.filter(a=>norm(a.nombre).includes(q)||norm(a.id_sap).includes(q)||norm(a.codigo).includes(q)||norm(a.codigo_barras).includes(q)):L).slice(0,80);
   $('admin-maestro').innerHTML=`<div class="card card-pad">
       <p class="muted" style="margin-bottom:10px">Un solo catálogo para Pedidos, Mermas e Inventarios. <b>${L.length}</b> artículos · <b>${sinSap}</b> sin ID SAP.
-      El Excel lleva dos hojas: <b>Articulos</b> (un producto por fila) y <b>Surtido</b> (en qué restaurante, zona y área sale cada uno).</p>
+      El Excel lleva tres hojas: <b>Articulos</b> (un producto por fila), <b>Surtido</b> (en qué zona y área sale en pedidos y mermas) e <b>Inventario</b> (en qué ubicación y área se cuenta).</p>
       <input type="file" id="maestro-excel" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarMaestro(event)">
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn btn-borde btn-sm" onclick="$('maestro-excel').click()">${I('upload')} Importar Excel</button>
@@ -449,16 +449,18 @@ async function pintarUbicacionesAjustes(){
   const ajMermas=UI.modulo==='mermas'&&P.mermas?await htmlAjustesMermas():'';
   const[u,ua]=await Promise.all([
     sb.from('ubicaciones').select('*').eq('restaurante_id',R.id).eq('activo',true).order('orden').order('nombre'),
-    sb.from('ubicacion_articulos').select('ubicacion_id')]);
+    cargarTodasLasFilas(()=>sb.from('ubicacion_articulos').select('id,ubicacion_id,articulo_id').order('id')).then(data=>({data}),()=>({data:[]}))]);
   if(u.error){cont.innerHTML=`<div class="card card-pad muted">${esc(u.error.message)}</div>`;return}
   DB.ubicaciones=(u.data||[]).filter(x=>!x.del_almacen);
-  const n=id=>(ua.data||[]).filter(x=>x.ubicacion_id===id).length;
+  const n=id=>new Set((ua.data||[]).filter(x=>x.ubicacion_id===id).map(x=>x.articulo_id)).size;
   cont.innerHTML=`<h2>${I('clipboard')} Mermas e inventarios</h2>
     <div class="card card-pad"><div class="cfg-row"><label>Centro SAP del restaurante (se exporta en mermas e inventarios)</label>
       <div style="display:flex;gap:8px"><input type="text" id="aj-centro" value="${esc(R.centro_sap||'')}" placeholder="p. ej. 1234" style="flex:1">
       <button class="btn btn-azul btn-sm" onclick="guardarCentro()">Guardar</button></div></div></div>
     ${P.catalogo?`<h3 class="sec-t">Ubicaciones de inventario</h3>
-    <p class="muted" style="margin:-4px 0 10px">Dónde se cuenta (Almacén, Barra, Cámara…). Cada una con sus artículos por área. Excel: <b>Producto, Area</b> (opcional: <b>ID_SAP, Codigo, Unidad, Formatos</b>).</p>
+    <p class="muted" style="margin:-4px 0 10px">Dónde se cuenta (Almacén, Barra, Cámara…). Cada una con sus artículos por área; el mismo artículo puede estar en varias. Descarga el Excel, cambia la hoja <b>Inventario</b> y súbelo.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"><button class="btn btn-borde btn-sm" onclick="descargarCatalogoOficial(R)">${I('download')} Descargar Excel</button>
+      <button class="btn btn-azul btn-sm" onclick="$('excel-input').click()">${I('upload')} Importar Excel</button></div>
     <input type="file" id="ubic-excel" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarUbicacion(event)">
     <div class="card">${DB.ubicaciones.map(x=>`<div class="lrow"><span class="nom"><b>${esc(x.nombre)}</b><br><small class="muted">${n(x.id)} artículos${x.centro_sap?' · centro '+esc(x.centro_sap):''}</small></span>
         <button class="btn-link" onclick="verUbicacion('${x.id}')">Artículos</button>
@@ -517,12 +519,12 @@ async function importarUbicacion(ev){
 }
 async function verUbicacion(id){
   const u=(DB.ubicaciones||[]).find(x=>x.id===id);if(!u)return;
-  const{data,error}=await sb.from('ubicacion_articulos').select('id,area,orden,articulos(nombre,id_sap)').eq('ubicacion_id',id).order('area').order('orden');
+  const{data,error}=await sb.from('ubicacion_articulos').select('id,area,orden,articulo_id,articulos(nombre,id_sap)').eq('ubicacion_id',id).order('orden').order('area');
   if(error)return toast(error.message,true);
   await cargarArticulos();
   const porArea={};(data||[]).forEach(x=>{(porArea[x.area]=porArea[x.area]||[]).push(x)});
-  const v=await dialogo({html:`<b>${esc(u.nombre)} · ${(data||[]).length} artículos</b><div class="ss-lista" style="text-align:left;max-height:50vh;overflow:auto;margin-top:10px">
-      ${Object.keys(porArea).sort((a,b)=>a.localeCompare(b,'es')).map(a=>`<div class="rarea">${esc(a)}</div>`+porArea[a].map(x=>`<div class="ss-fila"><span>${esc(x.articulos?.nombre||'?')}<small class="muted">${x.articulos?.id_sap?'SAP '+esc(x.articulos.id_sap):''}</small></span>
+  const v=await dialogo({html:`<b>${esc(u.nombre)} · ${new Set((data||[]).map(x=>x.articulo_id)).size} artículos</b><div class="ss-lista" style="text-align:left;max-height:50vh;overflow:auto;margin-top:10px">
+      ${Object.keys(porArea).map(a=>`<div class="rarea">${esc(a)}</div>`+porArea[a].map(x=>`<div class="ss-fila"><span>${esc(x.articulos?.nombre||'?')}<small class="muted">${x.articulos?.id_sap?'SAP '+esc(x.articulos.id_sap):''}</small></span>
         <button class="btn-link" onclick="quitarDeUbicacion('${x.id}','${id}')">Quitar</button></div>`).join('')).join('')||'<p class="muted">Sin artículos. Impórtalos desde Excel o añade uno.</p>'}</div>
       <div style="display:flex;gap:6px;margin-top:10px"><input id="vu-nom" class="dlg-campo" list="vu-lista" placeholder="Artículo" style="flex:2;margin:0"><input id="vu-area" class="dlg-campo" placeholder="Área" style="flex:1;margin:0"></div>
       <datalist id="vu-lista">${(DB.articulos||[]).map(a=>`<option value="${esc(a.nombre)}">`).join('')}</datalist>`,

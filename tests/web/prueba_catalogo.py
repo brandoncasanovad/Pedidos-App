@@ -9,15 +9,16 @@ def espera(c,msg):
   print(('OK    ' if c else 'FALLA ')+msg)
   if not c: fallos.append(msg)
 TMP=pathlib.Path(tempfile.mkdtemp())
-def excel(nombre,arts,surt):
+def excel(nombre,arts,surt,inv=None):
   wb=load_workbook(WEB/'plantilla-catalogo.xlsx')
-  for h,F in (('Articulos',arts),('Surtido',surt)):
+  for h,F in (('Articulos',arts),('Surtido',surt),('Inventario',inv)):
     if F is None: del wb[h]; continue
     for i,f in enumerate(F,3):
       for j,v in enumerate(f,1): wb[h].cell(i,j,v)
   wb.save(TMP/nombre); return str(TMP/nombre)
 bueno=excel('bueno.xlsx',[[498395,'Croissant','Unidad','Caja=24 (CJ), Bolsa=?','','','Sí',''],['','Servilletas','','','','','','Sí']],
-  [[498395,None,'Bar Uno','Sala',None,'Bollería',2.5],['','Limones','','','Cítricos','Cítricos','']])
+  [[498395,None,'Bar Uno','Sala',None,'Bollería',2.5],['','Limones','','','Cítricos','Cítricos','']],
+  [[498395,None,'Bar Uno','Restaurant','Seco','Caja',1],[498395,None,'Bar Uno','Restaurant','Barra','Unidad, Caja','']])
 malo=excel('malo.xlsx',[],[['','Limones','','','Fruta','',''],['','Fantasma','','','Fruta','','']])
 soloart=excel('soloart.xlsx',[['1','Algo']],None)
 with sync_playwright() as p:
@@ -39,6 +40,7 @@ with sync_playwright() as p:
   espera(len(A)==2 and A[0]['fila']==3 and A[0]['id_sap']=='498395' and A[0]['no_traspasable'] is True and A[1]['baja']=='Sí','lee Articulos y salta la fila de ayuda')
   espera(A[0]['formatos']==[{'nombre':'Caja','factor':24,'sap':'CJ'},{'nombre':'Bolsa','factor':None}],'formatos: equivalencia, abreviatura SAP y «=?»')
   espera(len(S)==2 and S[0]=={'fila':3,'nombre':'','id_sap':'498395','restaurante':'Bar Uno','zona':'Sala','area_pedidos':'','area_mermas':'Bollería','stock':'2.5'},'lee Surtido')
+  I=c[0]['p_inventario'];espera(len(I)==2 and I[0]=={'fila':3,'nombre':'','id_sap':'498395','restaurante':'Bar Uno','ubicacion':'Restaurant','area':'Seco','formato':'Caja','orden':'1'} and I[1]['formato']=='Unidad, Caja','lee Inventario: el mismo producto en dos áreas')
   t=txt();espera('Todavía no se ha cambiado nada' in t and 'Croissant' in t and 'solo mermas' in t and 'Cítricos' in t,'enseña qué entra y qué cambia')
   pg.screenshot(path=str(OUT/'c1_previa.png'))
   pg.check('#ci-reem');pg.wait_for_timeout(500)
@@ -58,10 +60,12 @@ with sync_playwright() as p:
     ['r1','r2'].forEach(r=>['SALA','COCINA'].forEach(z=>n('q'+r+z,r,z,'a3','Limpieza','solo_pedidos')));n('w1','r1','COCINA','a2','Cámaras','solo_pedidos');n('w2','r1','COCINA','a2','Barra','mermas')}""")
   with pg.expect_download() as d: pg.click('#admin-maestro >> text=Descargar catálogo')
   d.value.save_as(TMP/'desc.xlsx');wb=load_workbook(TMP/'desc.xlsx')
-  espera(wb.sheetnames==['Articulos','Surtido','Info'],'descarga con las hojas oficiales')
+  espera(wb.sheetnames==['Articulos','Surtido','Inventario','Info'],'descarga con las hojas oficiales')
   F=[tuple(x or '' for x in r) for r in wb['Surtido'].iter_rows(min_row=2,values_only=True)]
   espera(('300','Ginebra','','','Limpieza','','') in F and sum(f[1]=='Ginebra' and f[4]=='Limpieza' for f in F)==1,'igual en todos y en las dos zonas → una fila sin restaurante ni zona')
   espera(('555','Tónica 200 ml','Bar Uno','COCINA','Cámaras','Barra','') in F,'pedidos y mermas en áreas distintas → una fila')
+  I=[tuple(x or '' for x in r) for r in wb['Inventario'].iter_rows(min_row=2,values_only=True)]
+  espera(('100200','Limones','Bar Uno','Barra','Fruta','',1) in I and len(I)==3,'la hoja Inventario lleva ubicación, área y orden')
   # --- Restaurante: solo su Surtido
   pg.evaluate("document.querySelectorAll('[id^=overlay].show').forEach(o=>o.classList.remove('show'));goTab(3)");pg.wait_for_timeout(500)
   pg.set_input_files('#excel-input',bueno);pg.wait_for_timeout(600)
@@ -72,7 +76,7 @@ with sync_playwright() as p:
   espera(len(rpc())==n,'sin hoja Surtido no se importa nada en Ajustes')
   with pg.expect_download() as d: pg.click('text=Descargar mi surtido')
   d.value.save_as(TMP/'mio.xlsx');wb=load_workbook(TMP/'mio.xlsx')
-  espera(wb.sheetnames==['Surtido','Articulos','Info'] and {r[2] for r in wb['Surtido'].iter_rows(min_row=2,values_only=True)}=={'Bar Uno'},'«Descargar mi surtido» lleva solo lo suyo')
+  espera(wb.sheetnames==['Surtido','Inventario','Articulos','Info'] and {r[2] for r in wb['Surtido'].iter_rows(min_row=2,values_only=True)}=={'Bar Uno'},'«Descargar mi surtido» lleva solo lo suyo')
   pg.wait_for_timeout(300);pg.locator('#excel-input').evaluate("e=>e.parentElement.scrollIntoView()");pg.screenshot(path=str(OUT/'c3_ajustes.png'))
   espera(not errs,'sin errores de JavaScript '+str(errs[:2]))
   b.close()

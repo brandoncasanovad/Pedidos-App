@@ -117,7 +117,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 | `v16_uso_solo_pedidos.sql` | `productos.uso` admite 'solo_pedidos' (sale en Pedidos, no al anotar Mermas ni en su búsqueda). Etiqueta «solo pedidos» en Ajustes. |
 | `v17_mermas_por_zona.sql` | `restaurantes.mermas_por_zona` (true = cada zona anota lo suyo, con botones Todas/Sala/Cocina; false = todo junto, salen todos los artículos de merma y la libreta se agrupa por área; null = sin decidir: la app lo pregunta a quien tiene «personalizar» al abrir Mermas). RPC `restaurante_mermas_zona`. Se cambia en Ajustes con Mermas abierta. Beercode = por zonas, Reserva Ibérica = todo junto (14/12); Natoo sin decidir. |
 | `v18_historico_borrar.sql` | RPC `historico_borrar(tipo, id)` solo maestro: 'merma' (jornada y sus líneas), 'pedido' (con su albarán), 'inventario', 'traspaso'. Queda en `admin_registro` como `borrar_historico`. |
-| `v19_importar_catalogo.sql` | **Sin aplicar todavía en la base real.** RPC `catalogo_importar(articulos, surtido, restaurante, aplicar, sobrescribir, reemplazar, descargado)`: valida y aplica todo o nada; la vista previa hace el trabajo y lo deshace. Maestro (restaurante null) = las dos hojas; restaurante con permiso `catalogo` = solo su Surtido. Quitar = `activo=false`. `txt_norm()` compara sin mayúsculas ni tildes. |
+| `v19_importar_catalogo.sql` | **Sin aplicar todavía en la base real.** (1) Inventario por área: `ubicacion_articulos` e `inventario_lineas` únicos por artículo + **área**, `ubicacion_articulos.formato`, `inventario_contar(…, p_area)`. (2) RPC `catalogo_importar(articulos, surtido, restaurante, aplicar, sobrescribir, reemplazar, descargado, inventario)`: valida y aplica todo o nada; la vista previa hace el trabajo y lo deshace. Maestro (restaurante null) = todas las hojas; restaurante con permiso `catalogo` = su Surtido y su Inventario. Quitar del surtido = `activo=false`. `txt_norm()` compara sin mayúsculas ni tildes. |
 | `datos/2026-12-14b_surtido_v4.sql` | Surtido del «Catalogo maestro Wareorders v4» (formato nuevo con AREA_PEDIDOS y AREA_MERMAS). Copia previa en `respaldo.*_20261214b`. |
 | `datos/2026-12-14_catalogo_maestro.sql` | Carga del catálogo maestro (borrador 3) del 14/12. Copia lo anterior en el esquema `respaldo` (tablas `*_20261214`), borra el catálogo viejo y carga 655 artículos y 1.299 productos. |
 | `v12_inventario_persona.sql` | `inventario_lineas.persona` y `inventario_contar(…, p_persona)`: cada recuento guarda quién lo contó («¿Quién eres?»); sale en la fila y en el Excel («Contado por»). |
@@ -325,7 +325,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   - Columna **Baja**: con «Sí» se da de baja el artículo.
   - El Excel descargado lleva una hoja **Info** con la fecha de descarga. Si alguien cambió un artículo después, avisa antes de pisarlo.
   - Busca primero por ID SAP (así se puede renombrar) y luego por nombre. Nunca pisa un ID SAP distinto.
-- **Excel oficial (v19, pendiente de publicar):** «Descargar catálogo» saca Articulos + Surtido + Info; «Plantilla vacía» baja `web/plantilla-catalogo.xlsx` (se genera con `herramientas/plantilla_catalogo.py`). En Ajustes, cada restaurante descarga y sube solo su Surtido. Con algún error no se aplica nada. Por defecto solo toca los productos del Excel, en la zona de cada fila; la casilla «Quitar del surtido lo que no está en este Excel» lo sustituye entero, solo en los restaurantes que salen en él. Los Excel antiguos de una hoja se siguen pudiendo importar.
+- **Excel oficial (v19, pendiente de publicar):** «Descargar catálogo» saca Articulos + Surtido + Inventario + Info. **Inventario:** ID_SAP · Producto · RESTAURANTE · UBICACION · AREA_INVENTARIO · FORMATO · ORDEN, una fila por cada sitio donde se cuenta (el mismo producto puede ir en varias áreas); «Plantilla vacía» baja `web/plantilla-catalogo.xlsx` (se genera con `herramientas/plantilla_catalogo.py`). En Ajustes, cada restaurante descarga y sube solo su Surtido y su Inventario. Con algún error no se aplica nada. Por defecto solo toca los productos del Excel, en la zona de cada fila; la casilla «Quitar del surtido lo que no está en este Excel» lo sustituye entero, solo en los restaurantes que salen en él. Los Excel antiguos de una hoja se siguen pudiendo importar.
 - **Historial de cambios** del catálogo.
 - Buscar, editar y dar de baja artículos.
 
@@ -375,6 +375,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   | `tests/web/prueba_almacen_modulos.py` | Almacén: Mermas e Inventario con chips de restaurante y áreas, Excel uno por área, Traspasos De → A (en común, ver todos, avisos, sin ID SAP, Excel e histórico) |
   | `tests/web/prueba_traspasos_restaurante.py` | Traspasos desde el restaurante: dos pasos, destinos del mismo almacén, Excel del que envía, «por recibir», recepción con incidencia y sin permiso no sale |
   | `tests/web/prueba_catalogo.py` | Excel oficial: leer, vista previa, errores, aplicar, quitar con confirmación, descargar en el mismo formato y solo Surtido en Ajustes |
+  | `tests/web/prueba_inventario_areas.py` | Mismo artículo en dos áreas: se cuenta aparte en cada una, con su formato, también sin conexión |
   | `tests/web/prueba_seguridad.py` | Importación con un Excel real (necesita `openpyxl`), historial, bloqueo y cambiar mi contraseña |
 
 - **Diseño:**
@@ -394,8 +395,10 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 ### Siguiente
 
-**1. Publicar la importación del Excel oficial (v19)** · necesita el OK de Brandon
-- Hecha y probada en local el 22/12. Falta aplicar `supabase/v19_importar_catalogo.sql` en la base real y después publicar la web (caché `pedidos-v52`), en ese orden.
+**1. Publicar la v19 (Excel oficial + inventarios por área) y cargar el Excel maestro v5** · necesita el OK de Brandon
+- Hecha y probada en local el 22/12. Orden: aplicar `supabase/v19_importar_catalogo.sql` en la base real → publicar la web (caché `pedidos-v52`) → importar «Catalogo maestro Wareorders v5.xlsx» en Administración con «Cambiar también los datos de artículos que ya tienen valor» marcado.
+- El v5 lleva las hojas Inventario (880 filas: Restaurant y Almacen de Beercode y de Reserva Ibérica), Revisar y Sin inventario. Ensayado con copia de los datos reales: 35 artículos nuevos, 111 cambian y los 1.298 del surtido quedan iguales.
+- **Ojo:** el 22/12 a las 06:24 UTC se importó por error el Excel del almacén de Reserva en el catálogo maestro con «Sobrescribir»: 33 nombres cortados y 101 unidades cambiadas a cj / un,cj. El v5 lo devuelve a como estaba. Queda el código «ABC123» en el artículo 255055.
 
 **2. Completar el catálogo maestro** · necesita a Brandon
 - **Abreviaturas SAP de cada formato** (UN, CJ, L, KG, BOT…). Brandon las mira en el trabajo.
@@ -421,9 +424,9 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 ### Mejoras
 
-**7. Inventarios: distribución de restaurantes y almacén** · necesita a Brandon (aplazado el 14/12)
-- Propuesta: los restaurantes cuentan por su AREA_PEDIDOS (sin los «solo mermas»); el almacén, con una hoja «Almacen» en el Excel (ID_SAP · Producto · UBICACION_ALMACEN), que sirve también para «Preparar por ubicación». **Falta que Brandon diga** si el stock del almacén es uno solo o va por restaurante (hoy el inventario del almacén es por restaurante).
-- Hasta entonces, Inventarios funciona con las ubicaciones de Ajustes → Inventarios → Ubicaciones de inventario.
+**7. Inventarios: Natoo y almacén central** · necesita a Brandon
+- Natoo no tiene todavía Excel de inventario. **Falta que Brandon diga** si el stock de AlmacenAero es uno solo o va por restaurante (hoy va por restaurante, con las áreas de pedidos).
+- Unidades por caja: casi todo lo que se cuenta en caja (unos 230 productos) no tiene equivalencia, así que el Excel no puede calcular la cantidad en unidad base (ver pendiente 2).
 
 **8. Correo real** (verificar el correo del alta y recuperar contraseñas) · necesita a Brandon
 - Resend (o similar) + registros DNS en DonDominio. El correo de Supabase de serie solo envía a las direcciones del equipo del proyecto.
@@ -456,7 +459,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 | Commit | Cambio |
 |---|---|
-| (este) | **v19, sin publicar:** importar y descargar el Excel oficial del catálogo desde Administración y Ajustes. Se quita el botón «Importar Excel (reemplazar)» de Ajustes: ahora es una casilla en la vista previa. |
+| (este) | **v19, sin publicar:** importar y descargar el Excel oficial del catálogo (Articulos, Surtido, Inventario) desde Administración y Ajustes; inventarios con el mismo artículo en varias áreas. Se quita el botón «Importar Excel (reemplazar)» de Ajustes: ahora es una casilla en la vista previa. |
 
 ### 15/12/2026
 

@@ -12,7 +12,7 @@ def tabla(ws,f0,cols,filas):
   for i,f in enumerate(filas,f0+1):
     for j,v in enumerate(f,1): ws.cell(i,j,v).alignment=Alignment(wrap_text=True,vertical='top')
 wi['A1']='Catálogo de Wareorders'; wi['A1'].font=Font(bold=True,size=16)
-wi['A2']='Rellena las hojas Articulos y Surtido desde la fila 3 y súbelo en la app. Verás una vista previa antes de aplicar nada.'
+wi['A2']='Rellena las hojas Articulos, Surtido e Inventario desde la fila 3 y súbelo en la app. Verás una vista previa antes de aplicar nada.'
 tabla(wi,4,['Hoja','Columna','Qué se pone'],[
  ['Articulos','ID_SAP','Número de material de SAP. Puede quedar vacío. No se repite.'],
  ['Articulos','Producto','Nombre del producto. Una sola fila por producto.'],
@@ -26,9 +26,13 @@ tabla(wi,4,['Hoja','Columna','Qué se pone'],[
  ['Surtido','ZONA','Sala o Cocina. Vacío = las dos.'],
  ['Surtido','AREA_PEDIDOS','Sección en la que sale al hacer un pedido. Vacío = no se pide.'],
  ['Surtido','AREA_MERMAS','Sección en la que sale al anotar mermas. Vacío = no sale en mermas.'],
- ['Surtido','STOCK_OBJETIVO','Opcional. Un número.']])
-wi['A20']='Ejemplos de la hoja Surtido'; wi['A20'].font=Font(bold=True,size=13)
-tabla(wi,21,['Producto','ZONA','AREA_PEDIDOS','AREA_MERMAS','Qué pasa'],[
+ ['Surtido','STOCK_OBJETIVO','Opcional. Un número.'],
+ ['Inventario','RESTAURANTE / UBICACION','Dónde se cuenta: Restaurant, Almacen… Si la ubicación no existe, se crea.'],
+ ['Inventario','AREA_INVENTARIO','Barra, Neveras, Seco… El mismo producto puede ir en varias áreas: una fila por cada una.'],
+ ['Inventario','FORMATO','En qué se cuenta ahí: «Caja», «Unidad» o «Unidad, Caja». Sale elegido el primero.'],
+ ['Inventario','ORDEN','Opcional. Un número: el orden de la lista al contar. Vacío = el orden del Excel.']])
+wi['A24']='Ejemplos de la hoja Surtido'; wi['A24'].font=Font(bold=True,size=13)
+tabla(wi,25,['Producto','ZONA','AREA_PEDIDOS','AREA_MERMAS','Qué pasa'],[
  ['Croissant','Cocina','Cámaras','','Se pide desde Cocina, en Cámaras'],
  ['Croissant','Sala','','Bollería','La merma se anota en Sala, en Bollería'],
  ['Cappuccino','Sala','','Café','Solo sale en mermas'],
@@ -45,6 +49,8 @@ sa=hoja('Articulos',['ID_SAP','Producto','Unidad','Formatos','Categoria','Codigo
  ['Material de SAP','Nombre, sin repetir','Unidad base','Caja=12 (CJ), Unidad=1 (UN)','Opcional','Opcional','Sí / vacío','Sí = dar de baja'],[12,50,12,32,16,18,16,14])
 ss=hoja('Surtido',['ID_SAP','Producto','RESTAURANTE','ZONA','AREA_PEDIDOS','AREA_MERMAS','STOCK_OBJETIVO'],
  ['Del artículo','Igual que en Articulos','Vacío = todos','Sala / Cocina · vacío = las dos','Sección en Nuevo pedido · vacío = no se pide','Sección al anotar mermas · vacío = no','Opcional'],[12,50,20,18,24,24,17])
+si2=hoja('Inventario',['ID_SAP','Producto','RESTAURANTE','UBICACION','AREA_INVENTARIO','FORMATO','ORDEN'],
+ ['Del artículo','Igual que en Articulos','Obligatorio (en Ajustes puede ir vacío)','Restaurant, Almacen…','Barra, Neveras, Seco…','Caja / Unidad / Unidad, Caja','Opcional'],[12,50,22,18,20,18,10])
 for r in range(3,2001): sa.cell(r,6).number_format='@'
 si=DataValidation(type='list',formula1='"Sí"',allow_blank=True); sa.add_data_validation(si); si.add('G3:H2000')
 zo=DataValidation(type='list',formula1='"Sala,Cocina"',allow_blank=True,showErrorMessage=False); ss.add_data_validation(zo); zo.add('D3:D2000')

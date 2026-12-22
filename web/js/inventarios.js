@@ -5,9 +5,14 @@
 //  abierto → en revisión → cerrado. Al cerrar se descarga el Excel para SAP.
 // =====================================================================
 
+// Un artículo puede contarse en varias áreas de la misma ubicación. Cada fila del surtido (ubicacion_articulos.id)
+// es una cuenta aparte: «k» es ese id y las líneas del recuento se enlazan por artículo + área.
 const INV={ubics:[],surtido:[],inv:null,lineas:new Map(),previo:null,canal:null,timers:{},sub:'recuento',area:null,filtro:'todos',busca:''};
 const ESTADO_INV={abierto:['Abierto','b-v'],revision:['En revisión','b-am'],cerrado:['Cerrado','b-az'],anulado:['Anulado','b-r']};
 
+const areaInvDe=x=>x.area||'General';
+function claveLinea(l){const x=INV.surtido.find(s=>s.articulo_id===l.articulo_id&&areaInvDe(s)===l.area);return x?x.id:'l:'+l.id}
+function filaSurtido(k){return INV.surtido.find(x=>x.id===k)}
 function subInventario(v){
   INV.sub=v;
   $('iv-st-rec').classList.toggle('on',v==='recuento');$('iv-st-hist').classList.toggle('on',v==='historico');
@@ -46,18 +51,18 @@ async function cargarUbicacionInv(){
   const ck='inv_datos_'+INV.ubic;
   try{
     const[s,i]=await Promise.all([
-      cargarTodasLasFilas(()=>sb.from('ubicacion_articulos').select('area,orden,articulo_id,articulos(*)').eq('ubicacion_id',INV.ubic).order('area').order('orden').order('id')),
+      cargarTodasLasFilas(()=>sb.from('ubicacion_articulos').select('id,area,orden,formato,articulo_id,articulos(*)').eq('ubicacion_id',INV.ubic).order('orden').order('area').order('id')),
       sb.from('inventarios').select('*').eq('ubicacion_id',INV.ubic).in('estado',['abierto','revision']).maybeSingle()]);
     if(i.error)throw i.error;
     INV.surtido=s.filter(x=>x.articulos&&x.articulos.activo!==false);INV.inv=i.data||null;
     if(INV.inv){
       const L=await cargarTodasLasFilas(()=>sb.from('inventario_lineas').select('*').eq('inventario_id',INV.inv.id).order('id'));
-      L.forEach(l=>INV.lineas.set(l.articulo_id,l));
+      L.forEach(l=>INV.lineas.set(claveLinea(l),l));
     }
     lsSet(ck,{surtido:INV.surtido,inv:INV.inv,lineas:[...INV.lineas.values()]});
   }catch(e){
     const c=lsGet(ck,null);if(!c||!esRed(e)){toast('Error: '+(e.message||e),true);return renderInventario()}
-    INV.surtido=c.surtido;INV.inv=c.inv;(c.lineas||[]).forEach(l=>INV.lineas.set(l.articulo_id,l));
+    INV.surtido=c.surtido;INV.inv=c.inv;(c.lineas||[]).forEach(l=>INV.lineas.set(claveLinea(l),l));
     toast('Sin conexión: trabajando con lo guardado en este dispositivo',true);
   }
   aplicarColaInv();
@@ -68,11 +73,13 @@ async function cargarUbicacionInv(){
 function suscribirInv(){
   INV.canal=sb.channel('inv-'+INV.inv.id)
     .on('postgres_changes',{event:'*',schema:'public',table:'inventario_lineas',filter:'inventario_id=eq.'+INV.inv.id},p=>{
-      const l=p.new&&p.new.articulo_id?p.new:null,aid=l?l.articulo_id:(p.old&&p.old.articulo_id);
-      if(!aid||INV.timers[aid])return;                       // este dispositivo lo está editando
-      if(p.eventType==='DELETE')INV.lineas.delete(aid);else INV.lineas.set(aid,l);
-      const el=document.activeElement;if(el&&el.id==='ivq_'+aid)return;
-      pintarFilaInv(aid);pintarProgresoInv();
+      const l=p.new&&p.new.articulo_id?p.new:null;
+      // Al borrar, la base solo manda el id de la línea
+      const k=l?claveLinea(l):([...INV.lineas].find(([,x])=>p.old&&x.id===p.old.id)||[])[0];
+      if(!k||INV.timers[k])return;                       // este dispositivo lo está editando
+      if(p.eventType==='DELETE')INV.lineas.delete(k);else INV.lineas.set(k,l);
+      const el=document.activeElement;if(el&&el.id==='ivq_'+k)return;
+      pintarFilaInv(k);pintarProgresoInv();
     })
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'inventarios',filter:'id=eq.'+INV.inv.id},p=>{
       if(!p.new)return;const antes=INV.inv.estado;INV.inv=p.new;
@@ -101,7 +108,7 @@ function renderInventario(){
   if(!INV.inv){
     const areas=[...new Set(INV.surtido.map(x=>x.area||'General'))];
     c.innerHTML=chips+(INV.surtido.length?`<div class="card card-pad iv-empezar"><h3>${esc(ubic.nombre||'')}: no hay inventario abierto</h3>
-      <p class="muted">${INV.surtido.length} artículos en ${areas.length} áreas.</p>
+      <p class="muted">${new Set(INV.surtido.map(x=>x.articulo_id)).size} artículos en ${areas.length} ${areas.length===1?'área':'áreas'}: ${esc(areas.join(', '))}.</p>
       <button class="btn btn-azul" onclick="empezarInventario('completo')">${I('clipboard')} Empezar inventario completo</button>
       <button class="btn btn-borde" style="margin-top:8px" onclick="empezarInventario('parcial')">Inventario parcial (elegir áreas)</button></div>`
       :enAlm()?`<div class="empty">${esc(RM.nombre)} no tiene productos en su surtido de pedidos.</div>`:`<div class="empty">Esta ubicación no tiene artículos.${(UI.P||{}).catalogo?'<br>Añádelos en Ajustes → Ubicaciones de inventario.':''}</div>`);
@@ -126,23 +133,30 @@ function renderInventario(){
   renderListaInv();pintarProgresoInv();pintarColaInv();
   if(i.estado==='revision')pintarRevisionInv();
 }
+// Formatos de la fila: primero los del Excel de inventario para esa área, después los del catálogo
+function formatosInv(x){
+  const cat=formatosDe(x.articulos),out=[];
+  [...String(x.formato||'').split(',').map(t=>t.trim()).filter(Boolean).map(n=>cat.find(f=>norm(f.nombre)===norm(n))||{nombre:n,factor:null}),...cat]
+    .forEach(f=>{if(!out.some(o=>norm(o.nombre)===norm(f.nombre)))out.push(f)});
+  return out;
+}
 function renderListaInv(){
   const L=$('iv-lista');if(!L)return;
   const q=norm(INV.busca);
   let lista=surtidoInv();
   if(q)lista=lista.filter(x=>{const a=x.articulos;return norm(a.nombre).includes(q)||norm(a.id_sap).includes(q)||norm(a.codigo).includes(q)||norm(a.codigo_barras)===q});
   else if(INV.area)lista=lista.filter(x=>(x.area||'General')===INV.area);
-  if(INV.filtro==='sin')lista=lista.filter(x=>!INV.lineas.has(x.articulo_id));
-  if(INV.filtro==='contados')lista=lista.filter(x=>INV.lineas.has(x.articulo_id));
+  if(INV.filtro==='sin')lista=lista.filter(x=>!INV.lineas.has(x.id));
+  if(INV.filtro==='contados')lista=lista.filter(x=>INV.lineas.has(x.id));
   document.querySelectorAll('#iv-filtro .chip').forEach((b,ix)=>b.classList.toggle('active',['todos','sin','contados'][ix]===INV.filtro));
   if(!lista.length){L.innerHTML=`<div class="empty">${q?'Sin resultados':'Nada en este filtro'}</div>`;return}
   const porArea={};lista.forEach(x=>{const k=x.area||'General';(porArea[k]=porArea[k]||[]).push(x)});
-  L.innerHTML=Object.keys(porArea).map(a=>`<div class="card iv-grupo"><div class="iv-area"><span>${esc(a)}</span><span>${porArea[a].filter(x=>INV.lineas.has(x.articulo_id)).length}/${porArea[a].length}</span></div>
-    ${porArea[a].map(x=>`<div id="ivr_${x.articulo_id}">${filaInv(x)}</div>`).join('')}</div>`).join('');
+  L.innerHTML=Object.keys(porArea).map(a=>`<div class="card iv-grupo"><div class="iv-area"><span>${esc(a)}</span><span>${porArea[a].filter(x=>INV.lineas.has(x.id)).length}/${porArea[a].length}</span></div>
+    ${porArea[a].map(x=>`<div id="ivr_${x.id}">${filaInv(x)}</div>`).join('')}</div>`).join('');
 }
 function filaInv(x){
-  const a=x.articulos,aid=x.articulo_id,l=INV.lineas.get(aid),bloq=!INV.inv||!['abierto','revision'].includes(INV.inv.estado);
-  const fs=formatosDe(a),fmt=l&&l.formato?l.formato:(fs[0]||{}).nombre;
+  const a=x.articulos,aid=x.id,l=INV.lineas.get(aid),bloq=!INV.inv||!['abierto','revision'].includes(INV.inv.estado);
+  const fs=formatosInv(x),fmt=l&&l.formato?l.formato:fs[0].nombre;
   const opts=fs.map(f=>`<option ${norm(f.nombre)===norm(fmt)?'selected':''}>${esc(f.nombre)}</option>`).join('')+(fs.some(f=>norm(f.nombre)===norm(fmt))?'':`<option selected>${esc(fmt)}</option>`)+'<option value="__otro__">Otro…</option>';
   const ss=l&&l.sin_stock,val=l&&!ss?fmtNum(l.cantidad):'';
   return `<div class="iv-fila ${l?(ss?'iv-sin':'iv-ok'):''}">
@@ -155,20 +169,19 @@ function filaInv(x){
       <button class="iv-ss ${ss?'on':''}" onclick="sinStockInv('${aid}')" ${bloq?'disabled':''} title="No hay ninguno">Sin stock</button>
     </div></div>`;
 }
-function pintarFilaInv(aid){const x=INV.surtido.find(s=>s.articulo_id===aid),el=$('ivr_'+aid);if(x&&el)el.innerHTML=filaInv(x)}
+function pintarFilaInv(aid){const x=filaSurtido(aid),el=$('ivr_'+aid);if(x&&el)el.innerHTML=filaInv(x)}
 function pintarProgresoInv(){
-  const S=surtidoInv(),n=S.filter(x=>INV.lineas.has(x.articulo_id)).length,t=S.length;
+  const S=surtidoInv(),n=S.filter(x=>INV.lineas.has(x.id)).length,t=S.length;
   const b=$('iv-prog-bar'),tx=$('iv-prog-txt');if(!b)return;
-  b.style.width=(t?Math.round(n*100/t):0)+'%';tx.textContent=`${n} de ${t} artículos contados`;
+  b.style.width=(t?Math.round(n*100/t):0)+'%';tx.textContent=`${n} de ${t} líneas contadas`;
   const dot=$('dot-inv');if(dot){dot.style.display=INV.inv?'inline-flex':'none';dot.textContent=t-n}
 }
 
 // ---------- Contar ----------
-function articuloInv(aid){return (INV.surtido.find(x=>x.articulo_id===aid)||{}).articulos}
 // Lo que se toca en este dispositivo queda a nombre de su persona («¿Quién eres?»)
 function lineaLocal(aid){
-  const a=articuloInv(aid),l=INV.lineas.get(aid);
-  const r=l?{...l}:{articulo_id:aid,cantidad:0,formato:(formatosDe(a)[0]||{}).nombre,sin_stock:false};
+  const x=filaSurtido(aid),l=INV.lineas.get(aid);
+  const r=l?{...l}:{articulo_id:x.articulo_id,area:areaInvDe(x),cantidad:0,formato:formatosInv(x)[0].nombre,sin_stock:false};
   r.persona=DEV.persona||null;r.actualizado_por=UI.cuenta;return r;
 }
 function ponerInv(aid,txt){
@@ -198,15 +211,18 @@ function sinStockInv(aid){
 }
 function escanearInv(txt){
   const q=norm(txt);if(!q)return;
-  const x=surtidoInv().find(s=>norm(s.articulos.codigo_barras)===q||norm(s.articulos.id_sap)===q||norm(s.articulos.codigo)===q);
+  const casa=s=>norm(s.articulos.codigo_barras)===q||norm(s.articulos.id_sap)===q||norm(s.articulos.codigo)===q;
+  // Si está en varias áreas, la que se está contando; si no, la primera sin contar
+  const C=surtidoInv().filter(casa),x=C.find(s=>INV.area&&areaInvDe(s)===INV.area)||C.find(s=>!INV.lineas.has(s.id))||C[0];
   if(!x)return toast('Ese código no está en esta ubicación',true);
   INV.busca=x.articulos.nombre;$('iv-busca').value=INV.busca;renderListaInv();
-  setTimeout(()=>{const i=$('ivq_'+x.articulo_id);if(i){i.focus();i.select()}},50);
+  setTimeout(()=>{const i=$('ivq_'+x.id);if(i){i.focus();i.select()}},50);
 }
 // Envío con espera corta; si no hay red, queda en la cola del dispositivo
 function programarInv(aid,l){
   clearTimeout(INV.timers[aid]);
-  const cola=lsGet('inv_cola_'+INV.inv.id,{});cola[aid]=l?{cantidad:l.cantidad,formato:l.formato,sin_stock:!!l.sin_stock,persona:DEV.persona||null}:null;lsSet('inv_cola_'+INV.inv.id,cola);
+  const cola=lsGet('inv_cola_'+INV.inv.id,{});const x=filaSurtido(aid),sitio={articulo_id:x.articulo_id,area:areaInvDe(x)};
+  cola[aid]=l?{...sitio,cantidad:l.cantidad,formato:l.formato,sin_stock:!!l.sin_stock,persona:DEV.persona||null}:{...sitio,quitar:true};lsSet('inv_cola_'+INV.inv.id,cola);
   INV.timers[aid]=setTimeout(()=>{delete INV.timers[aid];enviarColaInv()},600);
   pintarColaInv();
 }
@@ -216,8 +232,8 @@ async function enviarColaInv(){
   INV.enviando=true;
   try{
     for(const aid of ids){
-      const c=cola[aid],a=articuloInv(aid);
-      const{error}=await sb.rpc('inventario_contar',{p_inventario:INV.inv.id,p_articulo:aid,p_cantidad:c?c.cantidad:null,p_formato:c?c.formato:null,p_factor:c&&a?factorDe(a,c.formato):null,p_sin_stock:c?c.sin_stock:false,p_persona:(c&&c.persona)||DEV.persona||null});
+      const c=cola[aid],q=c.quitar,x=INV.surtido.find(y=>y.articulo_id===c.articulo_id);
+      const{error}=await sb.rpc('inventario_contar',{p_inventario:INV.inv.id,p_articulo:c.articulo_id,p_cantidad:q?null:c.cantidad,p_formato:q?null:c.formato,p_factor:!q&&x?factorDe(x.articulos,c.formato):null,p_sin_stock:q?false:c.sin_stock,p_persona:c.persona||DEV.persona||null,p_area:c.area});
       if(error){if(esRed(error))break;toast(error.message,true);if(/cerrado|anulado/.test(error.message)){lsSet(k,{});INV.enviando=false;return cargarUbicacionInv()}}
       const ahora=lsGet(k,{});if(JSON.stringify(ahora[aid])===JSON.stringify(c)){delete ahora[aid];lsSet(k,ahora)}
     }
@@ -227,7 +243,7 @@ async function enviarColaInv(){
 function aplicarColaInv(){
   if(!INV.inv)return;
   const cola=lsGet('inv_cola_'+INV.inv.id,{});
-  Object.entries(cola).forEach(([aid,c])=>{if(c)INV.lineas.set(aid,{...lineaLocal(aid),...c,articulo_id:aid});else INV.lineas.delete(aid)});
+  Object.values(cola).forEach(c=>{const x=INV.surtido.find(y=>y.articulo_id===c.articulo_id&&areaInvDe(y)===c.area);if(!x)return;if(c.quitar)INV.lineas.delete(x.id);else INV.lineas.set(x.id,{...lineaLocal(x.id),...c})});
 }
 function pintarColaInv(){
   const el=$('iv-cola');if(!el||!INV.inv)return;
@@ -255,8 +271,8 @@ async function empezarInventario(tipo){
 async function estadoInv(estado){
   if(estado==='anulado'&&!await confirmar('¿Anular este inventario? Lo contado no se exporta. Queda en el histórico como anulado.','Anular',true))return;
   if(estado==='revision'){
-    const S=surtidoInv(),sin=S.filter(x=>!INV.lineas.has(x.articulo_id)).length;
-    if(sin&&!await confirmar(`Quedan ${sin} artículos sin contar. ¿Pasar a revisión igualmente?`,'Pasar a revisión'))return;
+    const S=surtidoInv(),sin=S.filter(x=>!INV.lineas.has(x.id)).length;
+    if(sin&&!await confirmar(`Quedan ${sin} líneas sin contar. ¿Pasar a revisión igualmente?`,'Pasar a revisión'))return;
   }
   await enviarColaInv();
   const{error}=await sb.rpc('inventario_estado',{p_inventario:INV.inv.id,p_estado:estado});
@@ -270,18 +286,18 @@ async function pintarRevisionInv(){
   if(!INV.previo){
     const{data}=await sb.from('inventarios').select('id,fecha').eq('ubicacion_id',INV.ubic).eq('estado','cerrado').order('fecha',{ascending:false}).order('cerrado_at',{ascending:false}).limit(1);
     INV.previo={inv:(data||[])[0]||null,lineas:new Map()};
-    if(INV.previo.inv){const L=await cargarTodasLasFilas(()=>sb.from('inventario_lineas').select('*').eq('inventario_id',INV.previo.inv.id).order('id'));L.forEach(l=>INV.previo.lineas.set(l.articulo_id,l))}
+    if(INV.previo.inv){const L=await cargarTodasLasFilas(()=>sb.from('inventario_lineas').select('*').eq('inventario_id',INV.previo.inv.id).order('id'));L.forEach(l=>INV.previo.lineas.set(claveLinea(l),l))}
   }
-  const S=surtidoInv(),sin=S.filter(x=>!INV.lineas.has(x.articulo_id));
+  const S=surtidoInv(),sin=S.filter(x=>!INV.lineas.has(x.id)),varias=new Set(S.map(areaInvDe)).size>1;
   const base=l=>l.sin_stock?0:l.factor?Number(l.cantidad)*Number(l.factor):Number(l.cantidad);
   const comparables=(a,b)=>a.sin_stock||b.sin_stock||(a.factor&&b.factor)||norm(a.formato)===norm(b.formato);
   const dif=[];
-  S.forEach(x=>{const l=INV.lineas.get(x.articulo_id),p=INV.previo.lineas.get(x.articulo_id);if(!l||!p||!comparables(l,p))return;
+  S.forEach(x=>{const l=INV.lineas.get(x.id),p=INV.previo.lineas.get(x.id);if(!l||!p||!comparables(l,p))return;
     const ah=base(l),an=base(p);if(an===ah)return;const pct=an?Math.round((ah-an)*100/an):100;
-    if(Math.abs(pct)>=30)dif.push({n:x.articulos.nombre,ah,an,pct,u:l.factor?x.articulos.unidad:l.formato})});
+    if(Math.abs(pct)>=30)dif.push({n:x.articulos.nombre+(varias?' · '+areaInvDe(x):''),ah,an,pct,u:l.factor?x.articulos.unidad:l.formato})});
   dif.sort((a,b)=>Math.abs(b.pct)-Math.abs(a.pct));
   c.innerHTML=`<div class="card card-pad iv-rev"><h3>${I('eye')} Revisión antes de cerrar</h3>
-    ${sin.length?`<p><b class="rojo">${sin.length} sin contar:</b> <span class="muted">${sin.slice(0,25).map(x=>esc(x.articulos.nombre)).join(', ')}${sin.length>25?'…':''}</span></p>`:'<p>'+I('check')+' Todo contado.</p>'}
+    ${sin.length?`<p><b class="rojo">${sin.length} sin contar:</b> <span class="muted">${sin.slice(0,25).map(x=>esc(x.articulos.nombre)+(varias?' ('+esc(areaInvDe(x))+')':'')).join(', ')}${sin.length>25?'…':''}</span></p>`:'<p>'+I('check')+' Todo contado.</p>'}
     ${INV.previo.inv?(dif.length?`<p style="margin-top:8px"><b>Cambios de más del 30 % frente al ${fechaInv(INV.previo.inv.fecha)}:</b></p>
       <table class="t86 iv-dif"><thead><tr><th>Artículo</th><th>Antes</th><th>Ahora</th><th>Dif.</th></tr></thead><tbody>
       ${dif.slice(0,40).map(d=>`<tr><td>${esc(d.n)}</td><td>${fmtNum(d.an)}</td><td><b>${fmtNum(d.ah)}</b> <small>${esc(d.u||'')}</small></td><td class="${d.pct<0?'rojo':''}">${d.pct>0?'+':''}${d.pct} %</td></tr>`).join('')}</tbody></table>`
@@ -292,7 +308,7 @@ async function cerrarInventario(){
   await enviarColaInv();
   if(Object.keys(lsGet('inv_cola_'+INV.inv.id,{})).length)return toast('Hay cambios sin enviar: espera a tener conexión',true);
   const n=INV.lineas.size;
-  if(!await confirmar(`Se cierra el inventario con ${n} artículos contados y se descarga el Excel para SAP. Después ya no se puede cambiar (un responsable puede reabrirlo).`,'Cerrar y exportar'))return;
+  if(!await confirmar(`Se cierra el inventario con ${n} líneas contadas y se descarga el Excel para SAP. Después ya no se puede cambiar (un responsable puede reabrirlo).`,'Cerrar y exportar'))return;
   const{error}=await sb.rpc('inventario_estado',{p_inventario:INV.inv.id,p_estado:'cerrado'});
   if(error)return toast(error.message,true);
   const id=INV.inv.id;

@@ -65,4 +65,38 @@ select pg_temp.falla($$select catalogo_importar('[]','[]','11111111-0000-0000-00
 select pg_temp.como('00000000-0000-0000-0000-00000000000a');
 select pg_temp.imp('[{"nombre":"Limones","baja":"Sí"}]','[]',null,true) is not null;
 select pg_temp.espera(not exists (select 1 from productos where nombre='Limones' and activo), 'dar de baja lo quita de los surtidos');
+
+-- ---------- Inventario por área ----------
+select pg_temp.imp('[{"nombre":"Cola","id_sap":"900"},{"nombre":"Agua","id_sap":"901"}]','[]',null,true) is not null;
+create function pg_temp.inv(i jsonb, rid uuid, apl boolean, ree boolean default false) returns jsonb language sql as $$ select catalogo_importar('[]','[]',rid,apl,false,ree,null,i) $$;
+insert into r select 'i1', pg_temp.inv('[{"fila":3,"id_sap":"900","restaurante":"Bar Uno","ubicacion":"Restaurant","area":"Seco","formato":"Caja"},{"fila":4,"id_sap":"900","restaurante":"bar uno","ubicacion":"restaurant","area":"Barra","formato":"Unidad"},
+  {"fila":5,"nombre":"Agua","restaurante":"Bar Uno","ubicacion":"Restaurant","area":"Barra"},{"fila":6,"nombre":"Agua","restaurante":"Bar Uno","ubicacion":"Restaurant","area":"barra"}]', null, false);
+select pg_temp.espera((select (j->'inventario'->>'n_nuevos')::int=3 and j->'inventario'->'resumen'->0->>'nueva'='true' and jsonb_array_length(j->'errores')=0 from r where k='i1'), 'inventario: vista previa '||(select j::text from r where k='i1'));
+select pg_temp.espera((select count(*)=0 from ubicaciones where nombre='Restaurant'), 'la vista previa no crea la ubicación');
+select pg_temp.inv('[{"fila":3,"id_sap":"900","restaurante":"Bar Uno","ubicacion":"Restaurant","area":"Seco","formato":"Caja"},{"fila":4,"id_sap":"900","restaurante":"bar uno","ubicacion":"restaurant","area":"Barra","formato":"Unidad"},
+  {"fila":5,"nombre":"Agua","restaurante":"Bar Uno","ubicacion":"Restaurant","area":"Barra"}]', null, true) is not null;
+create temp table ub as select id from ubicaciones where nombre='Restaurant';
+select pg_temp.espera((select string_agg(a.nombre||':'||ua.area||':'||coalesce(ua.formato,'-'), ',' order by ua.orden) from ubicacion_articulos ua join articulos a on a.id=ua.articulo_id where ubicacion_id=(select id from ub))='Cola:Seco:Caja,Cola:Barra:Unidad,Agua:Barra:-', 'el mismo artículo en dos áreas, en el orden del Excel');
+-- Contar por área
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+create temp table iv as select inventario_abrir((select id from ub)) i;
+select inventario_contar((select i from iv),(select id from articulos where nombre='Cola'),2,'Caja',24,false,'Ana','Seco');
+select inventario_contar((select i from iv),(select id from articulos where nombre='Cola'),7,'Unidad',1,false,'Ana','Barra');
+select inventario_contar((select i from iv),(select id from articulos where nombre='Agua'),5,'Unidad',1,false,'Ana','Barra');
+select pg_temp.espera((select string_agg(nombre||area||cantidad, ',' order by nombre, area) from inventario_lineas where inventario_id=(select i from iv))='AguaBarra5,ColaBarra7,ColaSeco2', 'cada área tiene su recuento');
+select inventario_contar((select i from iv),(select id from articulos where nombre='Cola'),null,null,null,false,null,'Barra');
+select pg_temp.espera((select count(*)=2 from inventario_lineas where inventario_id=(select i from iv)), 'quitar uno no quita el de la otra área');
+select pg_temp.falla($$select inventario_contar((select i from iv),(select id from articulos where nombre='Agua'),1,null,null,false,null,'Cámara')$$, 'no deja contar en un área que no toca');
+-- Mover de área con el inventario abierto; reemplazar solo toca las ubicaciones del Excel
+select pg_temp.como('00000000-0000-0000-0000-00000000000a');
+insert into ubicaciones(id,restaurante_id,nombre) values ('77777777-0000-0000-0000-000000000001','11111111-0000-0000-0000-000000000001','Otra');
+insert into ubicacion_articulos(ubicacion_id,articulo_id,area) select '77777777-0000-0000-0000-000000000001', id, 'X' from articulos where nombre='Cola';
+insert into r select 'i2', pg_temp.inv('[{"fila":3,"nombre":"Agua","restaurante":"Bar Uno","ubicacion":"Restaurant","area":"Neveras"}]', null, true, true);
+select pg_temp.espera((select (j->'inventario'->>'n_quitan')::int=3 and (j->'inventario'->>'n_nuevos')::int=1 from r where k='i2'), 'reemplazar: quita lo que no está');
+select pg_temp.espera((select area='Neveras' from inventario_lineas where nombre='Agua'), 'lo contado sigue al artículo');
+select pg_temp.espera((select count(*)=1 from ubicacion_articulos where ubicacion_id='77777777-0000-0000-0000-000000000001'), 'las otras ubicaciones no cambian');
+insert into r select 'i3', pg_temp.inv('[{"fila":3,"nombre":"Agua","ubicacion":"Restaurant","area":"X"},{"fila":4,"nombre":"Agua","restaurante":"Bar Uno","area":"X"},{"fila":5,"nombre":"Agua","restaurante":"Bar Uno","ubicacion":"R"},{"fila":6,"nombre":"Nadie","restaurante":"Bar Uno","ubicacion":"R","area":"X"}]', null, true);
+select pg_temp.espera((select jsonb_array_length(j->'errores')=4 and j->'errores'->0->>'hoja'='Inventario' from r where k='i3'), 'inventario: errores por fila '||(select j->>'errores' from r where k='i3'));
+select pg_temp.como('00000000-0000-0000-0000-00000000000c');
+select pg_temp.espera((pg_temp.inv('[{"nombre":"Agua","ubicacion":"Restaurant","area":"Neveras"}]','11111111-0000-0000-0000-000000000001',false)->'inventario'->>'n_nuevos')='0', 'un restaurante importa su inventario sin poner su nombre');
 rollback;

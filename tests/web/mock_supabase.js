@@ -24,7 +24,8 @@ const T={restaurantes:window.__SINREST?[]:[{id:'r1',nombre:'Bar Uno',color:'#c24
  mermas_jornadas:[{id:'j1',restaurante_id:'r1',fecha:new Date().toISOString().slice(0,10),estado:'abierta',abierta_at:hace(3*36e5)}],
  mermas_motivos:Array.from({length:11},(_,i)=>({codigo:String(i+1).padStart(2,'0'),descripcion:i===0?'Caducidad':null}))};
 window.__T=T;
-T.ubicacion_articulos.forEach(x=>x.articulos=articulos.find(a=>a.id===x.articulo_id));
+// El id de cada fila es el del artículo, salvo que se ponga otro (mismo artículo en dos áreas)
+T.ubicacion_articulos.forEach(x=>{x.id=x.id||x.articulo_id;x.articulos=articulos.find(a=>a.id===x.articulo_id)});
 function q(t){const f=[];const b={select(){return b},order(){return b},limit(){return b},range(){return b},
  eq(c,v){f.push(r=>r[c]===v);return b},in(c,v){f.push(r=>v.includes(r[c]));return b},is(c,v){f.push(r=>(r[c]??null)===v);return b},
  neq(){return b},gte(){return b},lte(){return b},lt(){return b},gt(){return b},not(){return b},or(){return b},ilike(){return b},
@@ -49,9 +50,9 @@ const RPC={
  sup_crear_usuario:()=>null, sup_editar_permisos:()=>null, sup_cambiar_clave:()=>null, sup_bloquear:()=>null,
  admin_almacenes:()=>[{id:'al1',nombre:'Almacén Central',usuarios:['almacen1'],restaurantes:['Bar Uno','Bar Dos']}],
  inventario_abrir:a=>{const u=T.ubicaciones.find(x=>x.id===a.p_ubicacion);const i={id:'i-'+Math.random(),restaurante_id:u.restaurante_id,ubicacion_id:u.id,ubicacion_nombre:u.nombre,fecha:new Date().toISOString().slice(0,10),tipo:a.p_tipo,areas:a.p_areas,estado:'abierto',creado:new Date().toISOString(),creado_por:'maestro'};T.inventarios.push(i);return i.id},
- inventario_contar:a=>{T.inventario_lineas=T.inventario_lineas.filter(l=>!(l.inventario_id===a.p_inventario&&l.articulo_id===a.p_articulo));
+ inventario_contar:a=>{T.inventario_lineas=T.inventario_lineas.filter(l=>!(l.inventario_id===a.p_inventario&&l.articulo_id===a.p_articulo&&l.area===a.p_area));
    if(a.p_cantidad!==null||a.p_sin_stock){const ar=articulos.find(x=>x.id===a.p_articulo),ua=T.ubicacion_articulos.find(x=>x.articulo_id===a.p_articulo);
-   T.inventario_lineas.push({id:'l'+Math.random(),inventario_id:a.p_inventario,articulo_id:a.p_articulo,nombre:ar.nombre,id_sap:ar.id_sap,area:ua&&ua.area,cantidad:a.p_cantidad||0,formato:a.p_formato,factor:a.p_factor,sin_stock:a.p_sin_stock})}},
+   T.inventario_lineas.push({id:'l'+Math.random(),inventario_id:a.p_inventario,articulo_id:a.p_articulo,nombre:ar.nombre,id_sap:ar.id_sap,area:a.p_area||(ua&&ua.area),cantidad:a.p_cantidad||0,formato:a.p_formato,factor:a.p_factor,sin_stock:a.p_sin_stock})}},
  inventario_estado:a=>{const i=T.inventarios.find(x=>x.id===a.p_inventario);i.estado=a.p_estado;if(a.p_estado==='cerrado'){i.cerrado_at=new Date().toISOString();i.cerrado_por='maestro'}},
  merma_registrar:a=>{const p=a.p;if((T.mermas_aportes||[]).some(x=>x.cliente_id&&x.cliente_id===p.cliente_id))return {repetido:true};
    let j=T.mermas_jornadas.find(x=>x.estado==='abierta'&&!!x.del_almacen===!!p.almacen&&(!p.almacen||x.restaurante_id===p.restaurante_id));if(!j){j={id:'j'+Math.random(),restaurante_id:p.restaurante_id,fecha:new Date().toISOString().slice(0,10),estado:'abierta',del_almacen:!!p.almacen};T.mermas_jornadas.push(j)}
@@ -65,7 +66,7 @@ const RPC={
  almacen_ubicacion:a=>{let u=T.ubicaciones.find(x=>x.restaurante_id===a.p_restaurante&&x.del_almacen);
    if(!u){u={id:'u-alm-'+a.p_restaurante,restaurante_id:a.p_restaurante,nombre:'Almacén Central (almacén)',del_almacen:true,activo:true,orden:999};T.ubicaciones.push(u)}
    T.ubicacion_articulos=T.ubicacion_articulos.filter(x=>x.ubicacion_id!==u.id);
-   const vistos=new Set();T.productos.filter(p=>p.restaurante_id===a.p_restaurante&&p.activo).forEach(p=>{if(vistos.has(p.articulo_id))return;vistos.add(p.articulo_id);T.ubicacion_articulos.push({ubicacion_id:u.id,articulo_id:p.articulo_id,area:p.area||'General',orden:0,articulos:articulos.find(x=>x.id===p.articulo_id)})});
+   const vistos=new Set();T.productos.filter(p=>p.restaurante_id===a.p_restaurante&&p.activo).forEach(p=>{if(vistos.has(p.articulo_id))return;vistos.add(p.articulo_id);T.ubicacion_articulos.push({id:p.articulo_id,ubicacion_id:u.id,articulo_id:p.articulo_id,area:p.area||'General',orden:0,articulos:articulos.find(x=>x.id===p.articulo_id)})});
    return u.id},
  traspaso_crear:a=>{const p=a.p,R=T.restaurantes;const t={id:'t'+Math.random(),origen_id:p.origen,destino_id:p.destino,origen_nombre:R.find(r=>r.id===p.origen).nombre,destino_nombre:R.find(r=>r.id===p.destino).nombre,
      centro_origen:R.find(r=>r.id===p.origen).centro_sap||null,centro_destino:R.find(r=>r.id===p.destino).centro_sap||null,fecha:new Date().toISOString().slice(0,10),creado:new Date().toISOString(),creado_por:p.persona||'almacen1',nota:p.nota,iniciado_por:p.desde==='restaurante'?'restaurante':'almacen',estado:p.desde==='restaurante'?'enviado':null};
