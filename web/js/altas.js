@@ -87,7 +87,7 @@ async function registrar(){
     const{error}=await sb.rpc('alta_solicitar',{p_nombre:nombre,p_correo:correo,p_clave:p1,p_logo:ALTA.logo,p_color:ALTA.color});
     if(error)return toast(error.message,true);
     $('g-pass').value='';$('g-pass2').value='';$('l-email').value=correo;
-    aviso('Solicitud enviada',`Hemos recibido el alta de ${nombre}. Cuando el administrador la apruebe podrás entrar con ${correo} y tu contraseña. Si entras antes, te diremos cómo va.`);
+    aviso('Solicitud enviada',`Hemos recibido el alta de ${nombre}. Cuando el administrador la apruebe podrás entrar con ${correo} y tu contraseña. Si entras antes, te diremos cómo va. Si ese correo ya tenía cuenta, entra con tu contraseña de siempre.`);
   });
 }
 // Tras un inicio de sesión fallido con correo: ¿es una alta pendiente o rechazada?

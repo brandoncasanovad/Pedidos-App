@@ -309,7 +309,7 @@ async function verLineaMerma(id,hist){
       ${m.anulada_at?`<span class="rojo">Anulada ${fechaCorta(m.anulada_at)} por ${esc(corto86(m.anulada_por||''))}${m.anulada_motivo?': '+esc(m.anulada_motivo):''}</span><br>`:''}
       <div class="me-aportes">${A.map(x=>`<div class="me-aporte ${x.anulado_at?'quitado':''}"><span><b>+${fmtNum(x.cantidad)}</b> ${esc(x.persona||corto86(x.creado_por||''))} · ${horaES(x.fecha)}
           ${x.nota?'<br><small>'+I('note')+' '+esc(x.nota)+'</small>':''}${x.anulado_at?'<br><small class="rojo">Quitada por '+esc(corto86(x.anulado_por||''))+(x.anulado_motivo?': '+esc(x.anulado_motivo):'')+'</small>':''}
-          ${x.foto_url?`<img class="foto-grande" src="${esc(x.foto_url)}" alt="" style="margin-top:6px">`:''}</span>
+          ${x.foto_url?`<img class="foto-grande" data-foto="${esc(x.foto_url)}" alt="" style="margin-top:6px">`:''}</span>
           ${abierta&&!x.anulado_at?`<button class="btn-link rojo" onclick="quitarAporte('${x.id}')">Quitar</button>`:''}</div>`).join('')||'<p class="muted">Sin detalle de aportaciones.</p>'}</div></div>`,
     botones:[...(abierta||(hist&&!m.anulada_at)?[{texto:'Anular la línea',valor:'anular',clase:'btn-rojo-b'}]:[]),{texto:'Cerrar',valor:null,clase:'btn-azul'}]});
   if(v==='anular')anularMerma(id,hist);
@@ -351,7 +351,7 @@ async function filasJornada(jid){
     'Código Motivo':m.motivo,'Motivo':(MER.motivos.find(x=>x.codigo===m.motivo)||{}).descripcion||'','Cantidad en unidad base':cantidadBase(m.cantidad,m.factor),'Unidad':formatoSap(m.articulo_id,m.unidad),
     'Centro SAP':centro,'Fecha':isoDe(new Date(m.fecha)),'Hora':horaES(m.fecha),
     'Personas':[...new Set(de(m.id).map(x=>x.persona||corto86(x.creado_por||'')).filter(Boolean))].join(', ')||m.persona||'',
-    'Aportaciones':de(m.id).length||1,'Nota':de(m.id).map(x=>x.nota).filter(Boolean).join(' · ')||m.nota||'','Foto':de(m.id).map(x=>x.foto_url).filter(Boolean).join(' ')||m.foto_url||''}));
+    'Aportaciones':de(m.id).length||1,'Nota':de(m.id).map(x=>x.nota).filter(Boolean).join(' · ')||m.nota||'','Foto':de(m.id).some(x=>x.foto_url)||m.foto_url?'Sí':''}));
 }
 async function excelJornada(jid,sinMarcar){
   const j=(MER.jornadas||[]).find(x=>x.id===jid)||MER.jornada;

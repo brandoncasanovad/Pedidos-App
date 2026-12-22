@@ -7,10 +7,10 @@ select pg_temp.falla($$select alta_solicitar('Bar Nuevo', 'no-es-correo', 'clave
 select pg_temp.falla($$select alta_solicitar('Bar Nuevo', 'nuevo@ejemplo.test', 'corta')$$, 'contraseña corta');
 select pg_temp.falla($$select alta_solicitar('Bar Nuevo', 'nuevo@ejemplo.test', 'clave-larga-1', 'javascript:alert(1)')$$, 'logo que no es imagen');
 insert into auth.users(id,email) values ('00000000-0000-0000-0000-0000000000ee','existe@ejemplo.test');
-select pg_temp.falla($$select alta_solicitar('Bar Nuevo', 'existe@ejemplo.test', 'clave-larga-1')$$, 'correo que ya tiene cuenta');
+select pg_temp.espera((alta_solicitar('Bar Nuevo', 'existe@ejemplo.test', 'clave-larga-1')->>'estado') = 'pendiente' and not exists (select 1 from altas_restaurante), 'correo que ya tiene cuenta: misma respuesta y no se guarda');
 create temp table al as select alta_solicitar('Bar Nuevo', 'Nuevo@Ejemplo.test', 'clave-larga-1', 'data:image/png;base64,iVBORw0KGgo=', '#7A3E9D') j;
 select pg_temp.espera((select j->>'estado' from al) = 'pendiente', 'la solicitud queda pendiente');
-select pg_temp.falla($$select alta_solicitar('Otro', 'nuevo@ejemplo.test', 'clave-larga-1')$$, 'no se repite la solicitud con el mismo correo');
+select pg_temp.espera((alta_solicitar('Otro', 'nuevo@ejemplo.test', 'clave-larga-1')->>'estado') = 'pendiente' and (select count(*) from altas_restaurante) = 1, 'no se repite la solicitud con el mismo correo');
 select pg_temp.espera((select clave_hash from altas_restaurante limit 1) like '$2%', 'la contraseña se guarda cifrada');
 select pg_temp.espera(not exists (select 1 from auth.users where email = 'nuevo@ejemplo.test'), 'no se crea la cuenta hasta aprobar');
 select pg_temp.espera((alta_estado('nuevo@ejemplo.test', 'clave-larga-1')->>'estado') = 'pendiente', 'con su contraseña ve que está pendiente');

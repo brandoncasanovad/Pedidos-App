@@ -39,6 +39,18 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function jsTxt(s){return esc(JSON.stringify(String(s??'')).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029'))}
 // Enlace a una foto: solo https (nunca javascript: u otros)
 function urlSegura(u){return /^https:\/\//i.test(String(u||''))?String(u):''}
+// Las fotos de mermas y averías son privadas (v30): lo pintado con data-foto recibe un enlace que caduca a la hora
+const FOTOS_PRIV=new Map();
+async function enlaceFoto(url){
+  const m=/\/object\/(?:public|sign)\/mermas\/([^?]+)/.exec(url||'');if(!m)return urlSegura(url);
+  const c=FOTOS_PRIV.get(m[1]);if(c&&c.t>Date.now())return c.p;
+  const p=sb.storage.from('mermas').createSignedUrl(decodeURIComponent(m[1]),3600).then(r=>r.data?.signedUrl||'').catch(()=>'');
+  FOTOS_PRIV.set(m[1],{p,t:Date.now()+50*60000});p.then(u=>{if(!u)FOTOS_PRIV.delete(m[1])});return p;
+}
+new MutationObserver(()=>document.querySelectorAll('[data-foto]').forEach(async el=>{
+  const u=el.dataset.foto;el.removeAttribute('data-foto');const s=await enlaceFoto(u);
+  if(s)el.tagName==='A'?el.href=s:el.src=s;else if(el.tagName==='IMG')el.alt='No se puede ver la foto';
+})).observe(document.documentElement,{childList:true,subtree:true});
 function norm(s){return String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim()}
 function fechaES(iso){const d=new Date(iso);return d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'})+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
 function horaES(iso){return new Date(iso).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
@@ -150,7 +162,7 @@ async function menuCuenta(){
     esEnlazador()?fila('misenlaces','link','Restaurantes enlazados',nEnl?String(nEnl):''):'',
     R&&P.personalizar&&!UI.enAlmacen&&!esEnlazador()?fila('enlaces','link','Código y enlaces de '+esc(R.nombre),pendE?`<b class="hoja-pend">${pendE} pendiente${pendE>1?'s':''}</b>`:''):'',
     tc==='supervisor'&&R&&P.personalizar?fila('enlaces','key','Código de '+esc(R.nombre),pendE?`<b class="hoja-pend">${pendE} pendiente${pendE>1?'s':''}</b>`:''):''];
-  const cuenta=[fila('clave','key','Cambiar mi contraseña'),puedeDosPasos()?fila('dospasos','shield','Verificación en dos pasos'):'',UI.rol?.superadmin?fila('admin','shield','Panel de administración'):''];
+  const cuenta=[fila('clave','key','Cambiar mi contraseña'),fila('otros','x','Cerrar mi sesión en los demás dispositivos'),puedeDosPasos()?fila('dospasos','shield','Verificación en dos pasos'):'',UI.rol?.superadmin?fila('admin','shield','Panel de administración'):''];
   const ini=(persona||UI.cuenta||'?').replace(/@.*/,'').slice(0,2).toUpperCase();
   abrirHoja(`<div class="hoja-cab"><span class="hoja-avatar">${esc(ini)}</span><span class="hoja-quien"><b>${esc(UI.cuenta||'')}</b><small>${rol}${donde}</small></span>
       <button class="hoja-cerrar" onclick="cerrarHoja()" aria-label="Cerrar">${I('x')}</button></div>
@@ -172,6 +184,7 @@ async function accionCuenta(v){
   else if(v==='grande'){const on=!document.body.classList.contains('grande');document.body.classList.toggle('grande',on);lsSet('vista_grande',on);renderAlmacen()}
   else if(v==='clave')cambiarMiClave();
   else if(v==='dospasos')hojaDosPasos();
+  else if(v==='otros')cerrarOtras();
   else if(v==='salir')cerrarSesion();
   if(interruptor&&$('hoja'))menuCuenta();
 }
@@ -422,6 +435,7 @@ async function abrirRestaurante(r,almacen=false){
 }
 function clicMarca(){if(UI.sesionLista&&puedeCambiar()&&tipoCuenta()!=='almacen')mostrarSelector()}
 function limpiarSesion(){
+  FOTOS_PRIV.clear();
   if(canal&&sb)sb.removeChannel(canal);canal=null;
   UI.sesionLista=false;UI.enAlmacen=false;UI.restAlm=null;UI.modulo=null;document.body.classList.remove('lanzador-on');UI.rol={};UI.restaurantes=[];UI.user=null;$('tab-admin').classList.add('oculto');
   R=null;AJ={};UI.cant={};UI.notas={};UI.editando=null;UI.mis=[];UI.pinOk=false;UI.pin=null;DB={pvs:[],zonas:[],areas:[],productos:[],pedidos:[],albaranes:[],caducidades:[],faltantes:[]};
@@ -466,6 +480,11 @@ async function sesionSigue(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sesionSigue()});
 setInterval(sesionSigue,120000);
+async function cerrarOtras(){
+  if(!await confirmar('¿Cerrar la sesión de '+(UI.cuenta||'esta cuenta')+' en todos los demás dispositivos?\n\nÚsalo si has perdido un móvil o has dejado la sesión abierta en otro sitio. Si otras personas usan esta misma cuenta, también tendrán que volver a entrar.','Cerrar en los demás',true))return;
+  const{error}=await sb.auth.signOut({scope:'others'});if(error)return toast(errorAuth(error),true);
+  toast(I('check')+' Sesión cerrada en los demás dispositivos');
+}
 async function cerrarSesion(){
   if(!await confirmar('¿Cerrar la sesión'+(R?' de '+R.nombre:'')+' en este dispositivo?','Cerrar sesión',true))return;
   await quitarPushSesion();

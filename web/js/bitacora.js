@@ -159,7 +159,7 @@ function detalleTareaBit(t){
 }
 function notaBit(n){
   return `<div class="bi-nota"><span><b>${horaES(n.creado)} · ${esc(TIPOS_NOTA[n.tipo])}</b> ${esc(n.texto)}<small>${esc(n.persona||corto86(n.creado_por||''))}${n.resuelta_at?' · resuelta por '+esc(corto86(n.resuelta_por||''))+(n.resuelta_nota?': '+esc(n.resuelta_nota):''):''}</small>
-    ${urlSegura(n.foto_url)?`<a href="${esc(n.foto_url)}" target="_blank" rel="noopener"><img class="bi-foto" src="${esc(n.foto_url)}" alt="Foto de la nota"></a>`:''}</span></div>`;
+    ${urlSegura(n.foto_url)?`<a data-foto="${esc(n.foto_url)}" target="_blank" rel="noopener"><img class="bi-foto" data-foto="${esc(n.foto_url)}" alt="Foto de la nota"></a>`:''}</span></div>`;
 }
 function pintarTurnoBit(){
   const c=$('bi-turno'),d=BIT.dia;if(!c||!d)return;
@@ -176,7 +176,7 @@ function pintarTurnoBit(){
       <small>Cerrado por ${esc(corto86(p.cerrado_por||''))} · ${fechaCorta(p.cerrado_at)}</small>
       <button class="btn btn-azul" onclick="leerRelevoBit('${p.id}',this)">${I('check')} Leído</button></div>`:''}
     ${esHoy&&d.averias.length?`<div class="card bi-lista"><h3>${I('alert')} Averías abiertas</h3>${d.averias.map(n=>`<div class="bi-fila"><span class="bi-txt"><b>${esc(n.texto)}</b><small>Desde ${fechaCorta(n.creado)} · ${esc(n.persona||corto86(n.creado_por||''))}${n.cita?' · técnico el '+fechaBit(n.cita,{weekday:'short',day:'numeric',month:'short'}):''}</small>
-        ${urlSegura(n.foto_url)?`<a href="${esc(n.foto_url)}" target="_blank" rel="noopener"><img class="bi-foto" src="${esc(n.foto_url)}" alt="Foto de la avería"></a>`:''}
+        ${urlSegura(n.foto_url)?`<a data-foto="${esc(n.foto_url)}" target="_blank" rel="noopener"><img class="bi-foto" data-foto="${esc(n.foto_url)}" alt="Foto de la avería"></a>`:''}
         <span class="bi-acc"><button class="btn btn-verde btn-sm" onclick="resolverAveriaBit('${n.id}')">Marcar resuelta</button><button class="btn btn-borde btn-sm" onclick="citaAveriaBit('${n.id}')">Fecha del técnico</button></span></span></div>`).join('')}</div>`:''}
     ${d.eventos.length?`<div class="card bi-lista"><h3>${I('calendar')} Eventos del día</h3>${d.eventos.map(e=>filaCheckBit('evento',e,e.titulo,TIPOS_EVENTO[e.tipo][0]+(e.hora?' · '+e.hora.slice(0,5):''),I('chevron-right'))).join('')}</div>`:''}
     <div class="card bi-lista"><h3>${I('clipboard')} Tareas de ${TURNOS_BIT[BIT.turno].toLowerCase()} <span class="badge ${T.length&&hechas===T.length?'b-v':''}">${hechas} de ${T.length}</span></h3>
