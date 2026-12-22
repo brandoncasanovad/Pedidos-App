@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 22/12/2026, 13:50 (v27, caché `pedidos-v61`).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 22/12/2026, tarde (v27, caché `pedidos-v61`).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -10,7 +10,8 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 
 **Cómo está hoy**
 - Todo lo pedido está hecho, probado y publicado: web y base de datos **v27** (caché `pedidos-v61`). No hay nada a medias.
-- Lo último es la **pantalla de inicio** nueva (propuesta A), con la Bitácora como lo principal. Brandon la está probando con el equipo: puede pedir cambios o volver a la anterior (revertir `e8359bc` y subir la caché; no toca datos).
+- **Lo último (v27, `aba9b93`): contar áreas distintas a la vez** en Inventarios, cada persona en su parcial. Aplicado en la base y publicado. **Falta probarlo con dos dispositivos reales**; hasta ahora solo con datos de ejemplo. Todos los dispositivos tienen que cerrar y abrir la app: con la versión anterior da error si hay dos áreas abiertas en la misma ubicación.
+- También es de hoy la **pantalla de inicio** nueva (propuesta A), con la Bitácora como lo principal. Brandon la está probando con el equipo: puede pedir cambios o volver a la anterior (revertir `e8359bc` y subir la caché; no toca datos).
 - La **Bitácora está vacía** en todos los locales: 0 tareas predeterminadas, 0 eventos y 0 notas. Hasta que el gerente ponga las tareas de cada turno, el inicio dice «Sin tareas en este turno».
 
 **Preguntas hechas a Brandon, sin respuesta todavía**
@@ -21,6 +22,11 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 5. **Correo de mermas** de cada restaurante.
 6. ¿El cambio de turno a las **16:00** le va bien? (`turnoAhoraBit` en `bitacora.js`)
 7. Captura o ejemplo de la **plantilla de SAP para traspasos**.
+
+**Lo que tiene que hacer Brandon**
+- **Crear el usuario igual que el supervisor** (Panel de administración → Usuarios → «Crear otro igual»). Comprobado esta tarde: aún no existe. Claude no puede, porque lleva contraseña. Cuando diga el nombre de usuario, comprobar en `accesos` y `supervisor_almacen` que tiene lo mismo: supervisor de Beercode y Reserva Ibérica, y AlmacenAero.
+- Que el supervisor ponga las tareas de cada turno y revise los nombres del equipo.
+- Hacer una prueba rápida de inventario con dos dispositivos y dos áreas, y anularlos después.
 
 **Qué puede hacer Claude según conteste**
 - 1–3: corregir el ID o unir los artículos (el surtido pasa al que tiene ID SAP y el otro queda de baja, como con Cola Cao y Menta-poleo).
@@ -518,7 +524,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 - En Ajustes, con Mermas abierta: «Correo al que se envían las mermas» y, solo el maestro, la descripción de cada motivo (hay 2 de 11). Decidir si **Natoo** anota por zonas o todo junto (la app lo pregunta al abrir Mermas).
 
 **6. Prueba real completa** · necesita a Brandon y dispositivos reales (app 1.1.0 o web instalada)
-- **Circuito:** entrar y «¿Quién eres?» → pedido (sin cafés ni platos: son «solo mermas») → prepararlo en el almacén (tablet, colores, albarán) → el rojo entra en el 86 → recepción con incidencia → push con la app cerrada → escáner (cámara y lector) → pedido sin conexión → **mermas en Beercode por zonas y en Reserva Ibérica todo junto** (sin limpieza ni menaje), cerrar jornada, Excel, correo y **Ver tabla / Copiar columna en SAP** → almacén: merma de un restaurante (Excel por área) y un traspaso De → A → traspaso entre restaurantes con recepción con incidencia → buscador de traspasos con Beercode (fluido) → **borrar algo de prueba del histórico** → **Bitácora: un turno completo de apertura y cierre con su relevo** → enlace por código → alta de restaurante y aprobarla → **publicar un cambio y ver que la app 1.1.0 lo recibe sola**.
+- **Circuito:** entrar y «¿Quién eres?» → pedido (sin cafés ni platos: son «solo mermas») → prepararlo en el almacén (tablet, colores, albarán) → el rojo entra en el 86 → recepción con incidencia → push con la app cerrada → escáner (cámara y lector) → pedido sin conexión → **mermas en Beercode por zonas y en Reserva Ibérica todo junto** (sin limpieza ni menaje), cerrar jornada, Excel, correo y **Ver tabla / Copiar columna en SAP** → almacén: merma de un restaurante (Excel por área) y un traspaso De → A → traspaso entre restaurantes con recepción con incidencia → buscador de traspasos con Beercode (fluido) → **borrar algo de prueba del histórico** → **Bitácora: un turno completo de apertura y cierre con su relevo** → **inventario con dos dispositivos en áreas distintas** → enlace por código → alta de restaurante y aprobarla → **publicar un cambio y ver que la app 1.1.0 lo recibe sola**.
 - Al terminar se anotan los fallos como pendientes nuevos.
 
 ### Mejoras
@@ -562,7 +568,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 | (datos) | Entre las 06:24 y las 06:25 UTC se importó el Excel del almacén de Reserva Ibérica en el catálogo maestro con «Sobrescribir»: 5 artículos nuevos, 33 nombres cambiados y 101 unidades pasadas a cj / un,cj. |
 | (datos) | Cargado el «Catalogo maestro Wareorders v5» desde la app: 695 artículos (35 nuevos, 111 corregidos: recupera los nombres y unidades que estropeó la importación de las 06:24 UTC) y 880 filas de inventario. Ubicaciones Restaurant y Almacen en Beercode (242 y 210 productos) y Reserva Ibérica (162 y 108). El surtido no cambia (1.298). |
 | `9465ca5` | **v20:** «Almacen» se cuenta desde Almacén con las áreas del Excel y deja de salir en el restaurante. Arreglado: al cambiar de restaurante con Inventarios, Mermas, Traspasos o Ajustes abierto se quedaban los datos del anterior. Caché `pedidos-v53`. |
-| (este) | **v27:** contar áreas distintas a la vez. Antes solo cabía un inventario abierto por ubicación: quien entraba después veía el parcial del otro y no podía contar su área. Caché `pedidos-v61`. |
+| `aba9b93` | **v27:** contar áreas distintas a la vez. Antes solo cabía un inventario abierto por ubicación: quien entraba después veía el parcial del otro y no podía contar su área. Caché `pedidos-v61`. |
 | `5f0ed11` | Arreglado: el logo del restaurante no salía en la pantalla de inicio nueva; los logos se guardan también para usar sin conexión. «Panel de administración» en «Elige restaurante» se veía negro y sin texto. Caché `pedidos-v60`. |
 | `e8359bc` | **v26:** pantalla de inicio nueva con el turno de la Bitácora como lo principal. Solo web, sin cambios en la base. Caché `pedidos-v59`. |
 | `4aad1fb` | **v25:** personas por local, supervisor con almacén, «Crear otro igual» y nombre grande para cambiar de restaurante. Caché `pedidos-v58`. |
