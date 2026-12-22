@@ -451,7 +451,7 @@ async function pintarUbicacionesAjustes(){
     sb.from('ubicaciones').select('*').eq('restaurante_id',R.id).eq('activo',true).order('orden').order('nombre'),
     cargarTodasLasFilas(()=>sb.from('ubicacion_articulos').select('id,ubicacion_id,articulo_id').order('id')).then(data=>({data}),()=>({data:[]}))]);
   if(u.error){cont.innerHTML=`<div class="card card-pad muted">${esc(u.error.message)}</div>`;return}
-  DB.ubicaciones=(u.data||[]).filter(x=>!x.del_almacen);
+  DB.ubicaciones=(u.data||[]).filter(x=>!x.del_surtido);
   const n=id=>new Set((ua.data||[]).filter(x=>x.ubicacion_id===id).map(x=>x.articulo_id)).size;
   cont.innerHTML=`<h2>${I('clipboard')} Mermas e inventarios</h2>
     <div class="card card-pad"><div class="cfg-row"><label>Centro SAP del restaurante (se exporta en mermas e inventarios)</label>
@@ -462,7 +462,7 @@ async function pintarUbicacionesAjustes(){
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"><button class="btn btn-borde btn-sm" onclick="descargarCatalogoOficial(R)">${I('download')} Descargar Excel</button>
       <button class="btn btn-azul btn-sm" onclick="$('excel-input').click()">${I('upload')} Importar Excel</button></div>
     <input type="file" id="ubic-excel" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarUbicacion(event)">
-    <div class="card">${DB.ubicaciones.map(x=>`<div class="lrow"><span class="nom"><b>${esc(x.nombre)}</b><br><small class="muted">${n(x.id)} artículos${x.centro_sap?' · centro '+esc(x.centro_sap):''}</small></span>
+    <div class="card">${DB.ubicaciones.map(x=>`<div class="lrow"><span class="nom"><b>${esc(x.nombre)}</b><br><small class="muted">${n(x.id)} artículos${x.centro_sap?' · centro '+esc(x.centro_sap):''}${x.del_almacen?' · se cuenta desde Almacén':''}</small></span>
         <button class="btn-link" onclick="verUbicacion('${x.id}')">Artículos</button>
         <button class="btn-link" onclick="importarEnUbicacion('${x.id}',false)">Importar</button>
         <button class="btn-link" onclick="editarUbicacionInv('${x.id}')">Editar</button></div>`).join('')||'<div class="lrow muted">Sin ubicaciones todavía</div>'}

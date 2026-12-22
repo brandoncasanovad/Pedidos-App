@@ -19,32 +19,48 @@ function subInventario(v){
   $('iv-recuento').style.display=v==='recuento'?'block':'none';$('iv-historico').style.display=v==='historico'?'block':'none';
   if(v==='historico')cargarHistoricoInv();else cargarInventario();
 }
-function cambiaRestInv(){INV.ubic=null;INV.area=null;INV.busca='';INV.hist=null;if(INV.sub==='historico')cargarHistoricoInv();else cargarInventario()}
+// Cada carga lleva un número: si mientras tanto se elige otro restaurante u otra ubicación, la respuesta antigua se descarta
+// (si no, bajo «Reserva Ibérica» podían quedarse los productos de Beercode).
+let invCarga=0;
+// Al cambiar de restaurante: se envía lo que quede por enviar y no queda en pantalla nada del anterior
+function soltarInv(){
+  invCarga++;enviarColaInv();
+  Object.values(INV.timers).forEach(clearTimeout);INV.timers={};
+  if(INV.canal){sb.removeChannel(INV.canal);INV.canal=null}
+  Object.assign(INV,{ubics:[],ubic:null,surtido:[],inv:null,lineas:new Map(),previo:null,area:null,busca:'',filtro:'todos',hist:null,fHist:''});
+  ['iv-recuento','iv-historico'].forEach(id=>{if($(id))$(id).innerHTML='<div class="empty">Cargando…</div>'});
+  const d=$('dot-inv');if(d)d.style.display='none';
+}
+function cambiaRestInv(){soltarInv();if(INV.sub==='historico')cargarHistoricoInv();else cargarInventario()}
 async function cargarInventario(){
   if(!RM||!(UI.P||{}).inventarios)return;
+  const rest=RM,n=++invCarga,vieja=()=>n!==invCarga;
   pintarRestsAlm('iv-rests','cambiaRestInv');
-  // Almacén: una sola «ubicación» por restaurante, con el surtido y las áreas de pedidos
+  // Almacén: la ubicación «Almacen» del Excel con sus áreas; si el restaurante no la tiene, el surtido de pedidos
   if(enAlm()){
     try{
-      const{data:uid,error}=await sb.rpc('almacen_ubicacion',{p_restaurante:RM.id});
+      const{data:uid,error}=await sb.rpc('almacen_ubicacion',{p_restaurante:rest.id});
       if(error)throw error;
       const{data:u}=await sb.from('ubicaciones').select('*').eq('id',uid).maybeSingle();
-      INV.ubics=u?[u]:[];lsSet('inv_ubics_alm_'+RM.id,INV.ubics);
-    }catch(e){INV.ubics=lsGet('inv_ubics_alm_'+RM.id,[]);if(!esRed(e))return toast('Error: '+(e.message||e),true)}
+      if(vieja())return;
+      INV.ubics=u?[u]:[];lsSet('inv_ubics_alm_'+rest.id,INV.ubics);
+    }catch(e){if(vieja())return;INV.ubics=lsGet('inv_ubics_alm_'+rest.id,[]);if(!esRed(e))return toast('Error: '+(e.message||e),true)}
     INV.ubic=(INV.ubics[0]||{}).id||null;
     return cargarUbicacionInv();
   }
   try{
-    const{data,error}=await sb.from('ubicaciones').select('*').eq('restaurante_id',RM.id).eq('activo',true).order('orden').order('nombre');
+    const{data,error}=await sb.from('ubicaciones').select('*').eq('restaurante_id',rest.id).eq('activo',true).order('orden').order('nombre');
+    if(vieja())return;
     if(error)throw error;
-    INV.ubics=(data||[]).filter(u=>!u.del_almacen);lsSet('inv_ubics_'+RM.id,INV.ubics);
-  }catch(e){INV.ubics=lsGet('inv_ubics_'+RM.id,[]);if(!esRed(e))return toast('Error: '+(e.message||e),true)}
-  const ult=lsGet('inv_ubic_'+RM.id,'');
+    INV.ubics=(data||[]).filter(u=>!u.del_almacen);lsSet('inv_ubics_'+rest.id,INV.ubics);
+  }catch(e){if(vieja())return;INV.ubics=lsGet('inv_ubics_'+rest.id,[]);if(!esRed(e))return toast('Error: '+(e.message||e),true)}
+  const ult=lsGet('inv_ubic_'+rest.id,'');
   if(!INV.ubics.some(u=>u.id===INV.ubic))INV.ubic=(INV.ubics.find(u=>u.id===ult)||INV.ubics[0]||{}).id||null;
   await cargarUbicacionInv();
 }
-async function elegirUbicacionInv(id){INV.ubic=id;lsSet('inv_ubic_'+RM.id,id);INV.area=null;INV.busca='';const b=$('iv-busca');if(b)b.value='';await cargarUbicacionInv()}
+async function elegirUbicacionInv(id){enviarColaInv();Object.values(INV.timers).forEach(clearTimeout);INV.timers={};INV.ubic=id;lsSet('inv_ubic_'+RM.id,id);INV.area=null;INV.busca='';const b=$('iv-busca');if(b)b.value='';await cargarUbicacionInv()}
 async function cargarUbicacionInv(){
+  const n=++invCarga,vieja=()=>n!==invCarga;
   INV.inv=null;INV.lineas=new Map();INV.previo=null;INV.surtido=[];
   if(INV.canal){sb.removeChannel(INV.canal);INV.canal=null}
   if(!INV.ubic)return renderInventario();
@@ -53,14 +69,17 @@ async function cargarUbicacionInv(){
     const[s,i]=await Promise.all([
       cargarTodasLasFilas(()=>sb.from('ubicacion_articulos').select('id,area,orden,formato,articulo_id,articulos(*)').eq('ubicacion_id',INV.ubic).order('orden').order('area').order('id')),
       sb.from('inventarios').select('*').eq('ubicacion_id',INV.ubic).in('estado',['abierto','revision']).maybeSingle()]);
+    if(vieja())return;
     if(i.error)throw i.error;
     INV.surtido=s.filter(x=>x.articulos&&x.articulos.activo!==false);INV.inv=i.data||null;
     if(INV.inv){
       const L=await cargarTodasLasFilas(()=>sb.from('inventario_lineas').select('*').eq('inventario_id',INV.inv.id).order('id'));
+      if(vieja())return;
       L.forEach(l=>INV.lineas.set(claveLinea(l),l));
     }
     lsSet(ck,{surtido:INV.surtido,inv:INV.inv,lineas:[...INV.lineas.values()]});
   }catch(e){
+    if(vieja())return;
     const c=lsGet(ck,null);if(!c||!esRed(e)){toast('Error: '+(e.message||e),true);return renderInventario()}
     INV.surtido=c.surtido;INV.inv=c.inv;(c.lineas||[]).forEach(l=>INV.lineas.set(claveLinea(l),l));
     toast('Sin conexión: trabajando con lo guardado en este dispositivo',true);
@@ -98,7 +117,7 @@ function areasInv(){
 function surtidoInv(){const A=new Set(areasInv());return INV.surtido.filter(x=>A.has(x.area||'General'))}
 function renderInventario(){
   const c=$('iv-recuento');if(!c)return;
-  if(!INV.ubics.length&&enAlm()){c.innerHTML=`<div class="empty"><span class="ico">${I('clipboard')}</span>${esc(RM.nombre)} no tiene productos en su surtido de pedidos todavía.</div>`;return}
+  if(!INV.ubics.length&&enAlm()){c.innerHTML=`<div class="empty"><span class="ico">${I('clipboard')}</span>${esc(RM.nombre)} no tiene todavía productos que contar en el almacén.</div>`;return}
   if(!INV.ubics.length){
     c.innerHTML=`<div class="empty"><span class="ico">${I('clipboard')}</span>No hay ubicaciones de inventario en ${esc(RM.nombre)}.<br>
       ${(UI.P||{}).catalogo?`<button class="btn btn-azul btn-sm" style="margin:14px auto 0" onclick="goTab(3)">Crear ubicaciones en Ajustes</button>`:'Pide al responsable que las cree en Ajustes.'}</div>`;return;
@@ -111,7 +130,7 @@ function renderInventario(){
       <p class="muted">${new Set(INV.surtido.map(x=>x.articulo_id)).size} artículos en ${areas.length} ${areas.length===1?'área':'áreas'}: ${esc(areas.join(', '))}.</p>
       <button class="btn btn-azul" onclick="empezarInventario('completo')">${I('clipboard')} Empezar inventario completo</button>
       <button class="btn btn-borde" style="margin-top:8px" onclick="empezarInventario('parcial')">Inventario parcial (elegir áreas)</button></div>`
-      :enAlm()?`<div class="empty">${esc(RM.nombre)} no tiene productos en su surtido de pedidos.</div>`:`<div class="empty">Esta ubicación no tiene artículos.${(UI.P||{}).catalogo?'<br>Añádelos en Ajustes → Ubicaciones de inventario.':''}</div>`);
+      :enAlm()?`<div class="empty">${esc(RM.nombre)} no tiene productos que contar en el almacén.</div>`:`<div class="empty">Esta ubicación no tiene artículos.${(UI.P||{}).catalogo?'<br>Añádelos en Ajustes → Ubicaciones de inventario.':''}</div>`);
     return;
   }
   const i=INV.inv,[et,ec]=ESTADO_INV[i.estado];
@@ -228,17 +247,19 @@ function programarInv(aid,l){
 }
 async function enviarColaInv(){
   if(!INV.inv||INV.enviando)return;
-  const k='inv_cola_'+INV.inv.id,cola=lsGet(k,{}),ids=Object.keys(cola);if(!ids.length)return pintarColaInv();
+  const inv=INV.inv,surtido=INV.surtido;   // aunque se cambie de restaurante, lo contado va a su inventario
+  const k='inv_cola_'+inv.id,cola=lsGet(k,{}),ids=Object.keys(cola);if(!ids.length)return pintarColaInv();
   INV.enviando=true;
   try{
     for(const aid of ids){
-      const c=cola[aid],q=c.quitar,x=INV.surtido.find(y=>y.articulo_id===c.articulo_id);
-      const{error}=await sb.rpc('inventario_contar',{p_inventario:INV.inv.id,p_articulo:c.articulo_id,p_cantidad:q?null:c.cantidad,p_formato:q?null:c.formato,p_factor:!q&&x?factorDe(x.articulos,c.formato):null,p_sin_stock:q?false:c.sin_stock,p_persona:c.persona||DEV.persona||null,p_area:c.area});
-      if(error){if(esRed(error))break;toast(error.message,true);if(/cerrado|anulado/.test(error.message)){lsSet(k,{});INV.enviando=false;return cargarUbicacionInv()}}
+      const c=cola[aid],q=c.quitar,x=surtido.find(y=>y.articulo_id===c.articulo_id);
+      const{error}=await sb.rpc('inventario_contar',{p_inventario:inv.id,p_articulo:c.articulo_id,p_cantidad:q?null:c.cantidad,p_formato:q?null:c.formato,p_factor:!q&&x?factorDe(x.articulos,c.formato):null,p_sin_stock:q?false:c.sin_stock,p_persona:c.persona||DEV.persona||null,p_area:c.area});
+      if(error){if(esRed(error))break;toast(error.message,true);if(/cerrado|anulado/.test(error.message)){lsSet(k,{});INV.enviando=false;return INV.inv?.id===inv.id?cargarUbicacionInv():undefined}}
       const ahora=lsGet(k,{});if(JSON.stringify(ahora[aid])===JSON.stringify(c)){delete ahora[aid];lsSet(k,ahora)}
     }
   }catch(e){}
   INV.enviando=false;pintarColaInv();
+  if(INV.inv&&INV.inv.id!==inv.id)enviarColaInv();
 }
 function aplicarColaInv(){
   if(!INV.inv)return;
@@ -350,11 +371,14 @@ async function tablaInventario(id){
 // ---------- Histórico ----------
 async function cargarHistoricoInv(){
   const c=$('iv-historico');if(!c||!RM)return;
+  const rest=RM,n=++invCarga;
   pintarRestsAlm('iv-rests','cambiaRestInv');
   const{data,error}=await sb.from('inventarios').select('*').eq('restaurante_id',RM.id).order('fecha',{ascending:false}).order('creado',{ascending:false}).limit(200);
+  if(n!==invCarga)return;
   if(error){c.innerHTML=`<div class="card card-pad muted">${esc(error.message)}</div>`;return}
   // El almacén ve solo los suyos; el restaurante, los de sus ubicaciones (no los del almacén)
-  const{data:ua}=await sb.from('ubicaciones').select('id,del_almacen').eq('restaurante_id',RM.id);
+  const{data:ua}=await sb.from('ubicaciones').select('id,del_almacen').eq('restaurante_id',rest.id);
+  if(n!==invCarga)return;
   const delAlm=new Set((ua||[]).filter(u=>u.del_almacen).map(u=>u.id));
   INV.hist=(data||[]).filter(i=>delAlm.has(i.ubicacion_id)===enAlm());renderHistoricoInv();
 }

@@ -374,6 +374,13 @@ function mostrarSelector(){
 async function abrirRestaurante(r,almacen=false){
   const antes=UI.enAlmacen;UI.enAlmacen=!!almacen&&!!UI.rol?.superadmin;
   if(canal&&sb)sb.removeChannel(canal);canal=null;
+  // Otro restaurante (o entrar o salir del almacén): nada del anterior puede quedarse a la vista
+  const cambia=!R||R.id!==r.id||antes!==UI.enAlmacen;
+  if(cambia){
+    soltarInv();
+    Object.assign(MER,{jornada:null,lista:[],aportes:[],frecT:0,zona:undefined,marca:{},sec:'',busca:''});
+    Object.assign(TRA,{de:null,a:null,marca:{},zona:undefined,sec:'',busca:'',hist:[]});
+  }
   R=r;AJ={};UI.cant={};UI.fmt={};UI.fmtLibre={};UI.notas={};UI.editando=null;UI.mis=[];$('aviso-editando').style.display='none';$('nota-pedido').value='';UI.abiertos=new Set();UI.albAbiertos=new Set();UI.nuevos=new Set();UI.busca='';
   $('buscar-prod').value='';
   lsSet('ultimo_rest_'+UI.user.id,UI.enAlmacen?ALMACEN:R.id);
@@ -388,6 +395,7 @@ async function abrirRestaurante(r,almacen=false){
   pintarMarca();
   // Primera pestaña permitida: el almacén empieza en Almacén
   if(UI.tab===4||!pestanaVisible(UI.tab)||(!UI.yaAbierto&&['maestro','supervisor'].includes(tipoCuenta()))||antes!==UI.enAlmacen||modAntes!==UI.modulo)goTab(primeraPestana());
+  else if(cambia&&[3,8,9,10].includes(UI.tab))goTab(UI.tab);   // estas pestañas cargan sus datos al abrirse
   UI.yaAbierto=true;
   await cargarTodo();
   suscribir();

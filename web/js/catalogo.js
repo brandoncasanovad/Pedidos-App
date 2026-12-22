@@ -178,7 +178,7 @@ function filasSurtido(productos,restaurantes,zonas,articulos,juntar){
   return out.sort((x,y)=>x.Producto.localeCompare(y.Producto,'es')||x.RESTAURANTE.localeCompare(y.RESTAURANTE,'es')||x.ZONA.localeCompare(y.ZONA,'es'));
 }
 function filasInventario(invs,ubics,restaurantes,articulos){
-  const art=new Map(articulos.map(a=>[a.id,a])),porR=new Map(restaurantes.map(r=>[r.id,r])),porU=new Map(ubics.filter(u=>!u.del_almacen&&porR.has(u.restaurante_id)).map(u=>[u.id,u]));
+  const art=new Map(articulos.map(a=>[a.id,a])),porR=new Map(restaurantes.map(r=>[r.id,r])),porU=new Map(ubics.filter(u=>!u.del_surtido&&porR.has(u.restaurante_id)).map(u=>[u.id,u]));
   return invs.filter(x=>porU.has(x.ubicacion_id)&&art.has(x.articulo_id)).map(x=>{const u=porU.get(x.ubicacion_id),a=art.get(x.articulo_id);
     return {ID_SAP:a.id_sap||'',Producto:a.nombre,RESTAURANTE:porR.get(u.restaurante_id).nombre,UBICACION:u.nombre,AREA_INVENTARIO:x.area,FORMATO:x.formato||'',ORDEN:x.orden}})
     .sort((x,y)=>x.RESTAURANTE.localeCompare(y.RESTAURANTE,'es')||x.UBICACION.localeCompare(y.UBICACION,'es')||x.ORDEN-y.ORDEN);

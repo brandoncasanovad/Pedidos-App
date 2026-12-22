@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 22/12/2026.
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 22/12/2026 (v20).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -71,7 +71,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v52`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v53`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.1.0** («Wareorders», compilada el 14/12 con OK de Brandon). **Desde la 1.1.0 cargan `https://app.wareorders.com/`** (`app.windows[0].url`; `capabilities/default.json` → `remote.urls`), así que se actualizan solas al publicar la web: solo hay que recompilar si cambia la propia app (icono, nombre, permisos). Necesitan conexión la primera vez; luego el `sw.js` sirve la caché sin red. El `identifier` no se toca. |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
@@ -95,11 +95,11 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | `altas.js` | Alta de restaurante, colores sacados del logo (también en Ajustes), solicitudes en Administración y usuarios del supervisor. |
 | `enlaces.js` | Enlaces por código: código y solicitudes del restaurante, «Restaurantes enlazados» y pantalla «Enlaza tu primer restaurante». |
 | `traspasos.js` | Traspasos del almacén (De → A), su Excel SAP e histórico. |
-| `catalogo.js` | Excel oficial del catálogo (Articulos + Surtido): importar con vista previa, descargar en el mismo formato y plantilla vacía. |
+| `catalogo.js` | Excel oficial del catálogo (Articulos + Surtido + Inventario): importar con vista previa, descargar en el mismo formato y plantilla vacía. |
 
 Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real (v19 el 22/12).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
+**SQL** (`supabase/`). **Todo está aplicado en la base real (v20 el 22/12).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
 
 | Archivo | Contenido |
 |---|---|
@@ -118,6 +118,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 | `v17_mermas_por_zona.sql` | `restaurantes.mermas_por_zona` (true = cada zona anota lo suyo, con botones Todas/Sala/Cocina; false = todo junto, salen todos los artículos de merma y la libreta se agrupa por área; null = sin decidir: la app lo pregunta a quien tiene «personalizar» al abrir Mermas). RPC `restaurante_mermas_zona`. Se cambia en Ajustes con Mermas abierta. Beercode = por zonas, Reserva Ibérica = todo junto (14/12); Natoo sin decidir. |
 | `v18_historico_borrar.sql` | RPC `historico_borrar(tipo, id)` solo maestro: 'merma' (jornada y sus líneas), 'pedido' (con su albarán), 'inventario', 'traspaso'. Queda en `admin_registro` como `borrar_historico`. |
 | `v19_importar_catalogo.sql` | (1) Inventario por área: `ubicacion_articulos` e `inventario_lineas` únicos por artículo + **área**, `ubicacion_articulos.formato`, `inventario_contar(…, p_area)`. (2) RPC `catalogo_importar(articulos, surtido, restaurante, aplicar, sobrescribir, reemplazar, descargado, inventario)`: valida y aplica todo o nada; la vista previa hace el trabajo y lo deshace. Maestro (restaurante null) = todas las hojas; restaurante con permiso `catalogo` = su Surtido y su Inventario. Quitar del surtido = `activo=false`. `txt_norm()` compara sin mayúsculas ni tildes. |
+| `v20_inventario_almacen.sql` | «Almacen» del Excel es la ubicación del almacén: `del_almacen` = true (trigger `ubicacion_es_almacen` al crearla). `ubicaciones.del_surtido` = la automática con las áreas de pedidos, solo donde no hay «Almacen»; al crear «Almacen» se da de baja sola. `inventario_contar` sin área usa la del inventario parcial. |
 | `datos/2026-12-14b_surtido_v4.sql` | Surtido del «Catalogo maestro Wareorders v4» (formato nuevo con AREA_PEDIDOS y AREA_MERMAS). Copia previa en `respaldo.*_20261214b`. |
 | `datos/2026-12-14_catalogo_maestro.sql` | Carga del catálogo maestro (borrador 3) del 14/12. Copia lo anterior en el esquema `respaldo` (tablas `*_20261214`), borra el catálogo viejo y carga 655 artículos y 1.299 productos. |
 | `v12_inventario_persona.sql` | `inventario_lineas.persona` y `inventario_contar(…, p_persona)`: cada recuento guarda quién lo contó («¿Quién eres?»); sale en la fila y en el Excel («Contado por»). |
@@ -153,9 +154,9 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   - Se consulta con `articulos_historial_ver`.
 
 **Inventarios (v6)**
-- `ubicaciones` (con `centro_sap` opcional) → `ubicacion_articulos` (artículo y área) → `inventarios` → `inventario_lineas`.
+- `ubicaciones` (con `centro_sap` opcional) → `ubicacion_articulos` (artículo + área, con `formato` y `orden`; el mismo artículo puede ir en varias áreas) → `inventarios` → `inventario_lineas`.
 - Solo puede haber un inventario abierto por ubicación. Estados: abierto → revisión → cerrado, o anulado.
-- Se escribe con las RPC `inventario_abrir`, `inventario_contar` (con `p_persona` desde v12), `inventario_estado`, `inventario_exportado`, `ubicacion_importar` y `ubicacion_anadir`.
+- Se escribe con las RPC `inventario_abrir`, `inventario_contar` (con `p_persona` desde v12 y `p_area` desde v19), `inventario_estado`, `inventario_exportado`, `ubicacion_importar` y `ubicacion_anadir`.
 - `inventario_lineas.persona` (v12): quién contó cada línea según «¿Quién eres?».
 
 **Mermas (v6 + v11)**
@@ -311,6 +312,8 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
 **Inventarios**
 - Ubicaciones y áreas, e inventario completo o parcial.
+- **Un artículo puede estar en varias áreas** de la misma ubicación (Barra y Seco): se cuenta aparte en cada una y sale en una línea por área en el Excel. Cada área empieza con su formato (Caja o Unidad) (v19, 22/12).
+- Las áreas salen en el orden de la columna ORDEN del Excel.
 - Recuento en directo entre dispositivos y sin conexión.
 - Formatos con equivalencia y búsqueda por nombre, ID SAP, código o escáner.
 - Revisión: muestra lo que falta por contar y los cambios de más del 30 %.
@@ -325,7 +328,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   - Columna **Baja**: con «Sí» se da de baja el artículo.
   - El Excel descargado lleva una hoja **Info** con la fecha de descarga. Si alguien cambió un artículo después, avisa antes de pisarlo.
   - Busca primero por ID SAP (así se puede renombrar) y luego por nombre. Nunca pisa un ID SAP distinto.
-- **Excel oficial (v19, publicado el 22/12):** «Descargar catálogo» saca Articulos + Surtido + Inventario + Info. **Inventario:** ID_SAP · Producto · RESTAURANTE · UBICACION · AREA_INVENTARIO · FORMATO · ORDEN, una fila por cada sitio donde se cuenta (el mismo producto puede ir en varias áreas); «Plantilla vacía» baja `web/plantilla-catalogo.xlsx` (se genera con `herramientas/plantilla_catalogo.py`). En Ajustes, cada restaurante descarga y sube solo su Surtido y su Inventario. Con algún error no se aplica nada. Por defecto solo toca los productos del Excel, en la zona de cada fila; la casilla «Quitar del surtido lo que no está en este Excel» lo sustituye entero, solo en los restaurantes que salen en él. Los Excel antiguos de una hoja se siguen pudiendo importar.
+- **Excel oficial (v19, publicado el 22/12):** «Descargar catálogo» saca Articulos + Surtido + Inventario + Info. **Inventario:** ID_SAP · Producto · RESTAURANTE · UBICACION · AREA_INVENTARIO · FORMATO · ORDEN, una fila por cada sitio donde se cuenta (el mismo producto puede ir en varias áreas); «Plantilla vacía» baja `web/plantilla-catalogo.xlsx` (se genera con `herramientas/plantilla_catalogo.py`). En Ajustes, cada restaurante descarga y sube solo su Surtido y su Inventario. Con algún error no se aplica nada. Por defecto solo toca los productos del Excel, en la zona de cada fila; la casilla «Quitar lo que no está en este Excel» lo sustituye entero (surtido y ubicaciones de inventario), solo en los restaurantes que salen en él. Los Excel antiguos de una hoja se siguen pudiendo importar.
 - **Historial de cambios** del catálogo.
 - Buscar, editar y dar de baja artículos.
 
@@ -343,23 +346,37 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - Funcionamiento: triggers → `avisar_push()` con pg_net → Edge Function `enviar-push`.
 - Las claves VAPID y el secreto están en Vault. La clave pública está en `config.js`.
 
-## 7. Datos reales (14/12/2026)
+## 7. Datos reales (22/12/2026, 11:20)
 
-- **Formato oficial del catálogo (decidido el 14/12):** Excel con dos hojas. **Articulos** (ID_SAP · Producto · Unidad · Formatos «Caja=12 (CJ)» · Categoria · Codigo_barras · No_traspasable · Baja) y **Surtido** (ID_SAP · Producto · RESTAURANTE · ZONA · AREA_PEDIDOS · AREA_MERMAS · STOCK_OBJETIVO). RESTAURANTE vacío = todos; ZONA vacía = Sala y Cocina; AREA_PEDIDOS = sección en Nuevo pedido (como el almacén); AREA_MERMAS = sección al anotar mermas (como se vende); vacía = no sale en esa función. Importa: el maestro todo; cada restaurante solo su Surtido. Plantilla: «Plantilla catalogo Wareorders.xlsx».
-- **Cargado el 14/12** el «Catalogo maestro Wareorders v4» revisado por Brandon: 655 artículos (419 con ID SAP) y 1.298 productos (698 pedidos y mermas, 423 solo pedidos, 177 solo mermas). Copias: `respaldo.*_20261214` (catálogo de antes del 14/12) y `respaldo.*_20261214b` (surtido del borrador 3).
-- Siguen las dudas de la hoja Revisar (entraron sin unir; nombres repetidos con dos ID SAP como «NOMBRE (ID SAP)»).
-- Los tres restaurantes tienen su **código de enlace**. Ninguno tiene aún **correo de mermas**. Mermas: Beercode por zonas, Reserva Ibérica todo junto, Natoo sin decidir.
-- **Almacenes:** `AlmacenAero`, enlazado y aceptado con los tres restaurantes.
-- **Motivos de merma:** 01–11 creados, **sin descripción**.
-- **Actividad:** 2 pedidos de prueba (13/12) con sus albaranes. Las mermas de prueba se borraron (copias en `respaldo.*_20261214c`). Todavía no hay inventarios, ubicaciones, traspasos, supervisores ni solicitudes de alta.
-- **Usuarios:** `brandoncasanovad@gmail.com` (maestro), `JNUNES` (maestro, de Jorge), `5284` (restaurante, Reserva Ibérica, con todos los permisos menos personalizar; creado el 14/12) y `AlmacenAero` (almacén).
+- **Formato oficial del catálogo:** un Excel con tres hojas. RESTAURANTE vacío = todos; ZONA vacía = Sala y Cocina; área vacía = no sale en esa función. El maestro importa todo; cada restaurante, solo su Surtido y su Inventario.
+  - **Articulos:** ID_SAP · Producto · Unidad · Formatos «Caja=12 (CJ)» · Categoria · Codigo_barras · No_traspasable · Baja.
+  - **Surtido:** ID_SAP · Producto · RESTAURANTE · ZONA · AREA_PEDIDOS (como el almacén) · AREA_MERMAS (como se vende) · STOCK_OBJETIVO.
+  - **Inventario:** ID_SAP · Producto · RESTAURANTE · UBICACION · AREA_INVENTARIO · FORMATO · ORDEN.
+- **Catálogo:** 695 artículos (463 con ID SAP) y 1.298 productos en los surtidos (Beercode 512, Natoo 408, Reserva Ibérica 378). Cargado el 22/12 con «Catalogo maestro Wareorders v5.xlsx». El estado al día se saca siempre con Administración → «Descargar catálogo en Excel».
+- **Copias en la base:** `respaldo.*_20261214` (catálogo de antes del 14/12), `respaldo.*_20261214b` (surtido del borrador 3) y `respaldo.*_20261214c` (mermas de prueba). De los cambios del 22/12 queda el antes → después en `articulos_historial`.
+- **Ubicaciones de inventario:**
+
+  | Restaurante | Ubicación | Productos | Áreas |
+  |---|---|---|---|
+  | Beercode | Restaurant | 242 | Congelador, Frigorifico, Seco, Barra, Neveras |
+  | Beercode | Almacen | 210 | Congelador, Frigorifico, Seco, Bebidas |
+  | Reserva Ibérica | Restaurant | 162 | Almacen Seco, Congelador, Frigorifico, Barra, Neveras |
+  | Reserva Ibérica | Almacen | 108 | Congelador, Frigorifico, Seco |
+
+  **«Almacen» se cuenta desde la función Almacén** (cuenta de almacén o maestro), con sus áreas del Excel, y no sale en el restaurante (v20). Natoo no tiene ubicaciones en el Excel: en Almacén usa la automática con las áreas de pedidos.
+- **Uso real (22/12):**
+  - Inventarios: 3 cerrados (Beercode · Almacen · Bebidas, dos veces, y Reserva Ibérica · Almacen completo) y 3 abiertos (Reserva Ibérica · Restaurant · Barra con 86 líneas; Beercode · Almacen · Seco y Beercode · Restaurant · Seco, vacíos).
+  - Mermas: Reserva Ibérica las anota a diario desde el 14/12 (8 jornadas cerradas). Beercode y Natoo, todavía no.
+  - Pedidos: solo los 2 de prueba del 13/12. Traspasos: ninguno. Caducidades: 17.
+- **Usuarios:** `brandoncasanovad@gmail.com` y `JNUNES` (de Jorge), maestros · un supervisor (de Beercode y Reserva Ibérica) · `5284` (restaurante, Reserva Ibérica, con todos los permisos menos personalizar) · `AlmacenAero` (almacén, enlazado con los tres restaurantes).
+- **Mermas:** Beercode por zonas, Reserva Ibérica todo junto, Natoo sin decidir. Ningún restaurante tiene **correo de mermas**. De los motivos 01–11, solo 2 tienen descripción.
 - **Apps:** 1.1.0 «Wareorders» (14/12), cargan app.wareorders.com. Quien tenga la antigua «Pedidos» 1.0.10 debe desinstalarla e instalar la 1.1.0 (sin firma fija de Android no se instala encima).
 
 ## 8. Cómo se trabaja y se prueba
 
 - **Base de datos:**
   - Cada cambio va en un archivo `supabase/vN_*.sql` idempotente, que se pueda ejecutar dos veces.
-  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v19 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
+  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v20 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
   - Después se aplica en la base real con el conector de Supabase (`apply_migration`), con el OK de Brandon.
   - Al terminar se revisan los avisos de seguridad (`get_advisors`).
 - **Web.** Las pruebas cargan `web/index.html` en Chromium con Playwright y sustituyen `vendor/supabase.js` por `tests/web/mock_supabase.js` (un Supabase en memoria). Son estas:
@@ -374,10 +391,17 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   | `tests/web/prueba_enlaces.py` | Código y solicitudes del restaurante, supervisor sin restaurantes, supervisor con restaurantes y alta de almacén/supervisor |
   | `tests/web/prueba_almacen_modulos.py` | Almacén: Mermas e Inventario con chips de restaurante y áreas, Excel uno por área, Traspasos De → A (en común, ver todos, avisos, sin ID SAP, Excel e histórico) |
   | `tests/web/prueba_traspasos_restaurante.py` | Traspasos desde el restaurante: dos pasos, destinos del mismo almacén, Excel del que envía, «por recibir», recepción con incidencia y sin permiso no sale |
-  | `tests/web/prueba_catalogo.py` | Excel oficial: leer, vista previa, errores, aplicar, quitar con confirmación, descargar en el mismo formato y solo Surtido en Ajustes |
+  | `tests/web/prueba_catalogo.py` | Excel oficial: leer, vista previa, errores, aplicar, quitar con confirmación, descargar en el mismo formato y solo Surtido e Inventario en Ajustes |
   | `tests/web/prueba_inventario_areas.py` | Mismo artículo en dos áreas: se cuenta aparte en cada una, con su formato, también sin conexión |
+  | `tests/web/prueba_cambio_restaurante.py` | Cambiar de restaurante con Inventarios abierto no deja datos del anterior; «Almacen» solo sale en el almacén |
   | `tests/web/prueba_seguridad.py` | Importación con un Excel real (necesita `openpyxl`), historial, bloqueo y cambiar mi contraseña |
 
+- **Para un chat nuevo:**
+  - El repositorio es público: se clona sin permisos. Para subir cambios hay que añadirlo a la sesión con permiso de escritura.
+  - Antes de importar datos, ensayarlos en un Postgres local con una copia de los datos reales (así se vieron los 33 nombres cortados del 22/12).
+  - Para subir un Excel a la app real se necesita Claude en Chrome con la sesión de maestro abierta por Brandon (él escribe la contraseña). Subirlo en Administración, comparar la vista previa con el ensayo y solo entonces aplicar.
+  - Al cambiar una función de la base, pensar en los **dispositivos que siguen con la web anterior abierta**: la llamarán sin los parámetros nuevos (así se guardaron 72 líneas en otra área el 22/12).
+  - Al añadir una pestaña que cargue datos por restaurante, incluirla en la lista de `abrirRestaurante` (`nucleo.js`) y vaciar su estado al cambiar.
 - **Diseño:**
   - Antes de tocar pantallas importantes, se hacen muestras en el lienzo de diseño para que Brandon elija.
   - Las capturas en 390 px (móvil), 820 px (tablet) y 1280 px (escritorio) se sacan con Playwright.
@@ -395,55 +419,61 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 ### Siguiente
 
-**1. Cargar el Excel maestro v5** · necesita a Brandon (revisar la hoja Revisar)
-- La v19 ya está publicada. Importar «Catalogo maestro Wareorders v5.xlsx» en Administración con «Cambiar también los datos de artículos que ya tienen valor» marcado y «Quitar lo que no está» sin marcar.
-- El v5 lleva las hojas Inventario (880 filas: Restaurant y Almacen de Beercode y de Reserva Ibérica), Revisar y Sin inventario. Ensayado con copia de los datos reales: 35 artículos nuevos, 111 cambian y los 1.298 del surtido quedan iguales.
-- **Ojo:** el 22/12 a las 06:24 UTC se importó por error el Excel del almacén de Reserva en el catálogo maestro con «Sobrescribir»: 33 nombres cortados y 101 unidades cambiadas a cj / un,cj. El v5 lo devuelve a como estaba. Queda el código «ABC123» en el artículo 255055.
+**1. Volver a subir el Excel maestro** · necesita a Brandon (el Excel definitivo)
+- Pedido el 22/12 para evitar duplicados. Revisada la base: sin nombres ni ID SAP repetidos. No borrar los artículos (inventarios y mermas dependen de ellos): importar con «Sobrescribir» y «Quitar lo que no está en este Excel», y Baja = «Sí» en lo que sobre.
+- ¿Son el mismo? COLACAO / Cola Cao (381888) · POLEO MENTA / Menta-poleo (381879).
+- 7 artículos sin uso en ningún restaurante: AZUCAR MORENO SUPRAC.KRAFT 1200X6GR, BERLINA CHOC TRICOLOR, BROWNIE CON NUECES - PLACA (48ud), CROISSANT PARIS CHOCO (70 GR), FINGER DE POLLO IDG CONG AMERICAN C, LECHE CONDENSADA MILK F.30g 50 uni, PECHUGA FILETEADA POLLO CONG. CJ 6K.
 
-**2. Completar el catálogo maestro** · necesita a Brandon
+**2. Resolver la hoja «Revisar» del Excel maestro v5** · necesita a Brandon
+- El **514488** lo comparten SALCHICHON IB LONCH 100GR (lo tiene puesto) y QUESO CUÑA CORTADA SEMICURADO 500 GR (sin ID SAP). ¿De cuál es?
+- ¿Manzanilla (381880) = MANZANILLA? ¿CROISSANT SEMILLADO (249834) = Croissant semillado (240246)?
+- 35 productos nuevos que solo están en Inventario: ¿se siguen usando?, ¿hay que poder pedirlos?
+- Hoja «Sin inventario»: lo que se pide y no se cuenta en ningún sitio (112 de Beercode y 83 de Reserva Ibérica; 68 con ID SAP).
+- El artículo 255055 (Medio flautín rústico) tiene el código de prueba «ABC123».
+
+**3. Completar el catálogo maestro** · necesita a Brandon
+- **Cuántas unidades trae cada caja.** Unos 230 productos se cuentan en caja sin equivalencia: se pueden contar, pero el Excel no calcula la cantidad en unidad base.
 - **Abreviaturas SAP de cada formato** (UN, CJ, L, KG, BOT…). Brandon las mira en el trabajo.
-- **Cuántas unidades trae cada caja** (formatos con «=?»).
 - **Hoja Revisar** del v4 (57 dudas): uniones dudosas, productos con dos ID SAP y nombres de Natoo que quizá ya existen.
 - ID SAP de los artículos de Natoo, limpieza y menaje (no tienen).
-- Se meten en el Excel v4 y se vuelve a cargar (desde la app, cuando esté publicado el pendiente 1).
+- Se descarga el catálogo de la app, se completa y se vuelve a importar.
 
-**3. Traspasos: plantilla de SAP** · necesita a Brandon
+**4. Traspasos: plantilla de SAP** · necesita a Brandon
 - Un ejemplo (o captura) de la plantilla de SAP para un traspaso entre centros. Con ella se ajustan las columnas del Excel y de «Ver tabla» de traspasos (hoy provisionales).
 
 ### Puesta en marcha
 
-**4. Usuarios de los restaurantes con sus permisos** · necesita a Brandon (o un supervisor)
-- Ya está `5284` (Reserva Ibérica). Faltan los de Beercode y Natoo: Administración → Usuarios → Crear, marcando Mermas, Inventarios y Traspasos si los usan.
+**5. Usuarios de los restaurantes con sus permisos** · necesita a Brandon (o un supervisor)
+- Ya están `5284` (Reserva Ibérica) y un supervisor (de Beercode y Reserva Ibérica). Faltan los de Beercode y Natoo: Administración → Usuarios → Crear, marcando Mermas, Inventarios y Traspasos si los usan.
 
-**5. Mermas: correo de cada restaurante, motivos 01–11 y Natoo** · necesita a Brandon
-- En Ajustes, con Mermas abierta: «Correo al que se envían las mermas» y, solo el maestro, la descripción de cada motivo. Decidir si **Natoo** anota por zonas o todo junto (la app lo pregunta al abrir Mermas).
+**6. Mermas: correo de cada restaurante, motivos 01–11 y Natoo** · necesita a Brandon
+- En Ajustes, con Mermas abierta: «Correo al que se envían las mermas» y, solo el maestro, la descripción de cada motivo (hay 2 de 11). Decidir si **Natoo** anota por zonas o todo junto (la app lo pregunta al abrir Mermas).
 
-**6. Prueba real completa** · necesita a Brandon y dispositivos reales (app 1.1.0 o web instalada)
+**7. Prueba real completa** · necesita a Brandon y dispositivos reales (app 1.1.0 o web instalada)
 - **Circuito:** entrar y «¿Quién eres?» → pedido (sin cafés ni platos: son «solo mermas») → prepararlo en el almacén (tablet, colores, albarán) → el rojo entra en el 86 → recepción con incidencia → push con la app cerrada → escáner (cámara y lector) → pedido sin conexión → **mermas en Beercode por zonas y en Reserva Ibérica todo junto** (sin limpieza ni menaje), cerrar jornada, Excel, correo y **Ver tabla / Copiar columna en SAP** → almacén: merma de un restaurante (Excel por área) y un traspaso De → A → traspaso entre restaurantes con recepción con incidencia → buscador de traspasos con Beercode (fluido) → **borrar algo de prueba del histórico** → enlace por código → alta de restaurante y aprobarla → **publicar un cambio y ver que la app 1.1.0 lo recibe sola**.
 - Al terminar se anotan los fallos como pendientes nuevos.
 
 ### Mejoras
 
-**7. Inventarios: Natoo y almacén central** · necesita a Brandon
-- Natoo no tiene todavía Excel de inventario. **Falta que Brandon diga** si el stock de AlmacenAero es uno solo o va por restaurante (hoy va por restaurante, con las áreas de pedidos).
-- Unidades por caja: casi todo lo que se cuenta en caja (unos 230 productos) no tiene equivalencia, así que el Excel no puede calcular la cantidad en unidad base (ver pendiente 2).
+**8. Inventarios: Natoo y almacén central** · necesita a Brandon
+- Falta el Excel de inventario de Natoo, si también cuenta (Producto, área y en qué se cuenta). Hoy en Almacén, Natoo sale con las áreas de pedidos.
 
-**8. Correo real** (verificar el correo del alta y recuperar contraseñas) · necesita a Brandon
+**9. Correo real** (verificar el correo del alta y recuperar contraseñas) · necesita a Brandon
 - Resend (o similar) + registros DNS en DonDominio. El correo de Supabase de serie solo envía a las direcciones del equipo del proyecto.
 
-**9. Logo definitivo de Wareorders** · necesita el logo
+**10. Logo definitivo de Wareorders** · necesita el logo
 - Se cambia en `.ware-marca` (`index.html`) y `marcaWare()` (`js/modulos.js`), `web/icon-192.png`, `web/icon-512.png`, `app-icon.png` y el lienzo. **El icono de las apps sí necesita recompilar** (con OK de Brandon); antes conviene añadir la firma fija de Android (secretos `ANDROID_KEYSTORE_*`) para que se instale encima sin desinstalar.
 
-**10. Ajustes pequeños** · lo hace Claude (cuando Brandon lo pida)
+**11. Ajustes pequeños** · lo hace Claude (cuando Brandon lo pida)
 - Que los restaurantes aprobados por la solicitud de alta (v10) nazcan con el permiso «Traspasos».
 - Poder cambiar en Ajustes si un producto sale en pedidos, en mermas o en los dos (hoy solo se ve la etiqueta).
 
-**11. Ideas valoradas** · sin decidir
+**12. Ideas valoradas** · sin decidir
 - Stock mínimo y pedido sugerido (ya se guarda `stock_objetivo` de Natoo) · precio de coste en el catálogo (valorar en euros, también para Power BI) · hora de corte y días de reparto · aprobación de pedidos inusuales · lotes y caducidad al recibir.
 
 ### Al final
 
-**12. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com` · opcional
+**13. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com` · opcional
 - Con la redirección web de DonDominio.
 
 ### Descartado por ahora
@@ -459,7 +489,11 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 | Commit | Cambio |
 |---|---|
-| (este) | **v19:** importar y descargar el Excel oficial del catálogo (Articulos, Surtido, Inventario) desde Administración y Ajustes; inventarios con el mismo artículo en varias áreas. Se quita el botón «Importar Excel (reemplazar)» de Ajustes: ahora es una casilla en la vista previa. |
+| `ce8ec32` · `b639521` · `79bdacf` | **v19:** importar y descargar el Excel oficial del catálogo (Articulos, Surtido, Inventario) desde Administración y Ajustes; inventarios con el mismo artículo en varias áreas. Se quita el botón «Importar Excel (reemplazar)» de Ajustes: ahora es una casilla en la vista previa. Caché `pedidos-v52`. Aplicada en la base, publicada y comprobado que ningún archivo llega vacío. |
+| (datos) | Entre las 06:24 y las 06:25 UTC se importó el Excel del almacén de Reserva Ibérica en el catálogo maestro con «Sobrescribir»: 5 artículos nuevos, 33 nombres cambiados y 101 unidades pasadas a cj / un,cj. |
+| (datos) | Cargado el «Catalogo maestro Wareorders v5» desde la app: 695 artículos (35 nuevos, 111 corregidos: recupera los nombres y unidades que estropeó la importación de las 06:24 UTC) y 880 filas de inventario. Ubicaciones Restaurant y Almacen en Beercode (242 y 210 productos) y Reserva Ibérica (162 y 108). El surtido no cambia (1.298). |
+| (este) | **v20:** «Almacen» se cuenta desde Almacén con las áreas del Excel y deja de salir en el restaurante. Arreglado: al cambiar de restaurante con Inventarios, Mermas, Traspasos o Ajustes abierto se quedaban los datos del anterior. Caché `pedidos-v53`. |
+| (datos) | Inventario de Barra de Reserva Ibérica: 72 líneas devueltas a Barra (`datos/2026-12-22_barra_reserva.sql`). |
 
 ### 15/12/2026
 
