@@ -1,0 +1,41 @@
+name: Copia diaria de Wareorders
+on:
+  schedule: [{ cron: '47 3 * * *' }]   # cada madrugada
+  workflow_dispatch:                   # también a mano
+permissions: { contents: read }
+concurrency: { group: copia, cancel-in-progress: false }
+jobs:
+  copia:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Instalar programas
+        run: |
+          sudo apt-get install -y -qq postgresql-common 7zip >/dev/null
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+      - name: Copiar, comprobar y cifrar
+        env:
+          PGPASSWORD: ${{ secrets.COPIA_BASE }}
+          COPIA_CLAVE: ${{ secrets.COPIA_CLAVE }}
+          PGUSER: copias.ugdarmnwhfpwoawxdqca
+          PGDATABASE: postgres
+          PGPORT: '5432'
+          PGSSLMODE: require
+          PGCONNECT_TIMEOUT: '15'
+        run: |
+          [ -n "$PGPASSWORD" ] && [ -n "$COPIA_CLAVE" ] || { echo "::error::Faltan los secretos COPIA_BASE y COPIA_CLAVE"; exit 1; }
+          for h in aws-0-eu-west-1.pooler.supabase.com aws-1-eu-west-1.pooler.supabase.com; do
+            if PGHOST=$h psql -XAtqc 'select 1' >/dev/null 2>error.txt; then export PGHOST=$h; break; fi
+          done
+          [ -n "${PGHOST:-}" ] || { echo "::error::No se puede entrar en la base"; cat error.txt; exit 1; }
+          bash copia.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: copia-${{ github.run_id }}
+          path: salida/*.7z
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error

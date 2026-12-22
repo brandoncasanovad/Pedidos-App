@@ -6,10 +6,54 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 
 ---
 
+## Árbol de pendientes
+
+> **Para Claude: al abrir esta guía en un chat nuevo, lo primero es enseñar este árbol en visual** (`show_widget`, formato del Anexo A), sin que Brandon lo pida. Después, una frase con lo más urgente y la pregunta de por dónde seguir. Antes de pintarlo, si hay acceso a la base, se comprueban los datos que cambian solos (cuentas con dos pasos, tareas, centro SAP…). Esta tabla y la sección 9 se actualizan a la vez.
+
+| | Tarea | Quién | Detalle |
+|---|---|---|---|
+| | **SEGURIDAD** | | |
+| 1a | **Copia diaria cifrada** (lo más urgente) | 🟠 Brandon | Crear el repositorio privado `Wareorders-copias`; luego las dos claves. Hoy no hay ninguna copia |
+| 1b | Código del móvil | 🟠 2 maestros y 2 supervisores | No lo tiene ninguna cuenta |
+| 1c | Abrir una app instalada y ver que entra | 🟠 Brandon | Windows, Mac o Android |
+| 1d | Contraseña mínima de 10 en Supabase | 🟠 Brandon | Authentication → Sign In / Providers → Email |
+| 1e | Cambiar contraseñas cortas o compartidas | 🟠 Brandon | |
+| 1f | Revisar 6 actualizaciones de GitHub | 🔵 Claude | Al recompilar |
+| 1g | Firma de Android y cierre por inactividad | ⚪ Sin decidir | |
+| | **SIGUIENTE** | | |
+| 2 | **Crear ya el proyecto de Wareorders, con sus documentos** | 🟠 Brandon y 🔵 Claude | Guía, protocolos, diseños, Excel maestro y manuales |
+| 3 | Dudas del Excel maestro v5 | 🟠 Brandon | 3 preguntas, 35 productos nuevos, los que no se cuentan y el código «ABC123» |
+| 4 | Completar el catálogo maestro | 🟠 Brandon | Unidades por caja, 57 dudas del v4 y 230 artículos sin ID SAP |
+| 5 | Plantilla de SAP para traspasos | 🟠 Brandon | Un ejemplo o captura |
+| | **PARA EMPEZAR A USARLO** | | |
+| 6a | Cuentas de equipo de Beercode y Natoo | 🟠 Brandon | |
+| 6b | Tareas de apertura y cierre | 🟠 Supervisor | Hay 0 |
+| 6c | Nombres del equipo | 🟠 Supervisor | 1 de 3 locales |
+| 6d | Activar los avisos en cada dispositivo | 🟠 Equipo | Hay 2 |
+| 7a | Centro SAP de cada restaurante | 🟠 Brandon | 0 de 3 |
+| 7b | Correo de mermas | 🟠 Brandon | 0 de 3 |
+| 7c | Descripción de los motivos de merma | 🟠 Brandon | 2 de 11 |
+| 7d | Natoo: mermas por zonas o todo junto | 🟠 Brandon | |
+| 7e | ¿Cambio de turno a las 16:00? | 🟠 Brandon | |
+| 8 | Prueba real completa | 🟠 Brandon | Incluye el inventario con dos dispositivos a la vez |
+| | **MEJORAS** | | |
+| 9 | Inventario de Natoo | 🟠 Brandon | Excel |
+| 10 | Correo real para altas y contraseñas | 🟠 Brandon | |
+| 11 | Logo definitivo | 🟠 Brandon | Obliga a recompilar las apps |
+| 12a | Traspasos activado en las altas nuevas | 🔵 Claude | Cuando lo pida |
+| 12b | Elegir si un producto sale en pedidos o mermas | 🔵 Claude | Cuando lo pida |
+| 13 | Ideas valoradas | ⚪ Sin decidir | Pedido sugerido, precio de coste, hora de corte, aprobar inusuales, lotes |
+| | **AL FINAL** | | |
+| 14 | Redirigir wareorders.com y wareorders.es | ⚪ Opcional | |
+
+🟠 necesita a una persona · 🔵 lo hace Claude solo · ⚪ sin decidir u opcional
+
+---
+
 ## 0. Empieza por aquí
 
 **Cómo está hoy**
-- Todo lo pedido está hecho, probado y publicado: web y base de datos **v30** (caché `pedidos-v64`). No hay nada a medias.
+- Todo lo pedido está hecho, probado y publicado: web y base de datos **v30** (caché `pedidos-v64`). No hay nada a medias. **Pausa el 22/12 por la noche:** Brandon lo deja aquí por el momento.
 - **Lo último (v28, v29 y v30): refuerzo de seguridad, fases 1, 2 y 3.** Aplicado en la base y publicado. Faltan los pasos de Brandon (punto 1 de la sección 9). Protocolos: https://claude.ai/artifact/C7HX1oXW1H2Hvaqa4ePqgo (privado). La lista detallada de riesgos está en el chat de seguridad del 22/12, **no aquí: el repositorio es público** y no se describen fallos sin cerrar.
 - **v27 (`aba9b93`): contar áreas distintas a la vez** en Inventarios, cada persona en su parcial. Aplicado en la base y publicado. **Falta probarlo con dos dispositivos reales**; hasta ahora solo con datos de ejemplo. Todos los dispositivos tienen que cerrar y abrir la app: con la versión anterior da error si hay dos áreas abiertas en la misma ubicación.
 - También es de hoy la **pantalla de inicio** nueva (propuesta A), con la Bitácora como lo principal. Brandon la está probando con el equipo: puede pedir cambios o volver a la anterior (revertir `e8359bc` y subir la caché; no toca datos).
@@ -21,17 +65,21 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 3. ¿«CROISSANT SEMILLADO (249834)», sin surtido, y «Croissant semillado» (240246), en Beercode, son el mismo? ¿Qué ID vale?
 4. **Centro SAP** de cada restaurante.
 5. **Correo de mermas** de cada restaurante.
-6. ¿El cambio de turno a las **16:00** le va bien? (`turnoAhoraBit` en `bitacora.js`)
-7. Captura o ejemplo de la **plantilla de SAP para traspasos**.
+6. ¿En **Natoo** las mermas se anotan por zonas o todo junto?
+7. ¿El cambio de turno a las **16:00** le va bien? (`turnoAhoraBit` en `bitacora.js`)
+8. Captura o ejemplo de la **plantilla de SAP para traspasos**.
 
 **Lo que tiene que hacer Brandon**
+- Crear en GitHub el repositorio **privado** `Wareorders-copias`, vacío. Es lo más urgente: hoy no hay copia de la base.
+- Activar el código del móvil (Mi cuenta → Verificación en dos pasos), empezando por los dos maestros.
+- No aceptar por su cuenta las propuestas «Bump…» de GitHub.
 - Que el supervisor ponga las tareas de cada turno y revise los nombres del equipo.
 - Hacer una prueba rápida de inventario con dos dispositivos y dos áreas, y anularlos después.
 
 **Qué puede hacer Claude según conteste**
 - 1–3: corregir el ID o unir los artículos (el surtido pasa al que tiene ID SAP y el otro queda de baja, como con Cola Cao y Menta-poleo).
-- 4–5: ponerlos en Ajustes o en la base. 6: cambiar la hora y publicar. 7: ajustar las columnas de traspasos.
-- Sin esperar respuesta solo queda el punto 11 de la sección 9, cuando él lo pida.
+- 4–6: ponerlos en Ajustes o en la base. 7: cambiar la hora y publicar. 8: ajustar las columnas de traspasos.
+- Sin esperar respuesta: el punto 12 de la sección 9, cuando él lo pida, y preparar el proyecto (punto 2).
 
 ---
 
@@ -66,8 +114,8 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 6. No tocar las tareas programadas existentes si no lo pide.
 7. **Responder en español.** A Brandon le importa sobre todo el uso real del día a día. Suele estar con varias cosas a la vez: conviene avanzar solo lo que no necesita su atención y agrupar las preguntas.
 8. Datos de prueba siempre genéricos: no usar nombres ni correos reales en pruebas.
-9. **La lista de pendientes (sección 9) solo tiene lo que falta, por orden de prioridad.** Cada vez que una tarea se hace o se descarta, **se borra de la sección 9** y se anota en «Cambios» (sección 10); si aparece una tarea nueva, se mete en su sitio según la prioridad y se renumera. Se actualiza en el mismo commit que el trabajo.
-10. **Cuando Brandon pida los pendientes («el árbol», «qué falta»), se le enseñan siempre en visual**, con el formato del Anexo A (árbol con tarjetas por bloque, número, tarea y pastilla de quién la hace). Nunca en texto plano ni con un árbol de caracteres.
+9. **La lista de pendientes (sección 9) solo tiene lo que falta, por orden de prioridad.** Cada vez que una tarea se hace o se descarta, **se borra de la sección 9** y se anota en «Cambios» (sección 10); si aparece una tarea nueva, se mete en su sitio según la prioridad y se renumera. La tabla «Árbol de pendientes» del principio se actualiza a la vez. Todo en el mismo commit que el trabajo.
+10. **Al abrir esta guía en un chat nuevo, y siempre que Brandon pida los pendientes («el árbol», «qué falta»), se le enseñan en visual**, con el formato del Anexo A (árbol con tarjetas por bloque, número, tarea y pastilla de quién la hace). Nunca en texto plano ni con un árbol de caracteres.
 
 ## 3. Enlaces y servicios
 
@@ -505,12 +553,18 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 **1. Seguridad** · Brandon y Claude
 - **Brandon, pendiente:** activar el código del móvil en las cuentas de maestro y supervisor (primero los dos maestros), mínimo de contraseña 10 en Supabase y cambiar las contraseñas cortas o compartidas. Hecho el 22/12: segundo factor en GitHub, Supabase y DonDominio, y `main` protegida. El registro directo de Supabase ya está desactivado: **no volver a activarlo**.
-- **Copia diaria cifrada:** Brandon crea el repositorio privado `Wareorders-copias`; Claude sube el proceso (copia, comprobación, cifrado y restauración, ensayado en local el 22/12); Brandon pone los secretos `COPIA_BASE` y `COPIA_CLAVE`. Falta probarlo contra la base real.
+- **Copia diaria cifrada:** Brandon crea el repositorio privado `Wareorders-copias`; Claude sube el proceso, que está en `herramientas/copias/` (`copia.yml` va en `.github/workflows/` del repositorio privado; ensayado en local el 22/12). Después Brandon ejecuta en Supabase `alter role copias with login password '…'`; Brandon pone los secretos `COPIA_BASE` y `COPIA_CLAVE`. Falta probarlo contra la base real.
 - **Probar una app instalada** (Windows, Mac o Android) con la v30: la política de la web no se ha podido probar ahí.
 - **Claude:** revisar las 6 propuestas de Dependabot cuando toque recompilar (que Brandon no las acepte por su cuenta).
 - **Por decidir (Brandon):** firma fija de Android (obliga a recompilar) y cierre por inactividad en los dispositivos compartidos.
 
-**2. Resolver la hoja «Revisar» del Excel maestro v5** · necesita a Brandon
+**2. Crear ya el proyecto de Wareorders, con sus documentos** · Brandon y Claude
+- Pedido por Brandon el 22/12. Reunir en un solo sitio lo que hoy está repartido entre chats, para no adjuntar la guía cada vez.
+- Se entiende como un **Proyecto de Claude**; confirmarlo con él al empezar.
+- Documentos que meter: esta guía, los Protocolos de seguridad, los tres lienzos de diseño (sección 3), el Excel maestro v5 y, cuando lleguen, la plantilla de SAP y el logo.
+- Claude prepara las instrucciones del proyecto (salen de la sección 2) y propone qué documentos faltan: manual de uso para el equipo, manual del supervisor y ficha de cada restaurante. Brandon decide cuáles.
+
+**3. Resolver la hoja «Revisar» del Excel maestro v5** · necesita a Brandon
 - Las tres primeras dudas están en la sección 0, listas para contestar.
 - El **514488** lo comparten SALCHICHON IB LONCH 100GR (lo tiene puesto) y QUESO CUÑA CORTADA SEMICURADO 500 GR (sin ID SAP). ¿De cuál es?
 - ¿Manzanilla (381880) = MANZANILLA? ¿CROISSANT SEMILLADO (249834) = Croissant semillado (240246)?
@@ -518,52 +572,52 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 - Hoja «Sin inventario»: lo que se pide y no se cuenta en ningún sitio (112 de Beercode y 83 de Reserva Ibérica; 68 con ID SAP).
 - El artículo 255055 (Medio flautín rústico) tiene el código de prueba «ABC123».
 
-**3. Completar el catálogo maestro** · necesita a Brandon
+**4. Completar el catálogo maestro** · necesita a Brandon
 - **Cuántas unidades trae cada caja.** Unos 230 productos se cuentan en caja sin equivalencia: se pueden contar, pero el Excel no calcula la cantidad en unidad base.
 - **Hoja Revisar** del v4 (57 dudas): uniones dudosas, productos con dos ID SAP y nombres de Natoo que quizá ya existen.
 - ID SAP de los artículos de Natoo, limpieza y menaje (no tienen).
 - Se descarga el catálogo de la app, se completa y se vuelve a importar.
 
-**4. Traspasos: plantilla de SAP** · necesita a Brandon
+**5. Traspasos: plantilla de SAP** · necesita a Brandon
 - Un ejemplo (o captura) de la plantilla de SAP para un traspaso entre centros. Con ella se ajustan las columnas del Excel y de «Ver tabla» de traspasos (hoy provisionales).
 
 ### Puesta en marcha
 
-**5. Usuarios y puesta en marcha de la Bitácora** · necesita a Brandon y al supervisor
+**6. Usuarios y puesta en marcha de la Bitácora** · necesita a Brandon y al supervisor
 - **Cuentas de equipo de Beercode y Natoo:** Administración → Usuarios → Crear, marcando Mermas, Inventarios, Traspasos y Bitácora si los usan. Natoo no tiene supervisor.
 - **Tareas de cada turno:** el supervisor las pone en Beercode, Reserva Ibérica y el almacén (inicio → «Poner las tareas de cada turno»). Hoy no hay ninguna.
 - **Nombres del equipo:** revisar los 5 de Reserva Ibérica y poner los de Beercode y Natoo (Bitácora → Gerente → Personas).
 - **Notificaciones:** activarlas en cada dispositivo desde la tarjeta del inicio.
 
-**6. Centro SAP, y Mermas: correo, motivos 01–11 y Natoo** · necesita a Brandon
+**7. Centro SAP, y Mermas: correo, motivos 01–11 y Natoo** · necesita a Brandon
 - **Centro SAP:** ningún restaurante lo tiene puesto y sale vacío en los Excel (Ajustes, con Mermas o Inventarios abierto).
 - En Ajustes, con Mermas abierta: «Correo al que se envían las mermas» y, solo el maestro, la descripción de cada motivo (hay 2 de 11). Decidir si **Natoo** anota por zonas o todo junto (la app lo pregunta al abrir Mermas).
 
-**7. Prueba real completa** · necesita a Brandon y dispositivos reales (app 1.1.0 o web instalada)
+**8. Prueba real completa** · necesita a Brandon y dispositivos reales (app 1.1.0 o web instalada)
 - **Circuito:** entrar y «¿Quién eres?» → pedido (sin cafés ni platos: son «solo mermas») → prepararlo en el almacén (tablet, colores, albarán) → el rojo entra en el 86 → recepción con incidencia → push con la app cerrada → escáner (cámara y lector) → pedido sin conexión → **mermas en Beercode por zonas y en Reserva Ibérica todo junto** (sin limpieza ni menaje), cerrar jornada, Excel, correo y **Ver tabla / Copiar columna en SAP** → almacén: merma de un restaurante (Excel por área) y un traspaso De → A → traspaso entre restaurantes con recepción con incidencia → buscador de traspasos con Beercode (fluido) → **borrar algo de prueba del histórico** → **Bitácora: un turno completo de apertura y cierre con su relevo** → **inventario con dos dispositivos en áreas distintas** → enlace por código → alta de restaurante y aprobarla → **publicar un cambio y ver que la app 1.1.0 lo recibe sola**.
 - Al terminar se anotan los fallos como pendientes nuevos.
 
 ### Mejoras
 
-**8. Inventarios: Natoo y almacén central** · necesita a Brandon
+**9. Inventarios: Natoo y almacén central** · necesita a Brandon
 - Falta el Excel de inventario de Natoo, si también cuenta (Producto, área y en qué se cuenta). Hoy en Almacén, Natoo sale con las áreas de pedidos.
 
-**9. Correo real** (verificar el correo del alta y recuperar contraseñas) · necesita a Brandon
+**10. Correo real** (verificar el correo del alta y recuperar contraseñas) · necesita a Brandon
 - Resend (o similar) + registros DNS en DonDominio. El correo de Supabase de serie solo envía a las direcciones del equipo del proyecto.
 
-**10. Logo definitivo de Wareorders** · necesita el logo
+**11. Logo definitivo de Wareorders** · necesita el logo
 - Se cambia en `.ware-marca` (`index.html`) y `marcaWare()` (`js/modulos.js`), `web/icon-192.png`, `web/icon-512.png`, `app-icon.png` y el lienzo. **El icono de las apps sí necesita recompilar** (con OK de Brandon); antes conviene añadir la firma fija de Android (secretos `ANDROID_KEYSTORE_*`) para que se instale encima sin desinstalar.
 
-**11. Ajustes pequeños** · lo hace Claude (cuando Brandon lo pida)
+**12. Ajustes pequeños** · lo hace Claude (cuando Brandon lo pida)
 - Que los restaurantes aprobados por la solicitud de alta (v10) nazcan con el permiso «Traspasos».
 - Poder cambiar en Ajustes si un producto sale en pedidos, en mermas o en los dos (hoy solo se ve la etiqueta).
 
-**12. Ideas valoradas** · sin decidir
+**13. Ideas valoradas** · sin decidir
 - Stock mínimo y pedido sugerido (ya se guarda `stock_objetivo` de Natoo) · precio de coste en el catálogo (valorar en euros, también para Power BI) · hora de corte y días de reparto · aprobación de pedidos inusuales · lotes y caducidad al recibir.
 
 ### Al final
 
-**13. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com` · opcional
+**14. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com` · opcional
 - Con la redirección web de DonDominio.
 
 ### Descartado por ahora
@@ -580,6 +634,8 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 | Commit | Cambio |
 |---|---|
+| (este) | Guía: árbol de pendientes al principio, que se enseña al abrirla; pendiente nuevo «proyecto de Wareorders»; proceso de copias guardado en `herramientas/copias/`. |
+| `946fa79` | «Publicar web» espera a que GitHub vea el paquete (la v30 falló dos veces por ese retraso). |
 | (este) | **v30:** seguridad, fase 3. Límites en el alta, fotos privadas, política de seguridad de la web, SheetJS 0.20.3, «Cerrar mi sesión en los demás dispositivos», versiones fijas en los workflows y avisos de Dependabot. Caché `pedidos-v64`. |
 | (este) | **v29:** seguridad, fase 2. Verificación en dos pasos para maestros y supervisores, contraseñas de 10 o más, y arreglado el registro de avisos en dispositivos que cambian de cuenta. Caché `pedidos-v63`. |
 | (este) | **v28:** seguridad, fase 1. Sesiones que se cierran al momento, nombre y tipo de cuenta protegidos, contenido de los pedidos comprobado en la base y textos siempre escapados en la web. Se quita «Crear un restaurante propio» (solo con alta aprobada). Leer el catálogo es más rápido. Caché `pedidos-v62`. |
@@ -652,7 +708,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 ## Anexo A · Formato visual de los pendientes
 
-Cuando Brandon pida los pendientes, se dibujan con la herramienta de visuales (`show_widget`, HTML) con **exactamente este formato**: un árbol con una línea vertical a la izquierda y una tarjeta por bloque (Para empezar a usarlo / Mejoras / Al final), cada fila con **número · tarea · pastilla** de quién la hace. Pastillas: ámbar = necesita a Brandon (`br`), azul = lo hace Claude solo (`cl`), gris = sin decidir u opcional (`ne`), verde = hecho (`ok`, solo si se enseña lo hecho ese día). Debajo, una frase como mucho. Plantilla (rellenar con la sección 9):
+Al empezar un chat con esta guía, y cuando Brandon pida los pendientes, se dibujan con la herramienta de visuales (`show_widget`, HTML) con **exactamente este formato**: un árbol con una línea vertical a la izquierda y una tarjeta por bloque (Seguridad / Siguiente / Para empezar a usarlo / Mejoras / Al final), cada fila con **número · tarea · pastilla** de quién la hace. Pastillas: ámbar = necesita a Brandon (`br`), azul = lo hace Claude solo (`cl`), gris = sin decidir u opcional (`ne`), verde = hecho (`ok`, solo si se enseña lo hecho ese día). Debajo, una frase como mucho. Plantilla (rellenar con la tabla «Árbol de pendientes» del principio):
 
 ```html
 <style>
