@@ -1,14 +1,37 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 22/12/2026 (v25).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 22/12/2026, 13:50 (v26, caché `pedidos-v59`).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
 ---
 
+## 0. Empieza por aquí
+
+**Cómo está hoy**
+- Todo lo pedido está hecho, probado y publicado: web **v26** (`e8359bc`, caché `pedidos-v59`) y base de datos **v25**. No hay nada a medias.
+- Lo último es la **pantalla de inicio** nueva (propuesta A), con la Bitácora como lo principal. Brandon la está probando con el equipo: puede pedir cambios o volver a la anterior (revertir `e8359bc` y subir la caché; no toca datos).
+- La **Bitácora está vacía** en todos los locales: 0 tareas predeterminadas, 0 eventos y 0 notas. Hasta que el gerente ponga las tareas de cada turno, el inicio dice «Sin tareas en este turno».
+
+**Preguntas hechas a Brandon, sin respuesta todavía**
+1. El ID SAP **514488**, ¿es de SALCHICHON IB LONCH 100GR (lo tiene puesto) o de QUESO CUÑA CORTADA SEMICURADO 500 GR (sin ID)?
+2. ¿«Manzanilla (381880)», sin surtido, y «MANZANILLA», en Natoo y sin ID, son el mismo?
+3. ¿«CROISSANT SEMILLADO (249834)», sin surtido, y «Croissant semillado» (240246), en Beercode, son el mismo? ¿Qué ID vale?
+4. **Centro SAP** de cada restaurante.
+5. **Correo de mermas** de cada restaurante.
+6. ¿El cambio de turno a las **16:00** le va bien? (`turnoAhoraBit` en `bitacora.js`)
+7. Captura o ejemplo de la **plantilla de SAP para traspasos**.
+
+**Qué puede hacer Claude según conteste**
+- 1–3: corregir el ID o unir los artículos (el surtido pasa al que tiene ID SAP y el otro queda de baja, como con Cola Cao y Menta-poleo).
+- 4–5: ponerlos en Ajustes o en la base. 6: cambiar la hora y publicar. 7: ajustar las columnas de traspasos.
+- Sin esperar respuesta solo queda el punto 10 de la sección 9, cuando él lo pida.
+
+---
+
 ## 1. Qué es
 
-Plataforma de **gestión de producto** para restaurantes con un almacén central. Tiene tres funciones sobre un **catálogo maestro único**:
+Plataforma de **gestión de producto** para restaurantes con un almacén central. Tiene cinco funciones sobre un **catálogo maestro único**:
 
 - **Pedidos:**
   - Los restaurantes piden al almacén.
@@ -17,6 +40,8 @@ Plataforma de **gestión de producto** para restaurantes con un almacén central
   - La lista 86 avisa de lo que falta.
 - **Mermas:** se registran mermas y caducidades y se exportan al ERP.
 - **Inventarios:** recuento por ubicación y exportación a SAP.
+- **Traspasos:** mercancía de un restaurante a otro del mismo almacén.
+- **Bitácora:** tareas de apertura y cierre, relevo entre turnos, averías, notas y calendario. Es lo principal de la pantalla de inicio.
 
 Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Palma (PMI).
 - Restaurantes: **Beercode**, **Reserva Ibérica** y **Natoo**.
@@ -46,7 +71,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Repositorio | https://github.com/brandoncasanovad/Pedidos-App (rama `main`) |
 | Supabase | proyecto `ugdarmnwhfpwoawxdqca` (https://ugdarmnwhfpwoawxdqca.supabase.co) |
 | Dominios | `wareorders.com` y `wareorders.es`, comprados en **DonDominio** |
-| Muestras de diseño | Lienzo «Wareorders · Nuevo aspecto» en Claude: https://claude.ai/artifact/R7aEGoKdy1Mz7kVwsZezX7 |
+| Muestras de diseño | Lienzos en Claude (privados de Brandon): «Nuevo aspecto» https://claude.ai/artifact/R7aEGoKdy1Mz7kVwsZezX7 · «Bitácora» https://claude.ai/artifact/CqBELn5HmxUrShzhWgw7rt · «Pantalla de inicio» https://claude.ai/artifact/QJFopJGi74aYW52PMfifmc |
 | Apps compiladas (1.1.0, se actualizan solas) | https://github.com/brandoncasanovad/Pedidos-App/releases/tag/v1.1.0 |
 | Versión antigua (sustituida) | https://brandoncasanovad.github.io/Pedidos/ |
 
@@ -81,7 +106,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 | Archivo | Contenido |
 |---|---|
-| `modulos.js` | Entrada: «¿Quién eres?» y «¿Qué vas a hacer?». Catálogo maestro con importación segura e historial. Ubicaciones. Utilidades de Excel. |
+| `modulos.js` | Entrada: «¿Quién eres?» y pantalla de inicio. «Cargado en SAP» y unidades SAP. Catálogo maestro con importación segura e historial. Ubicaciones. Utilidades de Excel. |
 | `inventarios.js` | Inventarios. |
 | `mermas.js` | Mermas. |
 | `nucleo.js` | Estado, utilidades, diálogos, menú de cuenta (panel inferior), push, sesión, carga de datos, tiempo real y navegación. |
@@ -95,12 +120,12 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | `altas.js` | Alta de restaurante, colores sacados del logo (también en Ajustes), solicitudes en Administración y usuarios del supervisor. |
 | `enlaces.js` | Enlaces por código: código y solicitudes del restaurante, «Restaurantes enlazados» y pantalla «Enlaza tu primer restaurante». |
 | `traspasos.js` | Traspasos del almacén (De → A), su Excel SAP e histórico. |
-| `bitacora.js` | Bitácora: turno, calendario del mes y pestaña del gerente. |
+| `bitacora.js` | Bitácora: turno, calendario del mes y pestaña del gerente. También el panel del turno de la pantalla de inicio. |
 | `catalogo.js` | Excel oficial del catálogo (Articulos + Surtido + Inventario): importar con vista previa, descargar en el mismo formato y plantilla vacía. |
 
 Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real (v25 el 22/12).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
+**SQL** (`supabase/`). **Todo está aplicado en la base real (v25 el 22/12; la v26 es solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
 
 | Archivo | Contenido |
 |---|---|
@@ -183,10 +208,10 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - `admin_registro` (v7) guarda el historial de administración: alta, cambio de permisos (antes → después), contraseña (sin guardarla nunca), bloqueo, desbloqueo y borrado.
 - El bloqueo usa `auth.users.banned_until`.
 - **Tipos de cuenta:**
-  - **Maestro** (tabla `superadmins`): lo ve todo.
-  - **Restaurante:** pertenece a un solo restaurante. Sus permisos se activan uno a uno: `pedidos`, `albaranes`, `catalogo`, `personalizar`, `caducidades`, `informes`, `mermas`, `inventarios` y `traspasos` (v14).
-  - **Almacén:** pertenece a una ficha de almacén (`almacenes`, p. ej. «AlmacenAero»); todos sus usuarios comparten restaurantes. Solo ve Almacén, Albaranes y Caducidades.
-  - **Supervisor** (managers y Area Managers): ve y gestiona sus restaurantes (todo menos preparar pedidos). Empieza en Resumen y no ve Administración.
+  - **Maestro** (tabla `superadmins`): lo ve todo. **No sale en `accesos`**: para saber qué puede hacer una cuenta hay que mirar las dos tablas.
+  - **Restaurante:** pertenece a un solo restaurante. Sus permisos se activan uno a uno: `pedidos`, `albaranes`, `catalogo`, `personalizar`, `caducidades`, `informes`, `mermas`, `inventarios`, `traspasos` (v14), `bitacora` y `bitacora_gestion` (gerente, v23).
+  - **Almacén:** pertenece a una ficha de almacén (`almacenes`, p. ej. «AlmacenAero»); todos sus usuarios comparten restaurantes. Tiene Pedidos (Almacén, Albaranes y Caducidades), Mermas, Inventarios, Traspasos y su propia Bitácora.
+  - **Supervisor** (managers y Area Managers): ve y gestiona sus restaurantes (todo menos preparar pedidos). No ve Administración. Puede llevar además un almacén (v25).
   - **Enlaces por código (v9):** almacén y supervisor no eligen restaurantes; escriben el código del restaurante y el restaurante acepta o rechaza (maestro, supervisor o quien tenga «personalizar»). El código se ve y se regenera en el menú de cuenta → «Código y enlaces».
 - La función clave es `permiso(restaurante, clave)`: todas las RLS y RPC se apoyan en ella.
 
@@ -232,8 +257,9 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - **«¿Quién eres?»:**
   - Solo en cuentas de restaurante, que son los dispositivos compartidos.
   - Se pregunta una vez cada vez que se abre la app.
-  - Muestra el logo del local y la zona del dispositivo, los nombres ya usados ahí y «Otra persona».
-  - Permite quitar un nombre de la lista y cambiar la zona.
+  - Muestra el logo del local y la zona del dispositivo, y los nombres del equipo.
+  - **Los nombres van con el restaurante** (tabla `personas`, v25) y son los mismos en todos los dispositivos. Solo los añade o quita el gerente, aquí o en Bitácora → Gerente → Personas. Mientras no ponga el primero, cada dispositivo usa los suyos, con «Otra persona».
+  - Permite cambiar la zona del dispositivo.
   - El nombre elegido va en los pedidos.
 - **Pantalla de inicio (v26, `pintarFunciones` en `modulos.js` y `…InicioBit` en `bitacora.js`):**
   - Arriba, el nombre del local en grande (cambia de restaurante), el saludo, la fecha, «No soy Laura» y la inicial, que abre «Mi cuenta».
@@ -302,7 +328,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   - Al resolver una como merma, ofrece registrarla.
 
 **Almacén: Mermas, Inventario y Traspasos** (v13, publicado el 13/12)
-- Al abrir la app, el almacén ve «¿Qué vas a hacer?» con cuatro funciones (Pedidos, Mermas, Inventarios y Traspasos), como los restaurantes; Pedidos lleva a preparar pedidos. Pedido por Brandon el 13/12: entrar directo escondía las funciones.
+- Al abrir la app, el almacén ve la misma pantalla de inicio que los restaurantes: su Bitácora y, debajo, Pedidos, Mermas, Inventarios y Traspasos; Pedidos lleva a preparar pedidos. Pedido por Brandon el 13/12: entrar directo escondía las funciones.
 - **Mermas e Inventario:** fila de chips de restaurante arriba y, debajo, las áreas (secciones de pedidos). Sin zona ni «¿Quién eres?». Libreta e inventario del almacén aparte de los del restaurante.
 - **Excel: uno por área.** Nombre `Mermas|Inventario_<Restaurante>_<Área>_<DD-MM-AAAA>.xlsx`; arriba restaurante, área, fecha, quién y centro SAP; columnas Código SAP · Nombre · Cantidad · Formato (abreviatura SAP si la hay) y, en mermas, código y descripción del motivo.
 - **Traspasos, por pasos** (pedido por Brandon el 13/12): 1) De dónde sale · 2) A dónde va (cada restaurante con cuántos artículos comparte; se puede volver al paso 1) · 3) Artículos. El «De → A» va arriba en grande (logo y color) y **en el paso 3 la dirección queda fija**: no se puede cambiar ni invertir; solo «Cancelar este traspaso» y empezar otro. Al guardar vuelve al paso 1. Por defecto lo que tienen los dos y con «Ver todos» el resto con el aviso «X no lo tiene»; sin ID SAP o no traspasable no se puede elegir; escáner; resumen antes de guardar con nota; Excel `Traspaso_<De>_a_<A>_<fecha>.xlsx` (columnas **provisionales**: Código SAP · Nombre · Cantidad · Formato · Área origen); histórico con anular.
@@ -312,7 +338,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - Pantalla: dos pasos (A dónde va · Artículos), el «De» es siempre su restaurante y la dirección queda fija.
 - **En el restaurante solo salen los productos que tienen los dos** (sin «Ver todos»); **al buscar por nombre salen todos**, con el aviso «X no lo tiene» (decidido el 13/12). El almacén mantiene «Ver todos».
 - Artículos (restaurante y almacén): **zonas** (Todas · Sala · Cocina; en el restaurante empieza en la zona del dispositivo), **Frecuentes** (lo más traspasado desde ese restaurante en 60 días, seleccionado al empezar si hay) y secciones. La lista se pinta aparte del resto y de 80 en 80 («Ver más»); el buscador espera 140 ms a que se deje de teclear (antes repintaba toda la pantalla en cada tecla: ~13 veces más lento con Beercode).
-- El que recibe: aviso push, «N por recibir» en «¿Qué vas a hacer?», punto en la pestaña y bloque «Por recibir» con «Confirmar recepción» (corrige lo que no llegó y añade nota; queda «Recibido» o «Recibido con incidencias»).
+- El que recibe: aviso push, «N por recibir» en la pantalla de inicio, punto en la pestaña y bloque «Por recibir» con «Confirmar recepción» (corrige lo que no llegó y añade nota; queda «Recibido» o «Recibido con incidencias»).
 - El que envía puede anularlo mientras no se haya recibido. El almacén ve también estos traspasos (sin Excel, que es del restaurante).
 
 **Avisos en la pantalla de inicio (22/12)**
@@ -343,7 +369,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - **Mes:** calendario de eventos (inventario, auditoría, mantenimiento, formación, otro), con repetición semanal o mensual. **Crear un evento no crea tareas**: las pone el gerente desde la ficha del evento (decidido por Brandon). Un evento de inventario se marca solo al cerrar ese inventario (3 días antes o después).
 - **Gerente** (permiso «Bitácora: gerente», supervisor y maestro): tareas predeterminadas por turno y días, que salen solas; tareas sueltas; lo que quedó sin hacer; cumplimiento del mes.
 - **Varios locales (v24):** quien gestiona más de uno (maestro, supervisor) elige en «Para qué locales» si crea el evento, la tarea o la predeterminada en uno, varios o todos; empieza en el local abierto. Al cambiar o borrar pregunta si solo ahí o en todos.
-- **Almacén (v24):** bitácora propia; la usa la cuenta del almacén y la gestiona el maestro.
+- **Almacén (v24):** bitácora propia; la usa la cuenta del almacén y la gestionan el maestro y el supervisor que lleve ese almacén.
 - Avisos push: tarea nueva (al equipo), avería y turno cerrado con tareas sin hacer (al gerente, supervisor y maestro).
 
 **Catálogo maestro (Administración)**
@@ -370,11 +396,11 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - Cualquier usuario puede **cambiar su propia contraseña** desde el menú de cuenta.
 
 **Notificaciones push** (solo web/PWA)
-- Avisan de: pedido nuevo (al almacén), pedido servido (a quien lo pidió), entradas en el 86 y recepciones con incidencias (al responsable).
+- Avisan de: pedido nuevo (al almacén), pedido servido (a quien lo pidió), entradas en el 86 y recepciones con incidencias (al responsable). También: traspaso en camino (al restaurante que lo recibe) y Bitácora: tarea nueva, avería y turno cerrado con tareas sin hacer.
 - Funcionamiento: triggers → `avisar_push()` con pg_net → Edge Function `enviar-push`.
 - Las claves VAPID y el secreto están en Vault. La clave pública está en `config.js`.
 
-## 7. Datos reales (22/12/2026, 11:20)
+## 7. Datos reales (22/12/2026, 13:50)
 
 - **Formato oficial del catálogo:** un Excel con tres hojas. RESTAURANTE vacío = todos; ZONA vacía = Sala y Cocina; área vacía = no sale en esa función. El maestro importa todo; cada restaurante, solo su Surtido y su Inventario.
   - **Articulos:** ID_SAP · Producto · Unidad · Formatos «Caja=12 (CJ)» · Categoria · Codigo_barras · No_traspasable · Baja.
@@ -393,10 +419,12 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
   **«Almacen» se cuenta desde la función Almacén** (cuenta de almacén o maestro), con sus áreas del Excel, y no sale en el restaurante (v20). Natoo no tiene ubicaciones en el Excel: en Almacén usa la automática con las áreas de pedidos.
 - **Uso real (22/12):**
-  - Inventarios: 4 cerrados (el último, Reserva Ibérica · Restaurant · Barra) y ninguno abierto.
-  - Mermas: Reserva Ibérica las anota a diario desde el 14/12 (8 jornadas cerradas). Beercode y Natoo, todavía no.
+  - Inventarios: 4 cerrados (el último, Reserva Ibérica · Restaurant · Barra) y ninguno abierto. Ninguno está marcado como «Cargado en SAP».
+  - Mermas: Reserva Ibérica las anota a diario desde el 14/12 (8 jornadas cerradas, 7 ya marcadas como «Cargado en SAP»). Beercode y Natoo, todavía no.
   - Pedidos: solo los 2 de prueba del 13/12. Traspasos: ninguno. Caducidades: 17.
-- **Usuarios:** `brandoncasanovad@gmail.com` y `JNUNES` (de Jorge), maestros · un supervisor (de Beercode y Reserva Ibérica) · `5284` (restaurante, Reserva Ibérica, con todos los permisos menos personalizar) · `AlmacenAero` (almacén, enlazado con los tres restaurantes).
+  - Bitácora: sin estrenar. Notificaciones activadas en 2 dispositivos.
+  - Personas: Reserva Ibérica tiene 5 (las que ya habían registrado algo; el supervisor debe revisarlas). Beercode y Natoo, ninguna.
+- **Usuarios:** dos maestros (Brandon y otra cuenta) · un supervisor (de Beercode y Reserva Ibérica, y además lleva AlmacenAero) · `5284` (restaurante, Reserva Ibérica, con todos los permisos menos personalizar y gerente de Bitácora) · `AlmacenAero` (almacén, enlazado con los tres restaurantes).
 - **Mermas:** Beercode por zonas, Reserva Ibérica todo junto, Natoo sin decidir. Ningún restaurante tiene **correo de mermas**. De los motivos 01–11, solo 2 tienen descripción.
 - **Apps:** 1.1.0 «Wareorders» (14/12), cargan app.wareorders.com. Quien tenga la antigua «Pedidos» 1.0.10 debe desinstalarla e instalar la 1.1.0 (sin firma fija de Android no se instala encima).
 
@@ -426,6 +454,8 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   | `tests/web/prueba_cargado_sap.py` | «Cargado en SAP» en los cuatro históricos y sus filtros |
   | `tests/web/prueba_bitacora.py` | Bitácora completa: predeterminadas, turno, averías, relevo, eventos y permisos |
   | `tests/web/prueba_personas.py` | Personas del local, cambiar de restaurante desde el nombre, supervisor con almacén y «Crear otro igual» |
+  | `tests/web/prueba_inicio.py` | Pantalla de inicio: turno de ahora, marcar tareas, relevo, próximo evento, sin permiso, sin conexión y tamaños |
+  | `tests/web/prueba_uso.py` | Productos «solo mermas» y «solo pedidos»: dónde sale cada uno |
   | `tests/web/prueba_seguridad.py` | Importación con un Excel real (necesita `openpyxl`), historial, bloqueo y cambiar mi contraseña |
 
 - **Para un chat nuevo:**
@@ -434,6 +464,10 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   - Para subir un Excel a la app real se necesita Claude en Chrome con la sesión de maestro abierta por Brandon (él escribe la contraseña). Subirlo en Administración, comparar la vista previa con el ensayo y solo entonces aplicar.
   - Al cambiar una función de la base, pensar en los **dispositivos que siguen con la web anterior abierta**: la llamarán sin los parámetros nuevos (así se guardaron 72 líneas en otra área el 22/12).
   - Al añadir una pestaña que cargue datos por restaurante, incluirla en la lista de `abrirRestaurante` (`nucleo.js`) y vaciar su estado al cambiar.
+  - Desde la terminal de Claude no se llega a `app.wareorders.com` (403). Para comprobar una publicación se usa el navegador integrado: bajar todos los archivos con `fetch`, ver que ninguno está vacío, que el total de bytes es igual al del repositorio y que `sw.js` trae la caché nueva.
+  - Para cambiar una función ya aplicada en la base: partir de `pg_get_functiondef`, comprobar que el trozo a cambiar sale una sola vez, sustituirlo y comparar después `md5(prosrc)` con el archivo del repositorio.
+  - En Playwright, llamar a funciones de la app que abren un diálogo con `void funcion()`; si no, la prueba se queda esperando.
+  - El repositorio es público: no poner en la guía nombres del equipo ni el usuario del supervisor.
 - **Diseño:**
   - Antes de tocar pantallas importantes, se hacen muestras en el lienzo de diseño para que Brandon elija.
   - Las capturas en 390 px (móvil), 820 px (tablet) y 1280 px (escritorio) se sacan con Playwright.
@@ -452,6 +486,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 ### Siguiente
 
 **1. Resolver la hoja «Revisar» del Excel maestro v5** · necesita a Brandon
+- Las tres primeras dudas están en la sección 0, listas para contestar.
 - El **514488** lo comparten SALCHICHON IB LONCH 100GR (lo tiene puesto) y QUESO CUÑA CORTADA SEMICURADO 500 GR (sin ID SAP). ¿De cuál es?
 - ¿Manzanilla (381880) = MANZANILLA? ¿CROISSANT SEMILLADO (249834) = Croissant semillado (240246)?
 - 35 productos nuevos que solo están en Inventario: ¿se siguen usando?, ¿hay que poder pedirlos?
@@ -469,16 +504,19 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 ### Puesta en marcha
 
-**4. Usuarios de los restaurantes con sus permisos** · necesita a Brandon (o un supervisor)
-- Ya están `5284` (Reserva Ibérica) y un supervisor (de Beercode y Reserva Ibérica). Faltan los de Beercode y Natoo: Administración → Usuarios → Crear, marcando Mermas, Inventarios y Traspasos si los usan.
-- **Bitácora:** `5284` ya la usa y el supervisor de Beercode y Reserva Ibérica la gestiona como gerente. Falta que ponga las tareas predeterminadas de cada turno, y las cuentas de Beercode y Natoo.
+**4. Usuarios y puesta en marcha de la Bitácora** · necesita a Brandon y al supervisor
+- **Usuario nuevo igual que el supervisor** de Beercode y Reserva Ibérica (con almacén): Administración → Usuarios → «Crear otro igual». Lo crea Brandon, porque lleva contraseña. Aún no está hecho.
+- **Cuentas de equipo de Beercode y Natoo:** Administración → Usuarios → Crear, marcando Mermas, Inventarios, Traspasos y Bitácora si los usan. Natoo no tiene supervisor.
+- **Tareas de cada turno:** el supervisor las pone en Beercode, Reserva Ibérica y el almacén (inicio → «Poner las tareas de cada turno»). Hoy no hay ninguna.
+- **Nombres del equipo:** revisar los 5 de Reserva Ibérica y poner los de Beercode y Natoo (Bitácora → Gerente → Personas).
+- **Notificaciones:** activarlas en cada dispositivo desde la tarjeta del inicio.
 
 **5. Centro SAP, y Mermas: correo, motivos 01–11 y Natoo** · necesita a Brandon
 - **Centro SAP:** ningún restaurante lo tiene puesto y sale vacío en los Excel (Ajustes, con Mermas o Inventarios abierto).
 - En Ajustes, con Mermas abierta: «Correo al que se envían las mermas» y, solo el maestro, la descripción de cada motivo (hay 2 de 11). Decidir si **Natoo** anota por zonas o todo junto (la app lo pregunta al abrir Mermas).
 
 **6. Prueba real completa** · necesita a Brandon y dispositivos reales (app 1.1.0 o web instalada)
-- **Circuito:** entrar y «¿Quién eres?» → pedido (sin cafés ni platos: son «solo mermas») → prepararlo en el almacén (tablet, colores, albarán) → el rojo entra en el 86 → recepción con incidencia → push con la app cerrada → escáner (cámara y lector) → pedido sin conexión → **mermas en Beercode por zonas y en Reserva Ibérica todo junto** (sin limpieza ni menaje), cerrar jornada, Excel, correo y **Ver tabla / Copiar columna en SAP** → almacén: merma de un restaurante (Excel por área) y un traspaso De → A → traspaso entre restaurantes con recepción con incidencia → buscador de traspasos con Beercode (fluido) → **borrar algo de prueba del histórico** → enlace por código → alta de restaurante y aprobarla → **publicar un cambio y ver que la app 1.1.0 lo recibe sola**.
+- **Circuito:** entrar y «¿Quién eres?» → pedido (sin cafés ni platos: son «solo mermas») → prepararlo en el almacén (tablet, colores, albarán) → el rojo entra en el 86 → recepción con incidencia → push con la app cerrada → escáner (cámara y lector) → pedido sin conexión → **mermas en Beercode por zonas y en Reserva Ibérica todo junto** (sin limpieza ni menaje), cerrar jornada, Excel, correo y **Ver tabla / Copiar columna en SAP** → almacén: merma de un restaurante (Excel por área) y un traspaso De → A → traspaso entre restaurantes con recepción con incidencia → buscador de traspasos con Beercode (fluido) → **borrar algo de prueba del histórico** → **Bitácora: un turno completo de apertura y cierre con su relevo** → enlace por código → alta de restaurante y aprobarla → **publicar un cambio y ver que la app 1.1.0 lo recibe sola**.
 - Al terminar se anotan los fallos como pendientes nuevos.
 
 ### Mejoras
@@ -521,13 +559,13 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 | `ce8ec32` · `b639521` · `79bdacf` | **v19:** importar y descargar el Excel oficial del catálogo (Articulos, Surtido, Inventario) desde Administración y Ajustes; inventarios con el mismo artículo en varias áreas. Se quita el botón «Importar Excel (reemplazar)» de Ajustes: ahora es una casilla en la vista previa. Caché `pedidos-v52`. Aplicada en la base, publicada y comprobado que ningún archivo llega vacío. |
 | (datos) | Entre las 06:24 y las 06:25 UTC se importó el Excel del almacén de Reserva Ibérica en el catálogo maestro con «Sobrescribir»: 5 artículos nuevos, 33 nombres cambiados y 101 unidades pasadas a cj / un,cj. |
 | (datos) | Cargado el «Catalogo maestro Wareorders v5» desde la app: 695 artículos (35 nuevos, 111 corregidos: recupera los nombres y unidades que estropeó la importación de las 06:24 UTC) y 880 filas de inventario. Ubicaciones Restaurant y Almacen en Beercode (242 y 210 productos) y Reserva Ibérica (162 y 108). El surtido no cambia (1.298). |
-| (este) | **v20:** «Almacen» se cuenta desde Almacén con las áreas del Excel y deja de salir en el restaurante. Arreglado: al cambiar de restaurante con Inventarios, Mermas, Traspasos o Ajustes abierto se quedaban los datos del anterior. Caché `pedidos-v53`. |
-| (este) | **v26:** pantalla de inicio nueva con el turno de la Bitácora como lo principal. Solo web, sin cambios en la base. Caché `pedidos-v59`. |
+| `9465ca5` | **v20:** «Almacen» se cuenta desde Almacén con las áreas del Excel y deja de salir en el restaurante. Arreglado: al cambiar de restaurante con Inventarios, Mermas, Traspasos o Ajustes abierto se quedaban los datos del anterior. Caché `pedidos-v53`. |
+| `e8359bc` | **v26:** pantalla de inicio nueva con el turno de la Bitácora como lo principal. Solo web, sin cambios en la base. Caché `pedidos-v59`. |
 | `4aad1fb` | **v25:** personas por local, supervisor con almacén, «Crear otro igual» y nombre grande para cambiar de restaurante. Caché `pedidos-v58`. |
 | `2bd0412` | **v24:** bitácora del almacén, crear en varios locales, «operaciones por cargar» y recordatorio de notificaciones. Caché `pedidos-v57`. |
 | `e119526` | **v23:** función Bitácora. Caché `pedidos-v56`. |
 | `97b7188` | **v22:** «Cargado en SAP» en los históricos de inventarios, mermas, traspasos y albaranes. Caché `pedidos-v55`. |
-| (este) | **v21:** histórico y Excel de inventario sin lo que está a 0; unidades SAP (UN, CJ, KG, L, confirmadas por Brandon); aviso de parcial y «Añadir áreas». Caché `pedidos-v54`. |
+| `54079be` | **v21:** histórico y Excel de inventario sin lo que está a 0; unidades SAP (UN, CJ, KG, L, confirmadas por Brandon); aviso de parcial y «Añadir áreas». Caché `pedidos-v54`. |
 | (datos) | Excel maestro v5 (corregido con Cola Cao y Menta-poleo) comparado fila a fila con la base: idénticos (693 artículos, 1.298 de surtido, 880 de inventario). No hizo falta importar. |
 | (datos) | Unidos COLACAO → Cola Cao (381888) y POLEO MENTA → Menta-poleo (381879): el surtido de Natoo pasa al que tiene ID SAP y el otro queda de baja. |
 | (datos) | Inventario de Barra de Reserva Ibérica: 72 líneas devueltas a Barra (`datos/2026-12-22_barra_reserva.sql`). |
