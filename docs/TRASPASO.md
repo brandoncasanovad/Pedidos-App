@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 22/12/2026, 13:50 (v26, caché `pedidos-v59`).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 22/12/2026, 13:50 (v26, caché `pedidos-v60`).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -9,7 +9,7 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 ## 0. Empieza por aquí
 
 **Cómo está hoy**
-- Todo lo pedido está hecho, probado y publicado: web **v26** (`e8359bc`, caché `pedidos-v59`) y base de datos **v25**. No hay nada a medias.
+- Todo lo pedido está hecho, probado y publicado: web **v26** (`e8359bc` y su arreglo de logos, caché `pedidos-v60`) y base de datos **v25**. No hay nada a medias.
 - Lo último es la **pantalla de inicio** nueva (propuesta A), con la Bitácora como lo principal. Brandon la está probando con el equipo: puede pedir cambios o volver a la anterior (revertir `e8359bc` y subir la caché; no toca datos).
 - La **Bitácora está vacía** en todos los locales: 0 tareas predeterminadas, 0 eventos y 0 notas. Hasta que el gerente ponga las tareas de cada turno, el inicio dice «Sin tareas en este turno».
 
@@ -96,7 +96,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v59`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v60`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.1.0** («Wareorders», compilada el 14/12 con OK de Brandon). **Desde la 1.1.0 cargan `https://app.wareorders.com/`** (`app.windows[0].url`; `capabilities/default.json` → `remote.urls`), así que se actualizan solas al publicar la web: solo hay que recompilar si cambia la propia app (icono, nombre, permisos). Necesitan conexión la primera vez; luego el `sw.js` sirve la caché sin red. El `identifier` no se toca. |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
@@ -262,7 +262,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   - Permite cambiar la zona del dispositivo.
   - El nombre elegido va en los pedidos.
 - **Pantalla de inicio (v26, `pintarFunciones` en `modulos.js` y `…InicioBit` en `bitacora.js`):**
-  - Arriba, el nombre del local en grande (cambia de restaurante), el saludo, la fecha, «No soy Laura» y la inicial, que abre «Mi cuenta».
+  - Arriba, el logo y el nombre del local en grande (cambia de restaurante), el saludo, la fecha, «No soy Laura» y la inicial, que abre «Mi cuenta».
   - Lo principal es el **turno de ahora** de la Bitácora: progreso, relevo sin leer, averías abiertas, hasta 4 tareas que se marcan ahí mismo (primero lo pendiente y prioritario), «Abrir bitácora» y «Anotar». Siempre es de hoy y se actualiza sola.
   - Debajo, el próximo evento y las demás funciones en botones pequeños: lo pendiente o «Al día».
   - Sin permiso de Bitácora salen solo las funciones. Con una sola función, entra directo. El almacén ve lo mismo con su bitácora.
@@ -560,6 +560,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 | (datos) | Entre las 06:24 y las 06:25 UTC se importó el Excel del almacén de Reserva Ibérica en el catálogo maestro con «Sobrescribir»: 5 artículos nuevos, 33 nombres cambiados y 101 unidades pasadas a cj / un,cj. |
 | (datos) | Cargado el «Catalogo maestro Wareorders v5» desde la app: 695 artículos (35 nuevos, 111 corregidos: recupera los nombres y unidades que estropeó la importación de las 06:24 UTC) y 880 filas de inventario. Ubicaciones Restaurant y Almacen en Beercode (242 y 210 productos) y Reserva Ibérica (162 y 108). El surtido no cambia (1.298). |
 | `9465ca5` | **v20:** «Almacen» se cuenta desde Almacén con las áreas del Excel y deja de salir en el restaurante. Arreglado: al cambiar de restaurante con Inventarios, Mermas, Traspasos o Ajustes abierto se quedaban los datos del anterior. Caché `pedidos-v53`. |
+| (este) | Arreglado: el logo del restaurante no salía en la pantalla de inicio nueva; los logos se guardan también para usar sin conexión. «Panel de administración» en «Elige restaurante» se veía negro y sin texto. Caché `pedidos-v60`. |
 | `e8359bc` | **v26:** pantalla de inicio nueva con el turno de la Bitácora como lo principal. Solo web, sin cambios en la base. Caché `pedidos-v59`. |
 | `4aad1fb` | **v25:** personas por local, supervisor con almacén, «Crear otro igual» y nombre grande para cambiar de restaurante. Caché `pedidos-v58`. |
 | `2bd0412` | **v24:** bitácora del almacén, crear en varios locales, «operaciones por cargar» y recordatorio de notificaciones. Caché `pedidos-v57`. |

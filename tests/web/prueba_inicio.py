@@ -62,6 +62,8 @@ with sync_playwright() as p:
   espera('Montar la barra' not in t and 'Auditoría' not in t and 'Sin tareas' in t and 'Poner las tareas' in t,'otro restaurante empieza con lo suyo; el gerente puede poner tareas')
   pg.screenshot(path=str(OUT/'v26_vacio.png'));pg.click('text=Poner las tareas');w(pg,700);espera(pg.evaluate("BIT.sub")=='gerente','y lleva a Gerente')
   pg.evaluate("mostrarLanzador()");w(pg);pg.evaluate("accionCuenta('admin')");w(pg);espera(pg.locator('#s4').is_visible(),'Administración se abre desde el inicio')
+  # Logo del restaurante (faltaba en la v26)
+  pg.evaluate("R.logo_url='logos/reserva.png';mostrarLanzador()");w(pg);espera(pg.evaluate("document.querySelector('.lz-cabeza .lz-logo img').naturalWidth")>0 and cabe(pg),'el logo del restaurante sale en el inicio')
   # Sin conexión: se dice y las funciones siguen
   pg.evaluate("()=>{INI.dia=null;const o=sb.rpc.bind(sb);sb.rpc=(n,a)=>n==='bitacora_dia'?Promise.resolve({data:null,error:{message:'Failed to fetch'}}):o(n,a);mostrarLanzador()}");w(pg,700)
   espera('Sin conexión' in pg.inner_text('#lz-bit') and pg.locator('.lz-card').count()==4,'sin red lo dice y deja usar lo demás')

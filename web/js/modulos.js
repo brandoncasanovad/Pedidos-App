@@ -278,7 +278,7 @@ function pintarFunciones(){
   const multi=puedeCambiar()&&tipoCuenta()!=='almacen',quien=usaQuien()&&DEV.persona;
   const nombre=quien?DEV.persona:(UI.cuenta&&!UI.cuenta.includes('@')?UI.cuenta:'');
   const local=R?(vistaAlmacen()?'Almacén':R.nombre):'Wareorders';
-  $('lanzador').innerHTML=`<div class="lz-banda lz-banda-ini"><div class="lz-banda-in lz-cabeza"><div class="lz-cabeza-t">
+  $('lanzador').innerHTML=`<div class="lz-banda lz-banda-ini"><div class="lz-banda-in lz-cabeza">${R&&R.logo_url&&!vistaAlmacen()?logoLocal():''}<div class="lz-cabeza-t">
       ${multi?`<button class="lz-local-b" onclick="mostrarSelector()" aria-label="${esc(local)}: cambiar de restaurante">${esc(local)}${I('swap')}</button>`:`<b class="lz-local-n">${esc(local)}</b>`}
       <small>${nombre?'Hola, '+esc(nombre)+' · ':''}${fechaBit(hoyBit()).replace(',','')}</small>
       ${quien?`<button class="lz-volver" onclick="noSoyYo()">No soy ${esc(DEV.persona)}</button>${DEV.origen?`<small class="lz-zona">${I('pin')} ${esc(DEV.origen)}</small>`:''}`:''}</div>
