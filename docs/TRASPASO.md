@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 22/12/2026 (v24).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 22/12/2026 (v25).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -71,7 +71,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v57`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v58`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.1.0** («Wareorders», compilada el 14/12 con OK de Brandon). **Desde la 1.1.0 cargan `https://app.wareorders.com/`** (`app.windows[0].url`; `capabilities/default.json` → `remote.urls`), así que se actualizan solas al publicar la web: solo hay que recompilar si cambia la propia app (icono, nombre, permisos). Necesitan conexión la primera vez; luego el `sw.js` sirve la caché sin red. El `identifier` no se toca. |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
@@ -100,7 +100,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real (v24 el 22/12).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
+**SQL** (`supabase/`). **Todo está aplicado en la base real (v25 el 22/12).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
 
 | Archivo | Contenido |
 |---|---|
@@ -124,6 +124,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 | `v22_cargado_sap.sql` | «Cargado en SAP»: `sap_at` y `sap_por` en `mermas_jornadas`, `inventarios`, `traspasos` y `albaranes`; RPC `sap_marcar(tipo, id, cargado, persona)`. Reabrir un inventario quita la marca. |
 | `v23_bitacora.sql` | Bitácora: `bitacora_plantillas`, `bitacora_tareas`, `bitacora_eventos`, `bitacora_notas`, `bitacora_relevos`. Permisos `bitacora` y `bitacora_gestion` (gerente). RPC `bitacora_dia` (genera las tareas del día), `bitacora_marcar`, `bitacora_averia`, `bitacora_leer`, `bitacora_cerrar_turno`. Al cerrar un inventario se marca su evento. |
 | `v24_bitacora_almacen_global.sql` | Bitácora propia del almacén y creación en varios locales. `bitacora_locales` (un restaurante o un almacén, con su mismo id; en las tablas de la bitácora la columna `restaurante_id` es ese local), `bitacora_permiso`, `bitacora_locales_ver`, columna `grupo`. |
+| `v25_personas_supervisor_almacen.sql` | `personas` (nombres de «¿Quién eres?» por restaurante; los cambia quien tiene `bitacora_gestion`). `supervisor_almacen`: un supervisor puede llevar además un almacén (vista Almacén y su bitácora). El maestro pone los restaurantes de un supervisor sin códigos (`p_permisos.sync`). |
 | `datos/2026-12-14b_surtido_v4.sql` | Surtido del «Catalogo maestro Wareorders v4» (formato nuevo con AREA_PEDIDOS y AREA_MERMAS). Copia previa en `respaldo.*_20261214b`. |
 | `datos/2026-12-14_catalogo_maestro.sql` | Carga del catálogo maestro (borrador 3) del 14/12. Copia lo anterior en el esquema `respaldo` (tablas `*_20261214`), borra el catálogo viejo y carga 655 artículos y 1.299 productos. |
 | `v12_inventario_persona.sql` | `inventario_lineas.persona` y `inventario_contar(…, p_persona)`: cada recuento guarda quién lo contó («¿Quién eres?»); sale en la fila y en el Excel («Contado por»). |
@@ -194,7 +195,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 | Clave | Contenido |
 |---|---|
 | `dev_<restaurante>` | Zona (`origen`), persona y avisos. |
-| `personas_<restaurante>` | Nombres usados en «¿Quién eres?» (máximo 12). |
+| `personas_<restaurante>` | Nombres de «¿Quién eres?» de ese dispositivo; solo se usan mientras el gerente no haya puesto la lista del local (tabla `personas`, v25). |
 | `quien_<restaurante>` | En `sessionStorage`: indica que ya se respondió «¿Quién eres?» en esta apertura de la app. |
 
 **Pestañas:**
@@ -313,6 +314,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - El que envía puede anularlo mientras no se haya recibido. El almacén ve también estos traspasos (sin Excel, que es del restaurante).
 
 **Avisos en «¿Qué vas a hacer?» (22/12)**
+- El nombre grande de arriba es el botón para cambiar de restaurante.
 - «N operaciones por cargar» cuenta lo terminado sin marcar «Cargado en SAP» (`porCargarSap` en `modulos.js`), también en el almacén. Sustituye a «sin exportar».
 - Tarjeta para activar las notificaciones si el dispositivo no las tiene; «Ahora no» la esconde 7 días.
 
@@ -360,6 +362,8 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - **Bloquear y desbloquear** sin borrar. La sesión que ya estaba abierta caduca en menos de una hora.
 - Último acceso de cada usuario, o «Nunca ha entrado».
 - **Historial** de administración.
+- **Crear otro igual** (22/12): copia tipo, restaurantes, almacén y permisos; solo pide usuario y contraseña.
+- Un supervisor puede llevar también un almacén (22/12): se elige al crearlo o editarlo.
 - Al borrar, la app recomienda bloquear en su lugar.
 - Cualquier usuario puede **cambiar su propia contraseña** desde el menú de cuenta.
 
@@ -398,7 +402,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
 - **Base de datos:**
   - Cada cambio va en un archivo `supabase/vN_*.sql` idempotente, que se pueda ejecutar dos veces.
-  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v24 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
+  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v25 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
   - Después se aplica en la base real con el conector de Supabase (`apply_migration`), con el OK de Brandon.
   - Al terminar se revisan los avisos de seguridad (`get_advisors`).
 - **Web.** Las pruebas cargan `web/index.html` en Chromium con Playwright y sustituyen `vendor/supabase.js` por `tests/web/mock_supabase.js` (un Supabase en memoria). Son estas:
@@ -419,6 +423,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   | `tests/web/prueba_historico_sap.py` | Histórico y Excel sin lo que está a 0, unidades SAP y «Añadir áreas» |
   | `tests/web/prueba_cargado_sap.py` | «Cargado en SAP» en los cuatro históricos y sus filtros |
   | `tests/web/prueba_bitacora.py` | Bitácora completa: predeterminadas, turno, averías, relevo, eventos y permisos |
+  | `tests/web/prueba_personas.py` | Personas del local, cambiar de restaurante desde el nombre, supervisor con almacén y «Crear otro igual» |
   | `tests/web/prueba_seguridad.py` | Importación con un Excel real (necesita `openpyxl`), historial, bloqueo y cambiar mi contraseña |
 
 - **Para un chat nuevo:**
@@ -443,6 +448,9 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota en la sección 10 (regla 9). Para enseñarlo a Brandon, usar el formato visual del **Anexo A** (regla 10).
 
 ### Siguiente
+
+**0. Rediseño de la pantalla de inicio** · Brandon elige
+- La Bitácora pasa a ser lo principal y las demás funciones, secundarias. Tres propuestas en https://claude.ai/artifact/QJFopJGi74aYW52PMfifmc
 
 **1. Resolver la hoja «Revisar» del Excel maestro v5** · necesita a Brandon
 - El **514488** lo comparten SALCHICHON IB LONCH 100GR (lo tiene puesto) y QUESO CUÑA CORTADA SEMICURADO 500 GR (sin ID SAP). ¿De cuál es?
@@ -515,7 +523,8 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 | (datos) | Entre las 06:24 y las 06:25 UTC se importó el Excel del almacén de Reserva Ibérica en el catálogo maestro con «Sobrescribir»: 5 artículos nuevos, 33 nombres cambiados y 101 unidades pasadas a cj / un,cj. |
 | (datos) | Cargado el «Catalogo maestro Wareorders v5» desde la app: 695 artículos (35 nuevos, 111 corregidos: recupera los nombres y unidades que estropeó la importación de las 06:24 UTC) y 880 filas de inventario. Ubicaciones Restaurant y Almacen en Beercode (242 y 210 productos) y Reserva Ibérica (162 y 108). El surtido no cambia (1.298). |
 | (este) | **v20:** «Almacen» se cuenta desde Almacén con las áreas del Excel y deja de salir en el restaurante. Arreglado: al cambiar de restaurante con Inventarios, Mermas, Traspasos o Ajustes abierto se quedaban los datos del anterior. Caché `pedidos-v53`. |
-| (este) | **v24:** bitácora del almacén, crear en varios locales, «operaciones por cargar» y recordatorio de notificaciones. Caché `pedidos-v57`. |
+| (este) | **v25:** personas por local, supervisor con almacén, «Crear otro igual» y nombre grande para cambiar de restaurante. Caché `pedidos-v58`. |
+| `2bd0412` | **v24:** bitácora del almacén, crear en varios locales, «operaciones por cargar» y recordatorio de notificaciones. Caché `pedidos-v57`. |
 | `e119526` | **v23:** función Bitácora. Caché `pedidos-v56`. |
 | `97b7188` | **v22:** «Cargado en SAP» en los históricos de inventarios, mermas, traspasos y albaranes. Caché `pedidos-v55`. |
 | (este) | **v21:** histórico y Excel de inventario sin lo que está a 0; unidades SAP (UN, CJ, KG, L, confirmadas por Brandon); aviso de parcial y «Añadir áreas». Caché `pedidos-v54`. |

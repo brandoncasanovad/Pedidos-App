@@ -330,7 +330,7 @@ async function cargarGerenteBit(){
     const[d,P,T]=await Promise.all([sb.rpc('bitacora_dia',{p_restaurante:idBit()}),
       cargarTodasLasFilas(()=>sb.from('bitacora_plantillas').select('*').eq('restaurante_id',idBit()).eq('activo',true).order('orden').order('creado').order('id')),
       cargarTodasLasFilas(()=>sb.from('bitacora_tareas').select('id,fecha,turno,hecha_at').eq('restaurante_id',idBit()).eq('quitada',false).gte('fecha',hoy.slice(0,7)+'-01').lte('fecha',hoy).order('id'))]);
-    if(d.error)throw d.error;if(n!==bitCarga)return;
+    if(d.error)throw d.error;if(!vistaAlmacen())await cargarPersonas();if(n!==bitCarga)return;
     BIT.dia=BIT.fecha?BIT.dia:d.data;BIT.sinHacer=d.data.sin_hacer;BIT.plantillas=P;BIT.mesTareas=T;
   }catch(e){if(n===bitCarga)$('bi-gerente').innerHTML=`<div class="empty">${esRed(e)?'Sin conexión. La bitácora necesita internet.':esc(e.message||e)}</div>`;return}
   pintarGerenteBit();
@@ -346,8 +346,16 @@ function pintarGerenteBit(){
       ${L.map((p,i)=>`<div class="bi-fila"><button class="bi-txt" onclick="editarPlantillaBit('${p.id}')"><b>${esc(p.texto)}</b><small>${textoDiasBit(p.dias)}</small></button>
         <button class="btn-link bi-flecha" aria-label="Subir ${esc(p.texto)}" ${i?'':'disabled'} onclick="moverPlantillaBit('${p.id}',-1)">↑</button><button class="btn-link bi-flecha" aria-label="Bajar ${esc(p.texto)}" ${i<L.length-1?'':'disabled'} onclick="moverPlantillaBit('${p.id}',1)">↓</button></div>`).join('')||'<p class="muted bi-vacio">Todavía no hay tareas.</p>'}
       <button class="btn-link bi-mas" onclick="editarPlantillaBit(null,'${k}')">${I('plus')} Añadir a ${t.toLowerCase()}</button></div>`}).join('')}
+    ${vistaAlmacen()?'':`<div class="card card-pad"><h3>${I('users')} Personas de ${esc(R.nombre)}</h3><p class="muted" style="margin-bottom:10px">Son los nombres de «¿Quién eres?», iguales en todos los dispositivos. Solo los cambia el gerente.</p>
+      <div class="bi-personas">${(DB.personas||[]).map(p=>`<span>${esc(p.nombre)}<button aria-label="Quitar a ${esc(p.nombre)}" onclick="quitarPersonaBit('${p.id}')">${I('x')}</button></span>`).join('')||'<p class="muted">Todavía no hay nadie. Hasta que añadas el primero, cada dispositivo usa sus propios nombres.</p>'}</div>
+      <div class="add-row" style="padding:12px 0 0;border:0"><input type="text" id="bi-persona" maxlength="40" placeholder="Nombre" aria-label="Nombre de la persona" onkeydown="if(event.key==='Enter')nuevaPersonaBit()"><button class="btn btn-azul btn-sm" onclick="nuevaPersonaBit()">Añadir</button></div></div>`}
     <div class="card card-pad"><h3>${I('chart')} Cumplimiento este mes</h3>${Object.entries(TURNOS_BIT).map(([k,t])=>{const L=BIT.mesTareas.filter(x=>x.turno===k),h=L.filter(x=>x.hecha_at).length,p=L.length?Math.round(h*100/L.length):0;
       return `<div class="bi-cump"><span><b>${t}</b><span>${L.length?`${p} % · ${h} de ${L.length}`:'Sin tareas'}</span></span><div class="bi-barra"><i style="width:${p}%"></i></div></div>`}).join('')}</div>`;
+}
+async function nuevaPersonaBit(){const n=await anadirPersona($('bi-persona').value);if(!n)return;toast(I('check')+' '+esc(n)+' en la lista');pintarGerenteBit();$('bi-persona').focus()}
+async function quitarPersonaBit(id){
+  const p=DB.personas.find(x=>x.id===id);if(!p||!await confirmar('¿Quitar a '+p.nombre+' de la lista de '+R.nombre+'? Lo que ya hizo sigue a su nombre.','Quitar',true))return;
+  if(await retirarPersona(id))pintarGerenteBit();
 }
 async function editarPlantillaBit(id,turno){
   const p=id?BIT.plantillas.find(x=>x.id===id):null,dias=p&&p.dias||[1,2,3,4,5,6,7];

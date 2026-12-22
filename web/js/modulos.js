@@ -188,7 +188,33 @@ function necesitaQuien(){
   if(!usaQuien())return false;
   try{return !sessionStorage.getItem(claveQuien())}catch(e){return false}
 }
+// Los nombres van con el restaurante y los lleva el gerente: se ven igual en todos los dispositivos.
+// Mientras el gerente no haya puesto ninguno, cada dispositivo sigue con los suyos.
+async function cargarPersonas(){
+  const id=R.id;
+  try{
+    const{data,error}=await sb.from('personas').select('id,nombre').eq('restaurante_id',id).eq('activo',true).order('nombre');
+    if(error)throw error;
+    if(!R||R.id!==id)return;
+    DB.personas=data||[];lsSet('personas_local_'+id,DB.personas);
+  }catch(e){}
+}
+function listaDelLocal(){return (DB.personas||[]).length>0}
+function gestionaPersonas(){return !!(UI.P||{}).bitacora_gestion}
+async function anadirPersona(nombre){
+  const n=String(nombre||'').trim().slice(0,40);if(!n)return null;
+  const ya=(DB.personas||[]).find(p=>norm(p.nombre)===norm(n));if(ya)return ya.nombre;
+  const{error}=await sb.from('personas').insert({restaurante_id:R.id,nombre:n});
+  if(error&&!/duplicate/i.test(error.message)){toast(esRed(error)?'Sin conexión: no se ha podido añadir':error.message,true);return null}
+  await cargarPersonas();return n;
+}
+async function retirarPersona(id){
+  const{error}=await sb.from('personas').update({activo:false}).eq('id',id);
+  if(error){toast(esRed(error)?'Sin conexión: no se ha podido quitar':error.message,true);return false}
+  await cargarPersonas();return true;
+}
 function personasDispositivo(){
+  if(listaDelLocal())return DB.personas.map(p=>p.nombre);
   const L=lsGet('personas_'+R.id,[]).filter(Boolean);
   if(DEV.persona&&!L.some(n=>norm(n)===norm(DEV.persona)))L.unshift(DEV.persona);
   return L.slice(0,12);
@@ -208,35 +234,40 @@ function mostrarLanzador(){
   if(necesitaQuien())pintarQuienEres();else pintarFunciones();
 }
 function pintarQuienEres(){
-  UI.quienSel=UI.quienSel||DEV.persona||'';
-  const L=personasDispositivo(),paso=modulosDisponibles().length>1?'<span class="lz-paso">Paso 1 de 2</span>':'';
+  const L=personasDispositivo(),g=gestionaPersonas(),libre=g||!listaDelLocal();
+  UI.quienSel=UI.quienSel||DEV.persona||'';if(listaDelLocal()&&!L.some(n=>norm(n)===norm(UI.quienSel)))UI.quienSel='';
+  const paso=modulosDisponibles().length>1?'<span class="lz-paso">Paso 1 de 2</span>':'';
   $('lanzador').innerHTML=bandaEntrada(marcaWare()+paso,
       `<div class="lz-local">${logoLocal()}<span><small>Este dispositivo</small><b>${esc(R.nombre)}${DEV.origen?' · '+esc(DEV.origen):''}</b></span></div>`)+
     `<div class="lz-hoja"><div class="lz-hoja-in">
-      <h1 class="lz-tit">¿Quién eres?</h1><p class="muted">Tu nombre sale en los pedidos que hagas desde aquí.</p>
+      <h1 class="lz-tit">¿Quién eres?</h1><p class="muted">Tu nombre sale en lo que hagas desde aquí.</p>
       <div class="lz-personas">${L.map(n=>`<button class="lz-persona${norm(n)===norm(UI.quienSel)?' on':''}" data-n="${esc(n)}" onclick="UI.quienSel=this.dataset.n;pintarQuienEres()"><span>${esc(n.charAt(0).toUpperCase())}</span>${esc(n)}</button>`).join('')}
-        <button class="lz-persona lz-otra" onclick="otraPersona()">${I('plus')}Otra persona</button></div>
+        ${libre?`<button class="lz-persona lz-otra" onclick="otraPersona()">${I('plus')}${g?'Añadir persona':'Otra persona'}</button>`:''}</div>
+      ${libre?'':'<p class="muted" style="margin-top:10px">¿No sale tu nombre? Pide a tu gerente que te añada.</p>'}
       <button class="btn btn-tinta lz-seguir" ${UI.quienSel?'':'disabled'} onclick="confirmarQuien()">${UI.quienSel?'Continuar como '+esc(UI.quienSel):'Elige quién eres'} ${I('chevron-right')}</button>
       <div class="lz-enlaces">${(UI.P||{}).pedidos?`<button class="btn-link" onclick="abrirOrigen()">${I('pin')} ${DEV.origen?'Cambiar la zona de este dispositivo':'Elegir la zona de este dispositivo'}</button>`:''}
-        ${L.length?`<button class="btn-link" onclick="quitarPersona()">Quitar un nombre de la lista</button>`:''}</div>
+        ${L.length&&libre?`<button class="btn-link" onclick="quitarPersona()">Quitar un nombre de la lista</button>`:''}</div>
     </div></div>`;
 }
 async function otraPersona(){
   const n=(await pedirTexto('¿Cómo te llamas? (como quieres que salga en los pedidos)',''));
   if(!n||!n.trim())return;
-  UI.quienSel=n.trim().slice(0,40);pintarQuienEres();
+  const nom=gestionaPersonas()?await anadirPersona(n):n.trim().slice(0,40);if(!nom)return;
+  UI.quienSel=nom;pintarQuienEres();
 }
 async function quitarPersona(){
   const L=personasDispositivo();
-  const v=await dialogo({html:'<b>Quitar de la lista de este dispositivo</b>',botones:[...L.map(n=>({texto:n,valor:n})),{texto:'Cancelar',valor:null}]});
+  const v=await dialogo({html:`<b>${listaDelLocal()?'Quitar de la lista de '+esc(R.nombre):'Quitar de la lista de este dispositivo'}</b>${listaDelLocal()?'<p class="muted">Deja de salir en todos los dispositivos. Lo que ya hizo sigue a su nombre.</p>':''}`,botones:[...L.map(n=>({texto:n,valor:n})),{texto:'Cancelar',valor:null}]});
   if(!v)return;
-  lsSet('personas_'+R.id,L.filter(x=>x!==v));if(norm(DEV.persona)===norm(v)){DEV.persona='';guardarDev()}
+  if(listaDelLocal()){const p=DB.personas.find(x=>x.nombre===v);if(!p||!await retirarPersona(p.id))return}
+  else lsSet('personas_'+R.id,L.filter(x=>x!==v));
+  if(norm(DEV.persona)===norm(v)){DEV.persona='';guardarDev()}
   if(norm(UI.quienSel)===norm(v))UI.quienSel='';pintarQuienEres();
 }
 function confirmarQuien(){
   const n=(UI.quienSel||'').trim();if(!n)return;
   DEV.persona=n;guardarDev();
-  lsSet('personas_'+R.id,[n,...personasDispositivo().filter(x=>norm(x)!==norm(n))].slice(0,12));
+  if(!listaDelLocal())lsSet('personas_'+R.id,[n,...personasDispositivo().filter(x=>norm(x)!==norm(n))].slice(0,12));
   try{sessionStorage.setItem(claveQuien(),n)}catch(e){}
   if(typeof pintarQuien==='function'&&$('quien-txt'))pintarQuien();
   const mods=modulosDisponibles();
@@ -247,15 +278,16 @@ function pintarFunciones(){
   const mods=modulosDisponibles();
   const multi=puedeCambiar()&&tipoCuenta()!=='almacen';
   const nombre=usaQuien()&&DEV.persona?DEV.persona:(UI.cuenta&&!UI.cuenta.includes('@')?UI.cuenta:'');
+  const local=R?(vistaAlmacen()?'Almacén':R.nombre):'Wareorders';
   const arriba=usaQuien()&&DEV.persona?`<button class="lz-volver" onclick="noSoyYo()">${I('chevron-left')} No soy ${esc(DEV.persona)}</button>${mods.length>1?'<span class="lz-paso">Paso 2 de 2</span>':''}`:marcaWare();
   $('lanzador').innerHTML=bandaEntrada(arriba,
-      `<div class="lz-hola"><span class="lz-ini">${esc((nombre||(R?(vistaAlmacen()?'Almacén':R.nombre):'?')).charAt(0).toUpperCase())}</span><span><b>${nombre?'Hola, '+esc(nombre):esc(R?(vistaAlmacen()?'Almacén':R.nombre):'Wareorders')}</b><small>${esc(R?(vistaAlmacen()?'Almacén':R.nombre):'')}${usaQuien()&&DEV.origen?' · '+esc(DEV.origen):''}</small></span></div>`)+
+      `<div class="lz-hola"><span class="lz-ini">${esc((multi?local:nombre||local).charAt(0).toUpperCase())}</span><span>${multi?`<button class="lz-local-b" onclick="mostrarSelector()" aria-label="${esc(local)}: cambiar de restaurante">${esc(local)}${I('swap')}</button><small>${nombre?'Hola, '+esc(nombre)+' · ':''}Toca el nombre para cambiar</small>`
+        :`<b>${nombre?'Hola, '+esc(nombre):esc(local)}</b><small>${nombre?esc(local):''}${usaQuien()&&DEV.origen?' · '+esc(DEV.origen):''}</small>`}</span></div>`)+
     `<div class="lz-hoja lz-hoja-gris"><div class="lz-hoja-in">
       <h1 class="lz-tit">¿Qué vas a hacer?</h1>
       <div id="lz-push"></div>
       <div class="lz-funciones">${mods.map(k=>`<button class="lz-fun lz-card" onclick="elegirModulo('${k}')"><span class="lz-fun-ico">${I(MODULOS[k].icono)}</span>
         <span class="lz-fun-txt"><b>${MODULOS[k].nombre}</b><small>${vistaAlmacen()&&TXT_ALM[k]||MODULOS[k].txt}</small><span class="lz-estado" id="lz-est-${k}"></span></span>${I('chevron-right')}</button>`).join('')}</div>
-      ${multi?`<button class="btn-link lz-cambiar" onclick="mostrarSelector()">${I('swap')} Cambiar de restaurante</button>`:''}
     </div></div>`;
   estadosFunciones(mods);ofrecerPush();
 }

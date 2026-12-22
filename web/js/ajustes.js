@@ -100,12 +100,15 @@ function htmlAccesos(pref,tipo,sel={}){
       <input type="text" id="${pref}-alm" list="${pref}-alm-l" value="${esc(sel.almacen||'')}" placeholder="p. ej. AlmacenAero" autocomplete="off"><datalist id="${pref}-alm-l">${ops}</datalist>`,
       perms:'<span class="muted">Sus restaurantes se enlazan con el código de cada restaurante y el restaurante tiene que aceptarlo. Los usuarios del mismo almacén comparten restaurantes.</span>'};
   }
-  if(tipo==='supervisor')return {rests:'',perms:'<span class="muted">El supervisor ve y gestiona solo los restaurantes que le acepten. Los enlaza él mismo desde su cuenta con el código de cada restaurante.</span>'};
+  if(tipo==='supervisor')return {rests:'<span class="muted">Restaurantes que lleva:</span>'+L.map(r=>`<label class="usr-rest"><input type="checkbox" name="${pref}-r" value="${r.id}" ${ids.includes(r.id)?'checked':''}> ${esc(r.nombre)}</label>`).join(''),
+    perms:(UI.almacenes||[]).length?`<label class="muted" for="${pref}-alm">¿Lleva también un almacén?</label><select id="${pref}-alm"><option value="">No</option>${UI.almacenes.map(a=>`<option ${sel.almacen===a.nombre?'selected':''}>${esc(a.nombre)}</option>`).join('')}</select><span class="muted">Ve y gestiona todo en sus restaurantes. Con almacén, puede abrir también la vista Almacén. Además puede enlazar otros con su código.</span>`:'<span class="muted">Ve y gestiona todo en sus restaurantes.</span>'};
   const rests='<span class="muted">Restaurante:</span>'+
     L.map(r=>`<label class="usr-rest"><input type="radio" name="${pref}-r" value="${r.id}" ${ids.includes(r.id)?'checked':''}> ${esc(r.nombre)}</label>`).join('');
   const perms=`<span class="muted">Permisos:</span>`+PERMISOS.map(([k,t])=>`<label class="usr-rest"><input type="checkbox" name="${pref}-p" value="${k}" ${per[k]?'checked':''}> ${t}</label>`).join('');
   return {rests,perms};
 }
+// Lo que se manda al guardar: en un supervisor, «sync» = sus restaurantes y su almacén son exactamente estos
+function permisosPara(tipo,p){return tipo==='supervisor'?{sync:true}:p}
 function leerAccesos(pref){
   return {
     restaurantes:[...document.querySelectorAll(`input[name="${pref}-r"]:checked`)].map(i=>i.value),
@@ -139,6 +142,7 @@ async function cargarUsuarios(){
         <small class="muted">${u.almacen?esc(u.almacen)+' · ':''}${u.tipo==='maestro'?'Todos los restaurantes':u.restaurantes.length?esc(u.restaurantes.join(', ')):u.tipo==='almacen'||u.tipo==='supervisor'?'sin restaurantes enlazados todavía':'—'}${resumenPermisos(u)?' · '+esc(resumenPermisos(u)):''}</small><br>
         <small class="muted">${u.ultimo_acceso?'Último acceso '+haceCuanto(u.ultimo_acceso):'Nunca ha entrado'}</small></span>
       ${u.tipo==='maestro'?'':`<span class="usr-acc"><button class="btn-link" onclick="editarUsuario(${i})">Editar</button>
+      <button class="btn-link" onclick="copiarUsuario(${i})">Crear otro igual</button>
       <button class="btn-link" data-u="${esc(u.usuario)}" onclick="cambiarClave(this.dataset.u)">Cambiar contraseña</button>
       <button class="btn-link" data-u="${esc(u.usuario)}" data-b="${u.bloqueado?1:0}" onclick="bloquearUsuario(this.dataset.u,this.dataset.b!=='1')">${u.bloqueado?'Desbloquear':'Bloquear'}</button>
       <button class="del" title="Borrar usuario" aria-label="Borrar usuario" data-u="${esc(u.usuario)}" onclick="borrarUsuario(this.dataset.u)"><svg class="ic"><use href="#i-trash"/></svg></button></span>`}
@@ -151,10 +155,25 @@ async function crearUsuario(){
   if(usuario.includes('@'))return toast('El usuario no lleva @ (es un nombre, no un email)',true);
   if(tipo==='restaurante'&&!restaurantes.length)return toast('Elige el restaurante',true);
   if(tipo==='almacen'&&!almacen)return toast('Elige o escribe el almacén',true);
-  const{error}=await sb.rpc('admin_crear_usuario',{p_usuario:usuario,p_clave:clave,p_tipo:tipo,p_restaurantes:restaurantes,p_permisos:permisos,p_almacen:almacen});
+  const{error}=await sb.rpc('admin_crear_usuario',{p_usuario:usuario,p_clave:clave,p_tipo:tipo,p_restaurantes:restaurantes,p_permisos:permisosPara(tipo,permisos),p_almacen:almacen});
   if(error)return toast(error.message,true);
   $('nu-usuario').value='';$('nu-clave').value='';cargarAdmin();
   await dialogo({html:`<b><svg class="ic"><use href="#i-check"/></svg> Usuario creado</b><br><br>Usuario: <b>${esc(usuario)}</b><br>Contraseña: <b>${esc(clave)}</b><br><br><span class="muted">Apúntala y dásela a quien vaya a usarlo: no se vuelve a mostrar.</span>`,botones:[{texto:'Entendido',valor:true,clase:'btn-azul'}]});
+}
+// Otro usuario con el mismo tipo, restaurantes, almacén y permisos
+async function copiarUsuario(i){
+  const u=UI.usuarios[i];if(!u)return;
+  const v=await dialogo({html:`<b>Nuevo usuario como ${esc(u.usuario)}</b><p class="muted" style="margin-top:6px">${u.restaurantes.length?esc(u.restaurantes.join(', ')):'Sin restaurantes'}${u.almacen?' · '+esc(u.almacen):''}</p>
+    <div class="cad-form"><label class="full">Usuario<input id="cu-usuario" autocapitalize="none" spellcheck="false" autocomplete="off"></label><label class="full">Contraseña (mínimo 6)<input id="cu-clave" autocomplete="new-password" value="${claveAleatoria()}"></label></div>`,
+    botones:[{texto:'Cancelar',valor:null},{texto:'Crear usuario',valor:'ok',clase:'btn-azul'}]});
+  if(!v)return;
+  const usuario=$('cu-usuario').value.trim(),clave=$('cu-clave').value;
+  if(!usuario||usuario.includes('@'))return toast('Escribe un nombre de usuario, sin @',true);
+  const tipo=['almacen','supervisor'].includes(u.tipo)?u.tipo:'restaurante';
+  const{error}=await sb.rpc('admin_crear_usuario',{p_usuario:usuario,p_clave:clave,p_tipo:tipo,p_restaurantes:tipo==='almacen'?[]:u.restaurante_ids,p_permisos:permisosPara(tipo,u.permisos||{}),p_almacen:u.almacen||null});
+  if(error)return toast(error.message,true);
+  cargarAdmin();
+  await dialogo({html:`<b>${I('check')} Usuario creado</b><br><br>Usuario: <b>${esc(usuario)}</b><br>Contraseña: <b>${esc(clave)}</b><br><br><span class="muted">Apúntala y dásela a quien vaya a usarlo: no se vuelve a mostrar.</span>`,botones:[{texto:'Entendido',valor:true,clase:'btn-azul'}]});
 }
 async function editarUsuario(i){
   const u=UI.usuarios[i];if(!u)return;
@@ -171,7 +190,7 @@ async function editarUsuario(i){
   if(tipo==='restaurante'&&!datos.restaurantes.length)return toast('Elige el restaurante',true);
   if(tipo==='almacen'&&!datos.almacen)return toast('Elige o escribe el almacén',true);
   if(u.tipo==='supervisor'&&tipo!=='supervisor'&&!await confirmar(`${u.usuario} dejará de ser supervisor y perderá sus restaurantes enlazados. ¿Seguir?`,'Cambiar tipo',true))return;
-  const{error}=await sb.rpc('admin_editar_usuario',{p_usuario:u.usuario,p_tipo:tipo,p_restaurantes:datos.restaurantes,p_permisos:datos.permisos,p_almacen:datos.almacen});
+  const{error}=await sb.rpc('admin_editar_usuario',{p_usuario:u.usuario,p_tipo:tipo,p_restaurantes:datos.restaurantes,p_permisos:permisosPara(tipo,datos.permisos),p_almacen:datos.almacen});
   if(error)return toast(error.message,true);
   toast('<svg class="ic"><use href="#i-check"/></svg> '+u.usuario+' actualizado');cargarAdmin();
 }

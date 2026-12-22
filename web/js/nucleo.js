@@ -133,7 +133,7 @@ async function menuCuenta(){
   const nombreFun=UI.modulo&&MODULOS[UI.modulo]?MODULOS[UI.modulo].nombre:'Inicio';
   const dondeF=[
     persona?fila('persona','user','Quién usa el dispositivo',esc(persona)):'',
-    puedeCambiar()&&tc!=='almacen'?fila('cambiar','swap',tc==='maestro'?'Restaurante o almacén':'Restaurante',esc(R?(UI.enAlmacen?'Almacén':R.nombre):'')):'',
+    puedeCambiar()&&tc!=='almacen'?fila('cambiar','swap',llevaAlmacen()?'Restaurante o almacén':'Restaurante',esc(R?(UI.enAlmacen?'Almacén':R.nombre):'')):'',
     R&&modulosDisponibles().length>1?fila('modulo','grid','Función',esc(nombreFun)):'',
     P.pedidos&&R?fila('zona','pin','Zona de este dispositivo',DEV.origen?esc(DEV.origen):'<b class="hoja-elegir">Elegir</b>'):''];
   const disp=[
@@ -305,10 +305,11 @@ async function abrirMiRestaurante(user){
     if((rol.error&&esRed(rol.error))||(lista.error&&esRed(lista.error))){const c=lsGet(cs,null);if(c){rol={data:c.rol};lista={data:c.restaurantes};UI.sinRed=true;toast('Sin conexión: trabajando con los datos guardados',true)}}
     if(rol.error)throw rol.error;if(lista.error)throw lista.error;
     lsSet(cs,{rol:rol.data,restaurantes:lista.data});
-    UI.rol=rol.data||{};UI.restaurantes=lista.data||[];UI.sesionLista=true;refrescarPush();pintarPuntoEnlaces();
+    UI.rol=rol.data||{};UI.restTodos=lista.data||[];UI.restaurantes=misRestaurantes(false);UI.sesionLista=true;refrescarPush();pintarPuntoEnlaces();
     $('tab-admin').classList.toggle('oculto',!UI.rol.superadmin);
     document.body.classList.toggle('multi',puedeCambiar()&&tipoCuenta()!=='almacen');
     const meta=UI.user?.user_metadata||{};
+    if(!UI.restaurantes.length&&llevaAlmacen()&&UI.restTodos.length)return abrirAlmacen();
     if(!UI.restaurantes.length){
       if(UI.rol.superadmin){$('overlay-rest').classList.remove('show');goTab(4);return}
       if(esEnlazador()){mostrarEnlazar();return}
@@ -320,8 +321,8 @@ async function abrirMiRestaurante(user){
       }else{mostrarAuth(meta.restaurante?'nombre':'sinacceso');return}
     }
     const ultimo=lsGet('ultimo_rest_'+UI.user.id,'');
-    if(ultimo===ALMACEN&&UI.rol.superadmin)return abrirAlmacen();
-    const elegido=UI.restaurantes.find(r=>r.id===ultimo)||((UI.restaurantes.length===1&&!UI.rol.superadmin)||tipoCuenta()==='almacen'?UI.restaurantes[0]:null);
+    if(ultimo===ALMACEN&&llevaAlmacen())return abrirAlmacen();
+    const elegido=UI.restaurantes.find(r=>r.id===ultimo)||((UI.restaurantes.length===1&&!UI.rol.superadmin&&!llevaAlmacen())||tipoCuenta()==='almacen'?UI.restaurantes[0]:null);
     if(elegido)abrirRestaurante(elegido);else mostrarSelector();
   }catch(e){toast('Error: '+(e.message||e),true);mostrarAuth('entrar')}
 }
@@ -334,8 +335,16 @@ function tipoCuenta(){
 }
 // Vista de almacén: la cuenta de almacén siempre; el maestro cuando la elige en el selector
 const ALMACEN='__almacen__';
-function vistaAlmacen(){return tipoCuenta()==='almacen'||(tipoCuenta()==='maestro'&&!!UI.enAlmacen)}
-function abrirAlmacen(){if(UI.restaurantes?.length)abrirRestaurante(UI.restaurantes[0],true)}
+// Pueden abrir la vista Almacén desde el selector: el maestro y el supervisor que además lleva un almacén
+function llevaAlmacen(){return !!UI.rol?.superadmin||!!UI.rol?.almacen_extra}
+function vistaAlmacen(){return tipoCuenta()==='almacen'||(llevaAlmacen()&&!!UI.enAlmacen)}
+// Ese supervisor ve en Almacén todos los restaurantes que sirve el almacén, y fuera de él solo los suyos
+function misRestaurantes(almacen){
+  const L=UI.restTodos||[];
+  if(!UI.rol?.almacen_extra||UI.rol.superadmin||almacen)return L;
+  return L.filter(r=>r.owner_id===UI.user?.id||(UI.rol.accesos||[]).some(a=>a.restaurante_id===r.id));
+}
+function abrirAlmacen(){const L=UI.rol?.almacen_extra?misRestaurantes(true):UI.restaurantes;if(L?.length)abrirRestaurante(L[0],true)}
 function tipoAcceso(r){
   if(UI.rol?.superadmin)return 'admin';
   if(r.owner_id===UI.user?.id)return 'propio';
@@ -345,7 +354,7 @@ function tipoAcceso(r){
 function permisosDe(r){
   const todo={pedidos:true,albaranes:true,catalogo:true,personalizar:true,almacen:true,caducidades:true,informes:true,mermas:true,inventarios:true,traspasos:true,bitacora:true,bitacora_gestion:true};
   if(!r)return {};
-  if(UI.rol?.superadmin&&UI.enAlmacen)return {almacen:true,albaranes:true,caducidades:true,mermas:true,inventarios:true,traspasos:true,bitacora:true};   // el maestro viendo el almacén
+  if(llevaAlmacen()&&UI.enAlmacen)return {almacen:true,albaranes:true,caducidades:true,mermas:true,inventarios:true,traspasos:true,bitacora:true};   // el maestro viendo el almacén
   if(UI.rol?.superadmin||r.owner_id===UI.user?.id)return todo;
   const a=(UI.rol?.accesos||[]).find(x=>x.restaurante_id===r.id);
   if(!a)return {};
@@ -354,18 +363,18 @@ function permisosDe(r){
   const p=a.permisos||{};
   return {pedidos:p.pedidos!==false,albaranes:!!p.albaranes,catalogo:!!p.catalogo,personalizar:!!p.personalizar,caducidades:!!p.caducidades,informes:!!p.informes,mermas:!!p.mermas,inventarios:!!p.inventarios,traspasos:!!p.traspasos,bitacora:!!p.bitacora,bitacora_gestion:!!p.bitacora_gestion};
 }
-function puedeCambiar(){return UI.rol?.superadmin||(UI.restaurantes||[]).length>1}
+function puedeCambiar(){return llevaAlmacen()||(UI.restaurantes||[]).length>1}
 function mostrarSelector(){
-  const L=UI.restaurantes||[];
+  const L=UI.rol?.almacen_extra?misRestaurantes(false):UI.restaurantes||[];UI.selector=L;
   $('selector-lista').innerHTML=L.map((r,i)=>{
     const t=tipoAcceso(r);
     const et=t==='propio'?'<span class="badge b-v">Tuyo</span>':t==='almacen'?'<span class="badge b-az">Almacén</span>':t==='supervisor'?'<span class="badge b-am">Supervisor</span>':t==='admin'?'<span class="badge b-am">Maestro</span>':'';
     const ini=esc((r.nombre||'?').trim().charAt(0).toUpperCase());
-    return `<button class="sel-rest ${R&&R.id===r.id&&!UI.enAlmacen?'actual':''}" onclick="abrirRestaurante(UI.restaurantes[${i}])">
+    return `<button class="sel-rest ${R&&R.id===r.id&&!UI.enAlmacen?'actual':''}" onclick="abrirRestaurante(UI.selector[${i}])">
       <span class="sel-logo ${r.logo_url?'img':''}" style="background:${esc(r.color||'#185FA5')}">${r.logo_url?`<img src="${esc(r.logo_url)}" alt="">`:ini}</span>
       <span class="sel-nom">${esc(r.nombre)}${r.activo===false?' <span class="badge b-r">Desactivado</span>':''}</span>${et}</button>`;
   }).join('')||'<p class="auth-txt">No hay restaurantes todavía.</p>';
-  if(UI.rol?.superadmin&&L.length)$('selector-lista').innerHTML+=`<button class="sel-rest ${R&&UI.enAlmacen?'actual':''}" onclick="abrirAlmacen()">
+  if(llevaAlmacen()&&(L.length||UI.rol?.almacen_extra))$('selector-lista').innerHTML+=`<button class="sel-rest ${R&&UI.enAlmacen?'actual':''}" onclick="abrirAlmacen()">
       <span class="sel-logo" style="background:#334155">${I('truck')}</span>
       <span class="sel-nom">Almacén<br><small class="muted">Pedidos de todos los restaurantes</small></span><span class="badge b-az">Almacén</span></button>`;
   $('selector-admin').style.display=UI.rol?.superadmin?'flex':'none';
@@ -373,7 +382,8 @@ function mostrarSelector(){
   mostrarAuth('elegir');
 }
 async function abrirRestaurante(r,almacen=false){
-  const antes=UI.enAlmacen;UI.enAlmacen=!!almacen&&!!UI.rol?.superadmin;
+  const antes=UI.enAlmacen;UI.enAlmacen=!!almacen&&llevaAlmacen();
+  if(UI.rol?.almacen_extra&&!UI.rol.superadmin)UI.restaurantes=misRestaurantes(UI.enAlmacen);
   if(canal&&sb)sb.removeChannel(canal);canal=null;
   // Otro restaurante (o entrar o salir del almacén): nada del anterior puede quedarse a la vista
   const cambia=!R||R.id!==r.id||antes!==UI.enAlmacen;
@@ -382,7 +392,7 @@ async function abrirRestaurante(r,almacen=false){
     Object.assign(MER,{jornada:null,lista:[],aportes:[],frecT:0,zona:undefined,marca:{},sec:'',busca:''});
     Object.assign(TRA,{de:null,a:null,marca:{},zona:undefined,sec:'',busca:'',hist:[]});
   }
-  R=r;AJ={};UI.cant={};UI.fmt={};UI.fmtLibre={};UI.notas={};UI.editando=null;UI.mis=[];$('aviso-editando').style.display='none';$('nota-pedido').value='';UI.abiertos=new Set();UI.albAbiertos=new Set();UI.nuevos=new Set();UI.busca='';
+  R=r;DB.personas=lsGet('personas_local_'+r.id,[]);AJ={};UI.cant={};UI.fmt={};UI.fmtLibre={};UI.notas={};UI.editando=null;UI.mis=[];$('aviso-editando').style.display='none';$('nota-pedido').value='';UI.abiertos=new Set();UI.albAbiertos=new Set();UI.nuevos=new Set();UI.busca='';
   $('buscar-prod').value='';
   lsSet('ultimo_rest_'+UI.user.id,UI.enAlmacen?ALMACEN:R.id);
   $('overlay-rest').classList.remove('show');
@@ -392,6 +402,8 @@ async function abrirRestaurante(r,almacen=false){
   if(UI.acceso==='propio'){const tp=await sb.rpc('tiene_pin',{p_restaurante:R.id});UI.tienePin=!!tp.data}else UI.tienePin=false;
   UI.pinOk=!UI.tienePin;UI.pin=null;
   document.body.classList.toggle('multi',puedeCambiar()&&tipoCuenta()!=='almacen');document.body.classList.remove('sin-rest');
+  if(usaQuien())await cargarPersonas();
+  if(R!==r)return;   // mientras tanto se ha elegido otro
   const modAntes=UI.modulo;decidirModulo();
   pintarMarca();
   // Primera pestaña permitida: el almacén empieza en Almacén
@@ -471,7 +483,7 @@ function pestanaPermitida(n){
 }
 function pestanaVisible(n){return pestanaPermitida(n)&&(typeof enModulo!=='function'||enModulo(n))}
 function primeraPestana(){
-  const orden=UI.modulo==='mermas'?[8,5,3,4]:UI.modulo==='inventarios'?[9,3,4]:UI.modulo==='traspasos'?[10,3,4]:UI.modulo==='bitacora'?[11,5,4]:(tipoCuenta()==='maestro'&&!UI.enAlmacen)||tipoCuenta()==='supervisor'?[6,1,0,2,5,7,3,4]:[1,0,2,5,6,7,3,4];
+  const orden=UI.modulo==='mermas'?[8,5,3,4]:UI.modulo==='inventarios'?[9,3,4]:UI.modulo==='traspasos'?[10,3,4]:UI.modulo==='bitacora'?[11,5,4]:(['maestro','supervisor'].includes(tipoCuenta())&&!UI.enAlmacen)?[6,1,0,2,5,7,3,4]:[1,0,2,5,6,7,3,4];
   return orden.find(pestanaVisible)??0;
 }
 

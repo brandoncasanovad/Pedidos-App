@@ -33,6 +33,7 @@ function q(t){const f=[];const b={select(){return b},order(){return b},limit(){r
  insert(x){(Array.isArray(x)?x:[x]).forEach(r=>(T[t]=T[t]||[]).push({id:'n'+Math.random(),activo:true,creado:new Date().toISOString(),...(t==='bitacora_tareas'?{quitada:false}:{}),...r}));return b},update(x){b._upd=x;return b},upsert(){return b},delete(){b._del=1;return b},
  then(res,rej){let d=(T[t]||[]).filter(r=>f.every(x=>x(r)));if(b._upd)d.forEach(r=>Object.assign(r,b._upd));if(b._del)T[t]=T[t].filter(r=>!d.includes(r));
   return Promise.resolve({data:b._one?d[0]||null:d,error:null,count:d.length}).then(res,rej)}};return b}
+T.personas=window.__PERS||[];
 const RPC={
  mi_rol:()=>window.__ROL||{superadmin:true,accesos:[]},
  productos_almacen:()=>[],
