@@ -506,6 +506,8 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 **1. Seguridad** · Brandon y Claude
 - **Brandon, pendiente:** activar el código del móvil en las cuentas de maestro y supervisor (primero los dos maestros), mínimo de contraseña 10 en Supabase y cambiar las contraseñas cortas o compartidas. Hecho el 22/12: segundo factor en GitHub, Supabase y DonDominio, y `main` protegida. El registro directo de Supabase ya está desactivado: **no volver a activarlo**.
 - **Copia diaria cifrada:** Brandon crea el repositorio privado `Wareorders-copias`; Claude sube el proceso (copia, comprobación, cifrado y restauración, ensayado en local el 22/12); Brandon pone los secretos `COPIA_BASE` y `COPIA_CLAVE`. Falta probarlo contra la base real.
+- **Probar una app instalada** (Windows, Mac o Android) con la v30: la política de la web no se ha podido probar ahí.
+- **Claude:** revisar las 6 propuestas de Dependabot cuando toque recompilar (que Brandon no las acepte por su cuenta).
 - **Por decidir (Brandon):** firma fija de Android (obliga a recompilar) y cierre por inactividad en los dispositivos compartidos.
 
 **2. Resolver la hoja «Revisar» del Excel maestro v5** · necesita a Brandon
