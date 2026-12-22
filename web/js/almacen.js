@@ -33,10 +33,10 @@ function renderAlmacen(){
     const raros=p.items.filter(it=>inusual(p,it)).length;
     if(raros)badges+=` <span class="badge b-am">${I('trend-up')} ${raros} inusual${raros>1?'es':''}</span>`;
     const rows=p.items.map((it,ix)=>`
-      <div class="irow ${it.color?'st-'+it.color:''}">
+      <div class="irow ${it.color?'st-'+esc(it.color):''}">
         <span class="iname">${esc(it.nombre)} <span class="muted">· ${esc(ubicDe(it)||(it.zona?it.zona+' › '+it.area:it.area))}</span>${htmlInusual(p,it)}${it.nota?`<span class="inota"><svg class="ic"><use href="#i-note"/></svg> ${esc(it.nota)}</span>`:''}</span>
         <span class="ifmt"><svg class="ic"><use href="#i-package"/></svg> ${esc(it.formato||it.unidad||'ud')}</span>
-        <span class="iqty">${it.cantidad}</span>
+        <span class="iqty">${esc(it.cantidad)}</span>
         <div class="cbtns">
           <button class="cbtn r ${it.color==='red'?'sel':''}" onclick="setColor('${p.id}',${ix},'red')" title="Sin stock"></button>
           <button class="cbtn a ${it.color==='amber'?'sel':''}" onclick="setColor('${p.id}',${ix},'amber')" title="Parcial"></button>
@@ -81,9 +81,9 @@ function htmlAlmDividida(lista){
   const marc=n.red+n.amber+n.green,tot=p.items.length;
   const filas=p.items.map((it,ix)=>{
     const m=(c,cl,ic,t)=>`<button class="am ${cl} ${it.color===c?'sel':''}" aria-label="${t}" title="${t}" aria-pressed="${it.color===c}" onclick="setColor('${p.id}',${ix},'${c}')">${I(ic)}</button>`;
-    return `<div class="ad-fila ${it.color?'st-'+it.color:''}">
+    return `<div class="ad-fila ${it.color?'st-'+esc(it.color):''}">
       <div class="ad-prod"><b>${esc(it.nombre)}</b><span class="muted">${esc(ubicDe(it)||(it.zona?it.zona+' › '+(it.area||''):it.area||''))}</span>${htmlInusual(p,it)}${it.nota?`<span class="inota">${I('note')} ${esc(it.nota)}</span>`:''}</div>
-      <div class="ad-cant"><b>${it.cantidad}</b> ${esc(it.formato||it.unidad||'ud')}</div>
+      <div class="ad-cant"><b>${esc(it.cantidad)}</b> ${esc(it.formato||it.unidad||'ud')}</div>
       <div class="ad-marcas">${m('green','am-v','check','Completo')}${m('amber','am-a','minus','Parcial')}${m('red','am-r','x','Sin stock')}</div>
     </div>`}).join('');
   const resumen=[n.green?`${n.green} completo${n.green>1?'s':''}`:'',n.amber?`${n.amber} parcial${n.amber>1?'es':''}`:'',n.red?`${n.red} sin stock`:''].filter(Boolean).join(' · ');
@@ -148,7 +148,7 @@ function htmlAlbaran(a){
       const pl=i.color==='green'?'pl-g':i.color==='amber'?'pl-a':i.color==='red'?'pl-r':'';
       const tx=i.color==='green'?'Completo':i.color==='amber'?'Parcial':i.color==='red'?'Sin stock':'—';
       const ix=a.items.indexOf(i),rec=a.recepcion?a.recepcion.find(r=>r.idx===ix):null;
-      return `<tr><td>${pl?'<span class="pill '+pl+'"></span>':''}${esc(i.nombre)}${i.nota?`<br><small style="color:var(--ambar-t)"><svg class="ic"><use href="#i-note"/></svg> ${esc(i.nota)}</small>`:''}${rec&&rec.ok===false?`<br><small class="falta"><svg class="ic"><use href="#i-alert"/></svg> Recepción: ${esc(rec.nota||'no llegó bien')}</small>`:''}</td><td style="text-align:center">${i.cantidad}</td><td>${esc(i.formato||i.unidad||'ud')}</td><td style="text-align:right;color:var(--gris)">${tx}</td></tr>`;
+      return `<tr><td>${pl?'<span class="pill '+pl+'"></span>':''}${esc(i.nombre)}${i.nota?`<br><small style="color:var(--ambar-t)"><svg class="ic"><use href="#i-note"/></svg> ${esc(i.nota)}</small>`:''}${rec&&rec.ok===false?`<br><small class="falta"><svg class="ic"><use href="#i-alert"/></svg> Recepción: ${esc(rec.nota||'no llegó bien')}</small>`:''}</td><td style="text-align:center">${esc(i.cantidad)}</td><td>${esc(i.formato||i.unidad||'ud')}</td><td style="text-align:right;color:var(--gris)">${tx}</td></tr>`;
     }).join('')).join('');
   return `<div class="alb-doc">
     <div class="alb-top">
@@ -197,7 +197,7 @@ function renderAlbaranes(){
       </div>${pieSap('albaran',a,true)}
       <div class="pbody ${open?'open':''}">
         ${open?htmlAlbaran(a):''}
-        <div class="me-pie-g" style="margin-top:10px;padding:0"><button class="btn btn-borde btn-sm" onclick="imprimirAlbaran('${a.id}')"><svg class="ic"><use href="#i-printer"/></svg> Imprimir / PDF</button><button class="btn btn-borde btn-sm" onclick="tablaAlbaran('${a.id}')">${I('grid')} Ver tabla</button>${puedeBorrarHist()&&a.pedido_id?`<button class="btn-link rojo" onclick="borrarHistorico('pedido','${a.pedido_id}','el pedido ${esc(a.numero||'').replace(/'/g,'')} y su albarán',()=>{cargarAlbaranes();if(typeof cargarPedidos==='function')cargarPedidos()})">${I('trash')} Borrar</button>`:''}</div>
+        <div class="me-pie-g" style="margin-top:10px;padding:0"><button class="btn btn-borde btn-sm" onclick="imprimirAlbaran('${a.id}')"><svg class="ic"><use href="#i-printer"/></svg> Imprimir / PDF</button><button class="btn btn-borde btn-sm" onclick="tablaAlbaran('${a.id}')">${I('grid')} Ver tabla</button>${puedeBorrarHist()&&a.pedido_id?`<button class="btn-link rojo" onclick="borrarHistorico('pedido','${a.pedido_id}',${jsTxt('el pedido '+(a.numero||'')+' y su albarán')},()=>{cargarAlbaranes();if(typeof cargarPedidos==='function')cargarPedidos()})">${I('trash')} Borrar</button>`:''}</div>
       </div></div>`;
   }).join('');
 }
@@ -276,12 +276,12 @@ function htmlPicking(lista){
       const cols=pr.lineas.map(l=>DB.pedidos.find(x=>x.id===l.pid).items[l.ix].color||'');
       const est=cols.every(c=>c===cols[0])?cols[0]:'';
       const chips=pr.lineas.map(l=>{const p=DB.pedidos.find(x=>x.id===l.pid),it=p.items[l.ix];
-        return `<span class="pl-chip ${it.color?'c-'+it.color:''}">${esc(restDe(p.restaurante_id).nombre)}${p.origen?' · '+esc(p.origen):''} <b>×${fmtNum(it.cantidad)}</b>${inusual(p,it)?' '+I('trend-up'):''}${it.nota?' '+I('note'):''}</span>`}).join('');
-      return `<div class="pick-row ${est?'st-'+est:''}">
-        ${pr.foto?`<img class="pfoto" src="${esc(pr.foto)}" loading="lazy" alt="" onclick="verFoto('${pr.pid}')">`:''}
+        return `<span class="pl-chip ${it.color?'c-'+esc(it.color):''}">${esc(restDe(p.restaurante_id).nombre)}${p.origen?' · '+esc(p.origen):''} <b>×${fmtNum(it.cantidad)}</b>${inusual(p,it)?' '+I('trend-up'):''}${it.nota?' '+I('note'):''}</span>`}).join('');
+      return `<div class="pick-row ${est?'st-'+esc(est):''}">
+        ${pr.foto?`<img class="pfoto" src="${esc(pr.foto)}" loading="lazy" alt="" onclick="verFoto(${jsTxt(pr.pid)})">`:''}
         <div class="pick-info"><b>${esc(pr.nombre)}</b> <span class="muted">${esc(pr.formato)}</span>${pr.sinStock?` <span class="badge b-r">sin stock</span>`:''}
           <div class="pick-lineas">${chips}</div>
-          <button class="btn-link pick-ubic" onclick="editarUbicacion('${pr.pid}')">${g.ubic?'Cambiar ubicación':'Indicar ubicación'}</button></div>
+          <button class="btn-link pick-ubic" onclick="editarUbicacion(${jsTxt(pr.pid)})">${g.ubic?'Cambiar ubicación':'Indicar ubicación'}</button></div>
         <span class="iqty">${fmtNum(pr.total)}</span>
         <div class="cbtns">
           <button class="cbtn r ${est==='red'?'sel':''}" onclick="pickColor(${i},'red')" title="Sin stock"></button>

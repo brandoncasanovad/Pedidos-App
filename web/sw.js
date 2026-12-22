@@ -1,5 +1,5 @@
 // Guarda la app para que abra rápido; siempre intenta la versión más nueva primero.
-const CACHE = 'pedidos-v61';
+const CACHE = 'pedidos-v62';
 const BASE = ['./', 'index.html', 'config.js', 'css/aspecto.css', 'vendor/fuentes/inter-latin-400-normal.woff2', 'vendor/fuentes/inter-latin-500-normal.woff2', 'vendor/fuentes/inter-latin-600-normal.woff2', 'vendor/fuentes/inter-latin-700-normal.woff2', 'vendor/fuentes/space-grotesk-latin-600-normal.woff2', 'js/modulos.js', 'js/inventarios.js', 'js/mermas.js', 'js/nucleo.js', 'js/pedidos.js', 'js/faltantes.js', 'js/almacen.js', 'js/caducidades.js', 'js/ajustes.js', 'js/escaner.js', 'js/resumen.js', 'js/enlaces.js', 'js/altas.js', 'js/traspasos.js', 'js/bitacora.js', 'js/catalogo.js', 'vendor/supabase.js', 'vendor/xlsx.full.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'logos/beercode.png', 'logos/natoo.png', 'logos/reserva.png'];
 
 self.addEventListener('install', e => {

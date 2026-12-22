@@ -117,7 +117,7 @@ function renderResumen(){
   const porArea={};items.forEach(i=>{(porArea[i.area]=porArea[i.area]||[]).push(i)});
   r.innerHTML=Object.entries(porArea).map(([a,its])=>
     `<div class="rarea">${esc(a)}</div>`+its.map(i=>`<div class="rrow"><span>${esc(i.nombre)}${DB.productos.find(x=>x.id===i.producto_id)?.sin_stock?' <span class="badge b-r">86</span>':''}${i.nota?`<span class="inota"><svg class="ic"><use href="#i-note"/></svg> ${esc(i.nota)}</span>`:''}</span>
-      <b>${i.cantidad} × ${esc(i.formato)} <button class="bnota" title="Nota para este artículo" onclick="notaArticulo('${UI.pv}|${i.producto_id}')"><svg class="ic"><use href="#i-pencil"/></svg></button></b></div>`).join('')
+      <b>${esc(i.cantidad)} × ${esc(i.formato)} <button class="bnota" title="Nota para este artículo" onclick="notaArticulo('${UI.pv}|${i.producto_id}')"><svg class="ic"><use href="#i-pencil"/></svg></button></b></div>`).join('')
   ).join('');
 }
 async function notaArticulo(k){
@@ -279,7 +279,7 @@ function renderMisPedidos(){
       const rec=a&&a.recepcion?(a.recepcion.find(r=>r.idx===ix)):null;
       const alm=it.color==='red'?'<span class="falta">sin stock</span>':it.color==='amber'?'<span class="falta">parcial</span>':it.color==='green'?'<svg class="ic"><use href="#i-check"/></svg>':'';
       return `<div class="irow"><span class="iname">${esc(it.nombre)}${it.nota?`<span class="inota"><svg class="ic"><use href="#i-note"/></svg> ${esc(it.nota)}</span>`:''}${rec&&rec.ok===false?`<span class="inota"><svg class="ic"><use href="#i-alert"/></svg> Recepción: ${esc(rec.nota||'no llegó bien')}</span>`:''}</span>
-        <span class="ifmt">${it.cantidad} × ${esc(it.formato||it.unidad||'ud')}</span><span style="min-width:70px;text-align:right;font-size:12px">${alm}</span></div>`;
+        <span class="ifmt">${esc(it.cantidad)} × ${esc(it.formato||it.unidad||'ud')}</span><span style="min-width:70px;text-align:right;font-size:12px">${alm}</span></div>`;
     }).join('');
     const autores=[`Pedido por <b>${esc(p.creado_por_nombre||'—')}</b> · ${fechaES(p.creado)}${p.editado_at?' (corregido)':''}`,
       p.preparado_por_nombre?`Preparado por <b>${esc(p.preparado_por_nombre)}</b>`:'',
@@ -347,7 +347,7 @@ async function confirmarRecepcion(id){
   const html=`<b><svg class="ic"><use href="#i-package-check"/></svg> Confirmar recepción · ${esc(a.numero)}</b><br><span class="muted">Desmarca lo que no haya llegado bien y explica qué pasó.</span>
     <div style="margin-top:10px;max-height:45vh;overflow:auto">${a.items.map((it,ix)=>{
       const nada=it.color==='red';
-      return `<div class="recep-row"><label><input type="checkbox" id="rc_${ix}" ${nada?'':'checked'} onchange="document.getElementById('rn_${ix}').style.display=this.checked?'none':'block'"> ${esc(it.nombre)} <span class="muted">· ${it.cantidad} × ${esc(it.formato||'ud')}${nada?' · el almacén lo marcó sin stock':''}</span></label>
+      return `<div class="recep-row"><label><input type="checkbox" id="rc_${ix}" ${nada?'':'checked'} onchange="document.getElementById('rn_${ix}').style.display=this.checked?'none':'block'"> ${esc(it.nombre)} <span class="muted">· ${esc(it.cantidad)} × ${esc(it.formato||'ud')}${nada?' · el almacén lo marcó sin stock':''}</span></label>
         <input type="text" id="rn_${ix}" placeholder="¿Qué pasó?" style="display:${nada?'block':'none'}" value="${nada?'No servido (sin stock)':''}"></div>`}).join('')}</div>`;
   const v=await dialogo({html,input:'',botones:[{texto:'Cancelar',valor:null},{texto:'<svg class="ic"><use href="#i-check"/></svg> Confirmar recepción',valor:'__input__',clase:'btn-verde'}]});
   if(v===null)return;
@@ -416,7 +416,7 @@ async function enviarCola(){
     for(const x of c){
       const{error}=await sb.from('pedidos').insert(x.payload);
       if(error&&error.code!=='23505'){
-        if(esRed(error))break;
+        if(esRed(error)||!await sesionSigue())break;   // con la sesión cerrada se guarda para cuando vuelva a entrar
         toast('No se pudo enviar un pedido guardado: '+error.message,true);
       }else enviados++;
       guardarCola(cola().filter(y=>y.payload.id!==x.payload.id));

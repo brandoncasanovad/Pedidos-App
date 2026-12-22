@@ -5,6 +5,7 @@ begin;
 \set r2 '11111111-0000-0000-0000-000000000002'
 update accesos set permisos = permisos || '{"bitacora":true}' where user_id = '00000000-0000-0000-0000-00000000000c';
 insert into auth.users(id,email,raw_user_meta_data) values ('00000000-0000-0000-0000-00000000000e','g@x','{"usuario":"gerente1"}');
+update auth.users set raw_app_meta_data = raw_user_meta_data where raw_app_meta_data is null;
 insert into accesos(user_id,restaurante_id,tipo,permisos) values ('00000000-0000-0000-0000-00000000000e',:'r1','restaurante','{"bitacora":true,"bitacora_gestion":true}');
 grant usage on schema public to authenticated;
 -- El gerente pone las predeterminadas

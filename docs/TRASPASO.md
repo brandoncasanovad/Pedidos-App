@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 22/12/2026, tarde (v27, caché `pedidos-v61`).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 22/12/2026, noche (v28, caché `pedidos-v62`).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -9,8 +9,9 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 ## 0. Empieza por aquí
 
 **Cómo está hoy**
-- Todo lo pedido está hecho, probado y publicado: web y base de datos **v27** (caché `pedidos-v61`). No hay nada a medias.
-- **Lo último (v27, `aba9b93`): contar áreas distintas a la vez** en Inventarios, cada persona en su parcial. Aplicado en la base y publicado. **Falta probarlo con dos dispositivos reales**; hasta ahora solo con datos de ejemplo. Todos los dispositivos tienen que cerrar y abrir la app: con la versión anterior da error si hay dos áreas abiertas en la misma ubicación.
+- Todo lo pedido está hecho, probado y publicado: web y base de datos **v28** (caché `pedidos-v62`). No hay nada a medias.
+- **Lo último (v28): refuerzo de seguridad, fase 1.** Aplicado en la base y publicado. Faltan las fases 2 y 3 (punto 1 de la sección 9). La lista detallada de riesgos está en el chat de seguridad del 22/12, **no aquí: el repositorio es público** y no se describen fallos sin cerrar.
+- **v27 (`aba9b93`): contar áreas distintas a la vez** en Inventarios, cada persona en su parcial. Aplicado en la base y publicado. **Falta probarlo con dos dispositivos reales**; hasta ahora solo con datos de ejemplo. Todos los dispositivos tienen que cerrar y abrir la app: con la versión anterior da error si hay dos áreas abiertas en la misma ubicación.
 - También es de hoy la **pantalla de inicio** nueva (propuesta A), con la Bitácora como lo principal. Brandon la está probando con el equipo: puede pedir cambios o volver a la anterior (revertir `e8359bc` y subir la caché; no toca datos).
 - La **Bitácora está vacía** en todos los locales: 0 tareas predeterminadas, 0 eventos y 0 notas. Hasta que el gerente ponga las tareas de cada turno, el inicio dice «Sin tareas en este turno».
 
@@ -24,14 +25,13 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 7. Captura o ejemplo de la **plantilla de SAP para traspasos**.
 
 **Lo que tiene que hacer Brandon**
-- **Crear el usuario igual que el supervisor** (Panel de administración → Usuarios → «Crear otro igual»). Comprobado esta tarde: aún no existe. Claude no puede, porque lleva contraseña. Cuando diga el nombre de usuario, comprobar en `accesos` y `supervisor_almacen` que tiene lo mismo: supervisor de Beercode y Reserva Ibérica, y AlmacenAero.
 - Que el supervisor ponga las tareas de cada turno y revise los nombres del equipo.
 - Hacer una prueba rápida de inventario con dos dispositivos y dos áreas, y anularlos después.
 
 **Qué puede hacer Claude según conteste**
 - 1–3: corregir el ID o unir los artículos (el surtido pasa al que tiene ID SAP y el otro queda de baja, como con Cola Cao y Menta-poleo).
 - 4–5: ponerlos en Ajustes o en la base. 6: cambiar la hora y publicar. 7: ajustar las columnas de traspasos.
-- Sin esperar respuesta solo queda el punto 10 de la sección 9, cuando él lo pida.
+- Sin esperar respuesta solo queda el punto 11 de la sección 9, cuando él lo pida.
 
 ---
 
@@ -102,7 +102,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v61`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v62`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.1.0** («Wareorders», compilada el 14/12 con OK de Brandon). **Desde la 1.1.0 cargan `https://app.wareorders.com/`** (`app.windows[0].url`; `capabilities/default.json` → `remote.urls`), así que se actualizan solas al publicar la web: solo hay que recompilar si cambia la propia app (icono, nombre, permisos). Necesitan conexión la primera vez; luego el `sw.js` sirve la caché sin red. El `identifier` no se toca. |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
@@ -131,7 +131,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real (v27 el 22/12; la v26 es solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25 → v27**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
+**SQL** (`supabase/`). **Todo está aplicado en la base real (v28 el 22/12; la v26 es solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25 → v27 → v28**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
 
 | Archivo | Contenido |
 |---|---|
@@ -157,6 +157,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 | `v24_bitacora_almacen_global.sql` | Bitácora propia del almacén y creación en varios locales. `bitacora_locales` (un restaurante o un almacén, con su mismo id; en las tablas de la bitácora la columna `restaurante_id` es ese local), `bitacora_permiso`, `bitacora_locales_ver`, columna `grupo`. |
 | `v25_personas_supervisor_almacen.sql` | `personas` (nombres de «¿Quién eres?» por restaurante; los cambia quien tiene `bitacora_gestion`). `supervisor_almacen`: un supervisor puede llevar además un almacén (vista Almacén y su bitácora). El maestro pone los restaurantes de un supervisor sin códigos (`p_permisos.sync`). |
 | `v27_inventarios_a_la_vez.sql` | Varios inventarios parciales abiertos en la misma ubicación, sin compartir área. Quita el índice `inventarios_abierto_uq`; rehace `inventario_abrir` e `inventario_estado`. (La v26 es solo web.) |
+| `v28_seguridad_sesiones.sql` | Seguridad, fase 1. `yo()` = la cuenta que llama solo si su sesión sigue abierta: **las comprobaciones de permisos usan `yo()`, no `auth.uid()`**. `sesion_vigente()`, `cerrar_sesiones()` (al cambiar la contraseña o bloquear). Nombre y tipo de la cuenta en `raw_app_meta_data`. `items_validos()` revisa los artículos de pedidos, albaranes y habituales. `crear_mi_restaurante` ya no se puede llamar desde la app. `permiso()` en plpgsql, con las mismas reglas. |
 | `datos/2026-12-14b_surtido_v4.sql` | Surtido del «Catalogo maestro Wareorders v4» (formato nuevo con AREA_PEDIDOS y AREA_MERMAS). Copia previa en `respaldo.*_20261214b`. |
 | `datos/2026-12-14_catalogo_maestro.sql` | Carga del catálogo maestro (borrador 3) del 14/12. Copia lo anterior en el esquema `respaldo` (tablas `*_20261214`), borra el catálogo viejo y carga 655 artículos y 1.299 productos. |
 | `v12_inventario_persona.sql` | `inventario_lineas.persona` y `inventario_contar(…, p_persona)`: cada recuento guarda quién lo contó («¿Quién eres?»); sale en la fila y en el Excel («Contado por»). |
@@ -220,6 +221,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   - **Almacén:** pertenece a una ficha de almacén (`almacenes`, p. ej. «AlmacenAero»); todos sus usuarios comparten restaurantes. Tiene Pedidos (Almacén, Albaranes y Caducidades), Mermas, Inventarios, Traspasos y su propia Bitácora.
   - **Supervisor** (managers y Area Managers): ve y gestiona sus restaurantes (todo menos preparar pedidos). No ve Administración. Puede llevar además un almacén (v25).
   - **Enlaces por código (v9):** almacén y supervisor no eligen restaurantes; escriben el código del restaurante y el restaurante acepta o rechaza (maestro, supervisor o quien tenga «personalizar»). El código se ve y se regenera en el menú de cuenta → «Código y enlaces».
+- **Nombre y tipo** de la cuenta: `raw_app_meta_data` (v28). `raw_user_meta_data` lo puede cambiar el propio usuario: no usarlo nunca para permisos ni firmas.
 - La función clave es `permiso(restaurante, clave)`: todas las RLS y RPC se apoyan en ella.
 
 **Datos guardados en cada dispositivo** (no en la base)
@@ -277,7 +279,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - El maestro y el almacén no pasan por «¿Quién eres?».
 - **Menú de cuenta:**
   - Panel que sube desde abajo, con tres secciones: «Dónde estás» (persona, restaurante, función y zona), «Este dispositivo» (interruptores de avisos, notificaciones y vista grande) y «Cuenta» (cambiar mi contraseña y panel de administración).
-  - «Cerrar sesión» va abajo, aparte.
+  - «Cerrar sesión» va abajo, aparte. Cierra solo ese dispositivo (v28).
 
 **Aspecto general**
 - Misma paleta de siempre: fondo gris claro, tarjetas blancas y verde, ámbar y rojo para los estados.
@@ -394,7 +396,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 **Usuarios (Administración)**
 - Las contraseñas **no se pueden ver** (van cifradas). El botón es «Cambiar contraseña»: avisa de que la anterior deja de valer y al terminar enseña la nueva para apuntarla (14/12).
 - Crear, editar permisos y cambiar la contraseña.
-- **Bloquear y desbloquear** sin borrar. La sesión que ya estaba abierta caduca en menos de una hora.
+- **Bloquear y desbloquear** sin borrar. La sesión abierta deja de valer al momento (v28), igual que al cambiarle la contraseña.
 - Último acceso de cada usuario, o «Nunca ha entrado».
 - **Historial** de administración.
 - **Crear otro igual** (22/12): copia tipo, restaurantes, almacén y permisos; solo pide usuario y contraseña.
@@ -431,7 +433,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   - Pedidos: solo los 2 de prueba del 13/12. Traspasos: ninguno. Caducidades: 17.
   - Bitácora: sin estrenar. Notificaciones activadas en 2 dispositivos.
   - Personas: Reserva Ibérica tiene 5 (las que ya habían registrado algo; el supervisor debe revisarlas). Beercode y Natoo, ninguna.
-- **Usuarios:** dos maestros (Brandon y otra cuenta) · un supervisor (de Beercode y Reserva Ibérica, y además lleva AlmacenAero) · `5284` (restaurante, Reserva Ibérica, con todos los permisos menos personalizar y gerente de Bitácora) · `AlmacenAero` (almacén, enlazado con los tres restaurantes).
+- **Usuarios:** dos maestros (Brandon y otra cuenta) · dos supervisores iguales (de Beercode y Reserva Ibérica, y además llevan AlmacenAero) · `5284` (restaurante, Reserva Ibérica, con todos los permisos menos personalizar y gerente de Bitácora) · `AlmacenAero` (almacén, enlazado con los tres restaurantes).
 - **Mermas:** Beercode por zonas, Reserva Ibérica todo junto, Natoo sin decidir. Ningún restaurante tiene **correo de mermas**. De los motivos 01–11, solo 2 tienen descripción.
 - **Apps:** 1.1.0 «Wareorders» (14/12), cargan app.wareorders.com. Quien tenga la antigua «Pedidos» 1.0.10 debe desinstalarla e instalar la 1.1.0 (sin firma fija de Android no se instala encima).
 
@@ -439,7 +441,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
 - **Base de datos:**
   - Cada cambio va en un archivo `supabase/vN_*.sql` idempotente, que se pueda ejecutar dos veces.
-  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v27 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
+  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v28 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
   - Después se aplica en la base real con el conector de Supabase (`apply_migration`), con el OK de Brandon.
   - Al terminar se revisan los avisos de seguridad (`get_advisors`).
 - **Web.** Las pruebas cargan `web/index.html` en Chromium con Playwright y sustituyen `vendor/supabase.js` por `tests/web/mock_supabase.js` (un Supabase en memoria). Son estas:
@@ -465,7 +467,9 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   | `tests/web/prueba_inicio.py` | Pantalla de inicio: turno de ahora, marcar tareas, relevo, próximo evento, sin permiso, sin conexión y tamaños |
   | `tests/web/prueba_uso.py` | Productos «solo mermas» y «solo pedidos»: dónde sale cada uno |
   | `tests/web/prueba_seguridad.py` | Importación con un Excel real (necesita `openpyxl`), historial, bloqueo y cambiar mi contraseña |
+  | `tests/web/prueba_seguridad_datos.py` | Ningún dato escrito por un usuario se ejecuta en la pantalla de otro; vuelta a la entrada si se cierra la sesión |
 
+- **Al escribir pantallas:** todo dato va con `esc()`, también números y colores. Dentro de un `onclick`, el texto va con `jsTxt()` (ya pone las comillas), nunca con `'${esc(x)}'`. Los enlaces a fotos, con `urlSegura()`.
 - **Para un chat nuevo:**
   - El repositorio es público: se clona sin permisos. Para subir cambios hay que añadirlo a la sesión con permiso de escritura.
   - Antes de importar datos, ensayarlos en un Postgres local con una copia de los datos reales (así se vieron los 33 nombres cortados del 22/12).
@@ -493,7 +497,12 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 ### Siguiente
 
-**1. Resolver la hoja «Revisar» del Excel maestro v5** · necesita a Brandon
+**1. Seguridad, fases 2 y 3** · Brandon y Claude
+- **Brandon:** desactivar «Allow new users to sign up» (Supabase → Authentication), **antes de activar el correo real**. Segundo factor en GitHub, Supabase y DonDominio.
+- **Fase 2:** segundo factor para maestros y supervisores, contraseñas más largas, copias de seguridad y protección de `main`.
+- **Fase 3:** resto de mejoras de la web, el alta, las fotos y las apps, y protocolos escritos (móvil perdido, baja de un empleado, cuenta robada, datos borrados).
+
+**2. Resolver la hoja «Revisar» del Excel maestro v5** · necesita a Brandon
 - Las tres primeras dudas están en la sección 0, listas para contestar.
 - El **514488** lo comparten SALCHICHON IB LONCH 100GR (lo tiene puesto) y QUESO CUÑA CORTADA SEMICURADO 500 GR (sin ID SAP). ¿De cuál es?
 - ¿Manzanilla (381880) = MANZANILLA? ¿CROISSANT SEMILLADO (249834) = Croissant semillado (240246)?
@@ -501,53 +510,52 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 - Hoja «Sin inventario»: lo que se pide y no se cuenta en ningún sitio (112 de Beercode y 83 de Reserva Ibérica; 68 con ID SAP).
 - El artículo 255055 (Medio flautín rústico) tiene el código de prueba «ABC123».
 
-**2. Completar el catálogo maestro** · necesita a Brandon
+**3. Completar el catálogo maestro** · necesita a Brandon
 - **Cuántas unidades trae cada caja.** Unos 230 productos se cuentan en caja sin equivalencia: se pueden contar, pero el Excel no calcula la cantidad en unidad base.
 - **Hoja Revisar** del v4 (57 dudas): uniones dudosas, productos con dos ID SAP y nombres de Natoo que quizá ya existen.
 - ID SAP de los artículos de Natoo, limpieza y menaje (no tienen).
 - Se descarga el catálogo de la app, se completa y se vuelve a importar.
 
-**3. Traspasos: plantilla de SAP** · necesita a Brandon
+**4. Traspasos: plantilla de SAP** · necesita a Brandon
 - Un ejemplo (o captura) de la plantilla de SAP para un traspaso entre centros. Con ella se ajustan las columnas del Excel y de «Ver tabla» de traspasos (hoy provisionales).
 
 ### Puesta en marcha
 
-**4. Usuarios y puesta en marcha de la Bitácora** · necesita a Brandon y al supervisor
-- **Usuario nuevo igual que el supervisor** de Beercode y Reserva Ibérica (con almacén): Administración → Usuarios → «Crear otro igual». Lo crea Brandon, porque lleva contraseña. Aún no está hecho.
+**5. Usuarios y puesta en marcha de la Bitácora** · necesita a Brandon y al supervisor
 - **Cuentas de equipo de Beercode y Natoo:** Administración → Usuarios → Crear, marcando Mermas, Inventarios, Traspasos y Bitácora si los usan. Natoo no tiene supervisor.
 - **Tareas de cada turno:** el supervisor las pone en Beercode, Reserva Ibérica y el almacén (inicio → «Poner las tareas de cada turno»). Hoy no hay ninguna.
 - **Nombres del equipo:** revisar los 5 de Reserva Ibérica y poner los de Beercode y Natoo (Bitácora → Gerente → Personas).
 - **Notificaciones:** activarlas en cada dispositivo desde la tarjeta del inicio.
 
-**5. Centro SAP, y Mermas: correo, motivos 01–11 y Natoo** · necesita a Brandon
+**6. Centro SAP, y Mermas: correo, motivos 01–11 y Natoo** · necesita a Brandon
 - **Centro SAP:** ningún restaurante lo tiene puesto y sale vacío en los Excel (Ajustes, con Mermas o Inventarios abierto).
 - En Ajustes, con Mermas abierta: «Correo al que se envían las mermas» y, solo el maestro, la descripción de cada motivo (hay 2 de 11). Decidir si **Natoo** anota por zonas o todo junto (la app lo pregunta al abrir Mermas).
 
-**6. Prueba real completa** · necesita a Brandon y dispositivos reales (app 1.1.0 o web instalada)
+**7. Prueba real completa** · necesita a Brandon y dispositivos reales (app 1.1.0 o web instalada)
 - **Circuito:** entrar y «¿Quién eres?» → pedido (sin cafés ni platos: son «solo mermas») → prepararlo en el almacén (tablet, colores, albarán) → el rojo entra en el 86 → recepción con incidencia → push con la app cerrada → escáner (cámara y lector) → pedido sin conexión → **mermas en Beercode por zonas y en Reserva Ibérica todo junto** (sin limpieza ni menaje), cerrar jornada, Excel, correo y **Ver tabla / Copiar columna en SAP** → almacén: merma de un restaurante (Excel por área) y un traspaso De → A → traspaso entre restaurantes con recepción con incidencia → buscador de traspasos con Beercode (fluido) → **borrar algo de prueba del histórico** → **Bitácora: un turno completo de apertura y cierre con su relevo** → **inventario con dos dispositivos en áreas distintas** → enlace por código → alta de restaurante y aprobarla → **publicar un cambio y ver que la app 1.1.0 lo recibe sola**.
 - Al terminar se anotan los fallos como pendientes nuevos.
 
 ### Mejoras
 
-**7. Inventarios: Natoo y almacén central** · necesita a Brandon
+**8. Inventarios: Natoo y almacén central** · necesita a Brandon
 - Falta el Excel de inventario de Natoo, si también cuenta (Producto, área y en qué se cuenta). Hoy en Almacén, Natoo sale con las áreas de pedidos.
 
-**8. Correo real** (verificar el correo del alta y recuperar contraseñas) · necesita a Brandon
+**9. Correo real** (verificar el correo del alta y recuperar contraseñas) · necesita a Brandon
 - Resend (o similar) + registros DNS en DonDominio. El correo de Supabase de serie solo envía a las direcciones del equipo del proyecto.
 
-**9. Logo definitivo de Wareorders** · necesita el logo
+**10. Logo definitivo de Wareorders** · necesita el logo
 - Se cambia en `.ware-marca` (`index.html`) y `marcaWare()` (`js/modulos.js`), `web/icon-192.png`, `web/icon-512.png`, `app-icon.png` y el lienzo. **El icono de las apps sí necesita recompilar** (con OK de Brandon); antes conviene añadir la firma fija de Android (secretos `ANDROID_KEYSTORE_*`) para que se instale encima sin desinstalar.
 
-**10. Ajustes pequeños** · lo hace Claude (cuando Brandon lo pida)
+**11. Ajustes pequeños** · lo hace Claude (cuando Brandon lo pida)
 - Que los restaurantes aprobados por la solicitud de alta (v10) nazcan con el permiso «Traspasos».
 - Poder cambiar en Ajustes si un producto sale en pedidos, en mermas o en los dos (hoy solo se ve la etiqueta).
 
-**11. Ideas valoradas** · sin decidir
+**12. Ideas valoradas** · sin decidir
 - Stock mínimo y pedido sugerido (ya se guarda `stock_objetivo` de Natoo) · precio de coste en el catálogo (valorar en euros, también para Power BI) · hora de corte y días de reparto · aprobación de pedidos inusuales · lotes y caducidad al recibir.
 
 ### Al final
 
-**12. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com` · opcional
+**13. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com` · opcional
 - Con la redirección web de DonDominio.
 
 ### Descartado por ahora
@@ -564,7 +572,9 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 | Commit | Cambio |
 |---|---|
+| (este) | **v28:** seguridad, fase 1. Sesiones que se cierran al momento, nombre y tipo de cuenta protegidos, contenido de los pedidos comprobado en la base y textos siempre escapados en la web. Se quita «Crear un restaurante propio» (solo con alta aprobada). Leer el catálogo es más rápido. Caché `pedidos-v62`. |
 | `ce8ec32` · `b639521` · `79bdacf` | **v19:** importar y descargar el Excel oficial del catálogo (Articulos, Surtido, Inventario) desde Administración y Ajustes; inventarios con el mismo artículo en varias áreas. Se quita el botón «Importar Excel (reemplazar)» de Ajustes: ahora es una casilla en la vista previa. Caché `pedidos-v52`. Aplicada en la base, publicada y comprobado que ningún archivo llega vacío. |
+| (datos) | Creado por Brandon el segundo supervisor, con los mismos accesos que el primero (Beercode, Reserva Ibérica y AlmacenAero); comprobado en la base. |
 | (datos) | Entre las 06:24 y las 06:25 UTC se importó el Excel del almacén de Reserva Ibérica en el catálogo maestro con «Sobrescribir»: 5 artículos nuevos, 33 nombres cambiados y 101 unidades pasadas a cj / un,cj. |
 | (datos) | Cargado el «Catalogo maestro Wareorders v5» desde la app: 695 artículos (35 nuevos, 111 corregidos: recupera los nombres y unidades que estropeó la importación de las 06:24 UTC) y 880 filas de inventario. Ubicaciones Restaurant y Almacen en Beercode (242 y 210 productos) y Reserva Ibérica (162 y 108). El surtido no cambia (1.298). |
 | `9465ca5` | **v20:** «Almacen» se cuenta desde Almacén con las áreas del Excel y deja de salir en el restaurante. Arreglado: al cambiar de restaurante con Inventarios, Mermas, Traspasos o Ajustes abierto se quedaban los datos del anterior. Caché `pedidos-v53`. |

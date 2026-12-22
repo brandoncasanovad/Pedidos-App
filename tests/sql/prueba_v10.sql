@@ -39,6 +39,7 @@ select pg_temp.espera((alta_estado('raro@ejemplo.test', 'clave-larga-2')->>'moti
 
 -- 3. Supervisor: gestiona usuarios solo de sus restaurantes
 insert into auth.users(id,email,raw_user_meta_data) values ('00000000-0000-0000-0000-00000000000e','sup@x','{"usuario":"area1","tipo":"supervisor"}');
+update auth.users set raw_app_meta_data = raw_user_meta_data where raw_app_meta_data is null;
 insert into restaurantes(id,nombre) values ('11111111-0000-0000-0000-000000000009','Bar Nueve');
 insert into almacenes(id,nombre) values ('44444444-0000-0000-0000-000000000001','A');
 insert into enlaces(restaurante_id,tipo,user_id,estado) values ('11111111-0000-0000-0000-000000000001','supervisor','00000000-0000-0000-0000-00000000000e','aceptado');

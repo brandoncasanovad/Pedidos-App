@@ -76,7 +76,7 @@ async function leerCodigo(code){
   code=String(code).trim();if(!code)return;
   const prods=[...(DB.prodAlm||new Map()).values()].filter(p=>p.codigo_barras===code);
   if(!prods.length){
-    mensajeEscaner(`El código <b>${esc(code)}</b> no está asignado a ningún producto. <button class="btn-link" onclick="ESC.asignar='${esc(code)}';document.querySelector('#dlg-botones .btn')?.click()">Asignarlo</button>`,false);
+    mensajeEscaner(`El código <b>${esc(code)}</b> no está asignado a ningún producto. <button class="btn-link" onclick="ESC.asignar=${jsTxt(code)};document.querySelector('#dlg-botones .btn')?.click()">Asignarlo</button>`,false);
     return;
   }
   const ids=new Set(prods.map(p=>p.id));

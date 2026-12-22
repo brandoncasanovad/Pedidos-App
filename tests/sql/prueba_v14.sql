@@ -13,6 +13,7 @@ update articulos set id_sap = '100200' where id = (select id from al);
 update accesos set permisos = permisos || '{"traspasos":true}' where user_id = '00000000-0000-0000-0000-00000000000c';
 -- e = usuario de Bar Dos que recibe (pedidos)
 insert into auth.users(id,email,raw_user_meta_data) values ('00000000-0000-0000-0000-00000000000e','dos@x','{"usuario":"bardos"}');
+update auth.users set raw_app_meta_data = raw_user_meta_data where raw_app_meta_data is null;
 insert into accesos(user_id,restaurante_id,tipo,permisos) values ('00000000-0000-0000-0000-00000000000e','11111111-0000-0000-0000-000000000002','restaurante','{"pedidos":true}');
 
 select pg_temp.como('00000000-0000-0000-0000-00000000000c');

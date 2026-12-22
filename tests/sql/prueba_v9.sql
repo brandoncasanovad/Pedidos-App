@@ -6,6 +6,7 @@ insert into auth.users(id,email,raw_user_meta_data) values
  ('00000000-0000-0000-0000-00000000000e','sup@x','{"usuario":"area1"}'),
  ('00000000-0000-0000-0000-00000000000f','alm2@x','{"usuario":"almacen.norte"}'),
  ('00000000-0000-0000-0000-000000000010','resp@x','{"usuario":"resp1"}');
+update auth.users set raw_app_meta_data = raw_user_meta_data where raw_app_meta_data is null;
 select pg_temp.como('00000000-0000-0000-0000-00000000000a');   -- maestro
 select admin_guardar_accesos('00000000-0000-0000-0000-00000000000e', 'supervisor', '{}', '{}', null);
 select admin_guardar_accesos('00000000-0000-0000-0000-00000000000f', 'almacen', '{}', '{}', 'Almacén Norte');

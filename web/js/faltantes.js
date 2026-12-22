@@ -50,15 +50,15 @@ function fila86(g){
   const rests=verTodos()?`<div>${g.map(x=>chipRest(x.restaurante_id)).join('')}</div>`:'';
   const notas=g.map(x=>x.nota).filter(Boolean);
   const origenes=[...new Set(g.map(x=>x.origen))].map(o=>{const alb=o==='albaran'?g.find(x=>x.albaran_numero):null;
-    return `<span class="origen o-${o}">${(ORIGEN86[o]||[o])[0]}${alb?' '+esc(alb.albaran_numero):''}</span>`}).join(' ');
+    return `<span class="origen o-${esc(o)}">${esc((ORIGEN86[o]||[o])[0])}${alb?' '+esc(alb.albaran_numero):''}</span>`}).join(' ');
   const masAntiguo=g.reduce((a,x)=>new Date(x.creado)<new Date(a.creado)?x:a,f);
   return `<tr>
     <td class="c-prod"><b>${esc(f.nombre)}</b>${f.zona?`<small>${esc(f.zona)}</small>`:''}${rests}${notas.length?`<small>${I('note')} ${esc(notas.join(' · '))}</small>`:''}</td>
     <td class="c-desde">${haceCuanto(masAntiguo.creado).replace(/^hace /,'')}<small>${fechaCorta(masAntiguo.creado)}</small>${origenes}${f.creado_por?`<small>${esc(corto86(f.creado_por))}</small>`:''}</td>
-    <td class="c-est"><select class="est86 est-${est}" onchange='cambiarEstado86(${ids},this.value)' aria-label="Estado de ${esc(f.nombre)}">
+    <td class="c-est"><select class="est86 est-${esc(est)}" onchange='cambiarEstado86(${esc(ids)},this.value)' aria-label="Estado de ${esc(f.nombre)}">
         ${ESTADOS86.map(([k,t])=>`<option value="${k}" ${k===est?'selected':''}>${t}</option>`).join('')}</select>
       ${f.estado_por&&est!=='pendiente'?`<small>${esc(corto86(f.estado_por))} · ${haceCuanto(f.estado_at)}</small>`:''}
-      <button class="btn-repuesto" onclick='resolverFaltante(${ids},${JSON.stringify(f.nombre)})'>${I('check')} Repuesto</button></td></tr>`;
+      <button class="btn-repuesto" onclick='resolverFaltante(${esc(ids)},${jsTxt(f.nombre)})'>${I('check')} Repuesto</button></td></tr>`;
 }
 function fila86hist(g){
   const f=g[0],rests=verTodos()?`<div>${g.map(x=>chipRest(x.restaurante_id)).join('')}</div>`:'';

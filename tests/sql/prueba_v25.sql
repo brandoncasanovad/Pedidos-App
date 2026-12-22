@@ -5,6 +5,7 @@ insert into almacenes(id,nombre) values ('c0000000-0000-0000-0000-000000000001',
 insert into almacen_usuarios(user_id,almacen_id) values ('00000000-0000-0000-0000-00000000000b','c0000000-0000-0000-0000-000000000001');
 insert into enlaces(restaurante_id,tipo,almacen_id,estado) values ('11111111-0000-0000-0000-000000000001','almacen','c0000000-0000-0000-0000-000000000001','aceptado'),('11111111-0000-0000-0000-000000000002','almacen','c0000000-0000-0000-0000-000000000001','aceptado');
 insert into auth.users(id,email,raw_user_meta_data) values ('00000000-0000-0000-0000-00000000000e',email_de_usuario('jefa'),'{"usuario":"jefa"}');
+update auth.users set raw_app_meta_data = raw_user_meta_data where raw_app_meta_data is null;
 -- El maestro la hace supervisora de Bar Uno y del almacén, sin códigos
 select pg_temp.como('00000000-0000-0000-0000-00000000000a');
 select admin_editar_usuario('jefa','supervisor',array['11111111-0000-0000-0000-000000000001'::uuid],'{"sync":true}','AlmacenAero');

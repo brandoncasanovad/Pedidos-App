@@ -3,6 +3,8 @@ create schema auth; create schema extensions; create schema vault;
 create table auth.users(id uuid primary key, email text, raw_user_meta_data jsonb default '{}', encrypted_password text, created_at timestamptz default now(), last_sign_in_at timestamptz, email_confirmed_at timestamptz, instance_id uuid, aud text, role text, raw_app_meta_data jsonb, updated_at timestamptz, confirmation_token text, recovery_token text, email_change_token_new text, email_change text, banned_until timestamptz);
 create table auth.identities(id uuid default gen_random_uuid() primary key, user_id uuid, provider_id text, identity_data jsonb, provider text, last_sign_in_at timestamptz, created_at timestamptz, updated_at timestamptz);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;
+create table auth.sessions(id uuid primary key default gen_random_uuid(), user_id uuid references auth.users(id) on delete cascade, created_at timestamptz default now());
+create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('test.jwt',true),'')::jsonb, '{}'::jsonb) $$;
 create function auth.role() returns text language sql as $$ select 'authenticated' $$;
 create publication supabase_realtime;
 create schema storage; create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]); create table storage.objects(id uuid, bucket_id text, name text, owner uuid);

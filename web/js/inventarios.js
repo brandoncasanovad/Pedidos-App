@@ -297,7 +297,7 @@ async function enviarColaInv(){
     for(const aid of ids){
       const c=cola[aid],q=c.quitar,x=surtido.find(y=>y.articulo_id===c.articulo_id);
       const{error}=await sb.rpc('inventario_contar',{p_inventario:inv.id,p_articulo:c.articulo_id,p_cantidad:q?null:c.cantidad,p_formato:q?null:c.formato,p_factor:!q&&x?factorDe(x.articulos,c.formato):null,p_sin_stock:q?false:c.sin_stock,p_persona:c.persona||DEV.persona||null,p_area:c.area});
-      if(error){if(esRed(error))break;toast(error.message,true);if(/cerrado|anulado/.test(error.message)){lsSet(k,{});INV.enviando=false;return INV.inv?.id===inv.id?cargarUbicacionInv():undefined}}
+      if(error){if(esRed(error)||!await sesionSigue())break;toast(error.message,true);if(/cerrado|anulado/.test(error.message)){lsSet(k,{});INV.enviando=false;return INV.inv?.id===inv.id?cargarUbicacionInv():undefined}}
       const ahora=lsGet(k,{});if(JSON.stringify(ahora[aid])===JSON.stringify(c)){delete ahora[aid];lsSet(k,ahora)}
     }
   }catch(e){}
@@ -462,7 +462,7 @@ function renderHistoricoInv(){
         ${i.estado==='cerrado'?`<button class="btn btn-borde btn-sm" onclick="exportarInventario('${i.id}')">${I('download')} Excel</button>`:''}
         ${i.estado==='cerrado'&&resp?`<button class="btn-link" onclick="reabrirInv('${i.id}')">Reabrir</button>`:''}
         ${i.estado==='cerrado'&&resp?`<button class="btn-link rojo" onclick="anularInvHist('${i.id}')">Anular</button>`:''}
-        ${puedeBorrarHist()&&i.estado!=='abierto'?`<button class="btn-link rojo" onclick="borrarHistorico('inventario','${i.id}','el inventario de ${esc(i.ubicacion_nombre||'').replace(/'/g,'')} del ${fechaInv(i.fecha)}',cargarHistoricoInv)">${I('trash')} Borrar</button>`:''}</div></div>${pieSap('inventario',i,listo(i))}</div>`}).join('')||`<div class="empty">${U.length?'Nada en este filtro.':'Todavía no hay inventarios.'}</div>`}`;
+        ${puedeBorrarHist()&&i.estado!=='abierto'?`<button class="btn-link rojo" onclick="borrarHistorico('inventario','${i.id}',${jsTxt('el inventario de '+(i.ubicacion_nombre||'')+' del '+fechaInv(i.fecha))},cargarHistoricoInv)">${I('trash')} Borrar</button>`:''}</div></div>${pieSap('inventario',i,listo(i))}</div>`}).join('')||`<div class="empty">${U.length?'Nada en este filtro.':'Todavía no hay inventarios.'}</div>`}`;
 }
 async function verInventario(id){
   const i=(INV.hist||[]).find(x=>x.id===id);

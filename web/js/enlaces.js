@@ -33,7 +33,7 @@ async function hojaEnlacesRestaurante(){
   const fila=e=>`<div class="enl-fila"><span class="enl-ico">${I(e.tipo==='almacen'?'warehouse':'user')}</span>
       <span class="enl-txt"><b>${esc(e.quien)}</b><small>${e.tipo==='almacen'?'Almacén':'Supervisor'} · ${e.estado==='pendiente'?'lo pidió '+esc(e.solicitado_por||'')+' el '+fechaEnlace(e.solicitado_at):'enlazado desde el '+fechaEnlace(e.resuelto_at)}</small></span>
       ${e.estado==='pendiente'?`<span class="enl-acc"><button class="btn btn-borde btn-sm" onclick="responderEnlace('${e.id}',false)">Rechazar</button><button class="btn btn-verde btn-sm" onclick="responderEnlace('${e.id}',true)">${I('check')} Aceptar</button></span>`
-        :`<button class="btn-link enl-quitar" onclick="quitarEnlace('${e.id}','${esc(e.quien).replace(/'/g,'&#39;')}',false)">Quitar</button>`}</div>`;
+        :`<button class="btn-link enl-quitar" onclick="quitarEnlace('${e.id}',${jsTxt(e.quien)},false)">Quitar</button>`}</div>`;
   abrirHoja(`<div class="hoja-cab"><span class="hoja-avatar">${I('link')}</span><span class="hoja-quien"><b>Enlaces de ${esc(R.nombre)}</b><small>Almacenes y supervisores con acceso</small></span>
       <button class="hoja-cerrar" onclick="cerrarHoja()" aria-label="Cerrar">${I('x')}</button></div>
     <div class="hoja-sec"><span class="hoja-sec-t">Código de enlace</span><div class="hoja-grupo enl-codigo">
@@ -86,7 +86,7 @@ async function hojaMisEnlaces(){
     <div class="hoja-sec"><span class="hoja-sec-t">Tus restaurantes</span><div class="hoja-grupo">${L.map(e=>`<div class="enl-fila">
         <span class="enl-ico" style="background:${esc(e.color||'#334155')}">${e.logo_url?`<img src="${esc(e.logo_url)}" alt="">`:esc((e.restaurante||'?').slice(0,1))}</span>
         <span class="enl-txt"><b>${esc(e.restaurante)}</b><small>${textoEstado(e.estado)}</small></span>
-        <button class="btn-link enl-quitar" onclick="quitarEnlace('${e.id}','${esc(e.restaurante).replace(/'/g,'&#39;')}',true)">${e.estado==='pendiente'?'Cancelar':'Quitar'}</button></div>`).join('')
+        <button class="btn-link enl-quitar" onclick="quitarEnlace('${e.id}',${jsTxt(e.restaurante)},true)">${e.estado==='pendiente'?'Cancelar':'Quitar'}</button></div>`).join('')
       ||'<p class="enl-vacio muted">Aún no tienes restaurantes enlazados</p>'}</div></div>`);
 }
 function htmlEnlazar(id){

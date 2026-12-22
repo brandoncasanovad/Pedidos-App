@@ -34,6 +34,11 @@ function toast(msg,err){
   msg=String(msg).replace(/<svg[^]*?<\/svg>\s*/g,'').replace(/^[^\p{L}\p{N}"(¿¡«]+/u,'');const t=$('toast');t.textContent=msg;t.classList.toggle('error',!!err);t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3200)}
 function I(n){return `<svg class="ic"><use href="#i-${n}"/></svg>`}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+// Texto dentro de una llamada en un atributo (onclick="f(${jsTxt(x)})"): esc() solo no basta, porque el navegador deshace
+// las entidades antes de ejecutar. Devuelve ya las comillas.
+function jsTxt(s){return esc(JSON.stringify(String(s??'')).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029'))}
+// Enlace a una foto: solo https (nunca javascript: u otros)
+function urlSegura(u){return /^https:\/\//i.test(String(u||''))?String(u):''}
 function norm(s){return String(s??'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim()}
 function fechaES(iso){const d=new Date(iso);return d.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric'})+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
 function horaES(iso){return new Date(iso).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
@@ -237,7 +242,7 @@ function vistaAuth(v){
   document.querySelectorAll('.vista-auth').forEach(d=>d.style.display=d.id==='v-'+v?'block':'none');
   const tabs=$('auth-tabs');tabs.style.display=(v==='entrar'||v==='registro')?'flex':'none';
   tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  const foco={entrar:'l-email',registro:'g-nombre',olvide:'o-email',nueva:'n-pass',nombre:'x-nombre'}[v];
+  const foco={entrar:'l-email',registro:'g-nombre',olvide:'o-email',nueva:'n-pass'}[v];
   if(foco&&matchMedia('(pointer:fine)').matches)setTimeout(()=>{const el=$(foco);if(el&&!el.value)el.focus()},30);
   if(v==='olvide'&&!$('o-email').value)$('o-email').value=$('l-email').value;
   if(v==='sinacceso')$('sinacceso-email').textContent=UI.cuenta||'';
@@ -268,7 +273,7 @@ async function conBoton(id,texto,fn){
 // "almacen.aeropuerto" → almacen.aeropuerto@usuarios.pedidos.local (usuarios creados desde el panel)
 const DOMINIO_USUARIOS='usuarios.pedidos.local';
 function emailDe(u){u=String(u||'').trim();return u.includes('@')?u.toLowerCase():u.toLowerCase().replace(/\s+/g,'.')+'@'+DOMINIO_USUARIOS}
-function nombreCuenta(user){return user?.user_metadata?.usuario||String(user?.email||'').replace('@'+DOMINIO_USUARIOS,'')}
+function nombreCuenta(user){return user?.app_metadata?.usuario||user?.user_metadata?.usuario||String(user?.email||'').replace('@'+DOMINIO_USUARIOS,'')}
 async function entrar(){
   const email=emailDe($('l-email').value),password=$('l-pass').value;
   if(!email||!password)return toast('Escribe email y contraseña',true);
@@ -308,17 +313,13 @@ async function abrirMiRestaurante(user){
     UI.rol=rol.data||{};UI.restTodos=lista.data||[];UI.restaurantes=misRestaurantes(false);UI.sesionLista=true;refrescarPush();pintarPuntoEnlaces();
     $('tab-admin').classList.toggle('oculto',!UI.rol.superadmin);
     document.body.classList.toggle('multi',puedeCambiar()&&tipoCuenta()!=='almacen');
-    const meta=UI.user?.user_metadata||{};
     if(!UI.restaurantes.length&&llevaAlmacen()&&UI.restTodos.length)return abrirAlmacen();
     if(!UI.restaurantes.length){
       if(UI.rol.superadmin){$('overlay-rest').classList.remove('show');goTab(4);return}
       if(esEnlazador()){mostrarEnlazar();return}
       if(UI.rol.propio&&!UI.rol.propio.activo)return aviso('Restaurante desactivado','Tu restaurante está desactivado. Contacta con el administrador de la plataforma para reactivarlo.');
-      if(meta.restaurante&&!meta.maestro){
-        const r=await sb.rpc('crear_mi_restaurante',{p_nombre:meta.restaurante});
-        if(r.error)throw r.error;
-        toast('<svg class="ic"><use href="#i-check"/></svg> Restaurante creado');UI.restaurantes=[r.data];
-      }else{mostrarAuth(meta.restaurante?'nombre':'sinacceso');return}
+      if(await sesionSigue())mostrarAuth('sinacceso');
+      return;
     }
     const ultimo=lsGet('ultimo_rest_'+UI.user.id,'');
     if(ultimo===ALMACEN&&llevaAlmacen())return abrirAlmacen();
@@ -416,13 +417,6 @@ async function abrirRestaurante(r,almacen=false){
   if(!DEV.origen&&UI.P.pedidos&&!['maestro','supervisor'].includes(tipoCuenta())&&UI.modulo==='pedidos')abrirOrigen();
 }
 function clicMarca(){if(UI.sesionLista&&puedeCambiar()&&tipoCuenta()!=='almacen')mostrarSelector()}
-async function crearConNombre(){
-  const n=$('x-nombre').value.trim();if(!n)return toast('Escribe el nombre',true);
-  const r=await sb.rpc('crear_mi_restaurante',{p_nombre:n});
-  if(r.error)return toast(r.error.message,true);
-  lsSet('ultimo_rest_'+UI.user.id,r.data.id);
-  abrirMiRestaurante();
-}
 function limpiarSesion(){
   if(canal&&sb)sb.removeChannel(canal);canal=null;
   UI.sesionLista=false;UI.enAlmacen=false;UI.restAlm=null;UI.modulo=null;document.body.classList.remove('lanzador-on');UI.rol={};UI.restaurantes=[];UI.user=null;$('tab-admin').classList.add('oculto');
@@ -448,12 +442,29 @@ async function cambiarMiClave(){
   if(a!==b)return toast('Las dos contraseñas no coinciden',true);
   const{error}=await sb.auth.updateUser({password:a});
   if(error)return toast(/different|same/i.test(error.message)?'La nueva contraseña tiene que ser distinta de la actual':error.message,true);
+  try{await sb.auth.signOut({scope:'others'})}catch(e){}   // los demás dispositivos tienen que volver a entrar
   toast(I('check')+' Contraseña cambiada');
 }
+// Cierra solo este dispositivo: la misma cuenta puede estar abierta en otros (por defecto Supabase los cerraría todos)
+function salir(){return sb.auth.signOut({scope:'local'})}
+// ¿Sigue abierta la sesión en el servidor? Si han cambiado la contraseña o bloqueado la cuenta, vuelve a la entrada.
+// Solo cuenta un «no» claro: sin red o con cualquier error no se echa a nadie.
+async function sesionSigue(){
+  if(!sb||!UI.user||!navigator.onLine)return true;
+  try{
+    const{data,error}=await sb.rpc('sesion_vigente');
+    if(error||data!==false||!UI.user)return true;
+    await salir();
+    toast('Esta sesión se ha cerrado porque ha cambiado la contraseña o el acceso. Vuelve a entrar.',true);
+    return false;
+  }catch(e){return true}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sesionSigue()});
+setInterval(sesionSigue,120000);
 async function cerrarSesion(){
   if(!await confirmar('¿Cerrar la sesión'+(R?' de '+R.nombre:'')+' en este dispositivo?','Cerrar sesión',true))return;
   await quitarPushSesion();
-  sb.auth.signOut();
+  salir();
 }
 function pintarMarca(){
   aplicarTema(R.color);

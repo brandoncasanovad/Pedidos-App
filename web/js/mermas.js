@@ -235,7 +235,7 @@ async function enviarColaMermas(){
   MER.enviando=true;
   while(cola.length){
     const{error}=await sb.rpc('merma_registrar',{p:cola[0]});
-    if(error&&esRed(error))break;
+    if(error&&(esRed(error)||!await sesionSigue()))break;
     if(error)toast('Una merma guardada sin conexión no se pudo enviar: '+error.message,true);
     cola.shift();lsSet(k,cola);
   }

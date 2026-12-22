@@ -7,6 +7,7 @@ insert into auth.users(id,email,raw_user_meta_data) values
  ('00000000-0000-0000-0000-00000000000b','alm@x','{"usuario":"AlmacenAero"}'),
  ('00000000-0000-0000-0000-00000000000c','bc@x','{"usuario":"barra1"}'),
  ('00000000-0000-0000-0000-00000000000d','sa@x','{"usuario":"sala2"}');
+update auth.users set raw_app_meta_data = raw_user_meta_data where raw_app_meta_data is null;
 insert into superadmins values ('00000000-0000-0000-0000-00000000000a');
 insert into restaurantes(id,nombre,centro_sap) values ('11111111-0000-0000-0000-000000000001','Bar Uno','C100'),('11111111-0000-0000-0000-000000000002','Bar Dos',null);
 insert into accesos(user_id,restaurante_id,tipo,permisos) values

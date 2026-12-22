@@ -981,15 +981,6 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
         <button class="btn btn-azul auth-btn" type="submit">Guardar contraseña</button>
       </form>
 
-      <form class="vista-auth" id="v-nombre" style="display:none" onsubmit="event.preventDefault();crearConNombre()">
-        <h2>¿Cómo se llama tu restaurante?</h2>
-        <p class="auth-txt">Tu cuenta aún no tiene restaurante. Lo creamos ahora con la estructura estándar.</p>
-        <label class="campo"><span>Nombre del restaurante</span>
-          <div class="input"><i><svg class="ic"><use href="#i-store"/></svg></i><input type="text" id="x-nombre" placeholder="Ej. Natoo Aeropuerto" required></div></label>
-        <button class="btn btn-azul auth-btn" type="submit">Crear restaurante</button>
-        <p class="auth-pie"><button type="button" class="btn-link" onclick="sb.auth.signOut()">Cerrar sesión</button></p>
-      </form>
-
       <div class="vista-auth" id="v-elegir" style="display:none">
         <h2>Elige restaurante</h2>
         <p class="auth-txt">Tu cuenta tiene acceso a varios restaurantes.</p>
@@ -1003,7 +994,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
         <h2>Sin restaurantes asignados</h2>
         <p class="auth-txt">Tu cuenta de maestro aún no tiene acceso a ningún restaurante. Pide al administrador que te lo asigne con el email <b id="sinacceso-email"></b>.</p>
         <button class="btn btn-azul auth-btn" onclick="UI.sesionLista=false;abrirMiRestaurante()">Comprobar de nuevo</button>
-        <p class="auth-pie"><button type="button" class="btn-link" onclick="vistaAuth('nombre')">Crear un restaurante propio</button> · <button type="button" class="btn-link" onclick="sb.auth.signOut()">Cerrar sesión</button></p>
+        <p class="auth-pie"><button type="button" class="btn-link" onclick="salir()">Cerrar sesión</button></p>
       </div>
 
       <div class="vista-auth" id="v-enlazar" style="display:none">
@@ -1012,7 +1003,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
         <p class="auth-txt">Tu cuenta de <span id="enlazar-tipo">almacén</span> todavía no tiene restaurantes. Escribe el código que te dé el responsable del restaurante; en cuanto acepte, lo verás aquí.</p>
         <div id="enlazar-form" class="enlazar-form"></div>
         <div id="enlazar-pend" class="enlazar-form"></div>
-        <p class="auth-pie"><button type="button" class="btn-link" onclick="UI.sesionLista=false;abrirMiRestaurante()">Comprobar si ya me han aceptado</button> · <button type="button" class="btn-link" onclick="sb.auth.signOut()">Cerrar sesión</button></p>
+        <p class="auth-pie"><button type="button" class="btn-link" onclick="UI.sesionLista=false;abrirMiRestaurante()">Comprobar si ya me han aceptado</button> · <button type="button" class="btn-link" onclick="salir()">Cerrar sesión</button></p>
       </div>
 
       <div class="vista-auth" id="v-aviso" style="display:none">
@@ -1020,7 +1011,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
         <h2 id="aviso-titulo">Revisa tu correo</h2>
         <p class="auth-txt" id="aviso-texto"></p>
         <button class="btn btn-azul auth-btn" id="aviso-btn" onclick="vistaAuth('entrar')">Ir a iniciar sesión</button>
-        <p class="auth-pie"><button type="button" class="btn-link" onclick="sb.auth.signOut()">Cerrar sesión</button></p>
+        <p class="auth-pie"><button type="button" class="btn-link" onclick="salir()">Cerrar sesión</button></p>
       </div>
     </div>
     <p class="auth-legal">Wareorders · cada restaurante solo ve sus propios datos</p>
