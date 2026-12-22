@@ -498,7 +498,8 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 ### Siguiente
 
 **1. Seguridad, fases 2 y 3** · Brandon y Claude
-- **Brandon:** desactivar «Allow new users to sign up» (Supabase → Authentication), **antes de activar el correo real**. Segundo factor en GitHub, Supabase y DonDominio.
+- **Brandon:** segundo factor en GitHub, Supabase y DonDominio. (El registro directo de Supabase ya está desactivado, comprobado el 22/12: **no volver a activarlo**.)
+- **Avisos push:** 26 respuestas 403 en 24 h al registrar un dispositivo (ya pasaba antes de la v28). Parece que ocurre cuando el dispositivo estaba a nombre de otra cuenta. Revisarlo en la fase 2.
 - **Fase 2:** segundo factor para maestros y supervisores, contraseñas más largas, copias de seguridad y protección de `main`.
 - **Fase 3:** resto de mejoras de la web, el alta, las fotos y las apps, y protocolos escritos (móvil perdido, baja de un empleado, cuenta robada, datos borrados).
 
