@@ -368,7 +368,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
   **«Almacen» se cuenta desde la función Almacén** (cuenta de almacén o maestro), con sus áreas del Excel, y no sale en el restaurante (v20). Natoo no tiene ubicaciones en el Excel: en Almacén usa la automática con las áreas de pedidos.
 - **Uso real (22/12):**
-  - Inventarios: 3 cerrados (Beercode · Almacen · Bebidas, dos veces, y Reserva Ibérica · Almacen completo) y 1 abierto (Reserva Ibérica · Restaurant · Barra con 86 líneas). Los dos parciales vacíos de Beercode se anularon.
+  - Inventarios: 4 cerrados (el último, Reserva Ibérica · Restaurant · Barra) y ninguno abierto.
   - Mermas: Reserva Ibérica las anota a diario desde el 14/12 (8 jornadas cerradas). Beercode y Natoo, todavía no.
   - Pedidos: solo los 2 de prueba del 13/12. Traspasos: ninguno. Caducidades: 17.
 - **Usuarios:** `brandoncasanovad@gmail.com` y `JNUNES` (de Jorge), maestros · un supervisor (de Beercode y Reserva Ibérica) · `5284` (restaurante, Reserva Ibérica, con todos los permisos menos personalizar) · `AlmacenAero` (almacén, enlazado con los tres restaurantes).
@@ -423,64 +423,61 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 ### Siguiente
 
-**1. Volver a subir el Excel maestro** · necesita a Brandon (el Excel definitivo)
-- Pedido el 22/12 para evitar duplicados. Revisada la base: sin nombres ni ID SAP repetidos. No borrar los artículos (inventarios y mermas dependen de ellos): importar con «Sobrescribir» y «Quitar lo que no está en este Excel», y Baja = «Sí» en lo que sobre.
-- **Antes de importar:** en el Excel, cambiar COLACAO por Cola Cao (381888) y POLEO MENTA por Menta-poleo (381879), en todas las hojas; si no, se vuelven a crear los duplicados (unidos el 22/12).
-- 7 artículos sin uso en ningún restaurante: AZUCAR MORENO SUPRAC.KRAFT 1200X6GR, BERLINA CHOC TRICOLOR, BROWNIE CON NUECES - PLACA (48ud), CROISSANT PARIS CHOCO (70 GR), FINGER DE POLLO IDG CONG AMERICAN C, LECHE CONDENSADA MILK F.30g 50 uni, PECHUGA FILETEADA POLLO CONG. CJ 6K.
-
-**2. Resolver la hoja «Revisar» del Excel maestro v5** · necesita a Brandon
+**1. Resolver la hoja «Revisar» del Excel maestro v5** · necesita a Brandon
 - El **514488** lo comparten SALCHICHON IB LONCH 100GR (lo tiene puesto) y QUESO CUÑA CORTADA SEMICURADO 500 GR (sin ID SAP). ¿De cuál es?
 - ¿Manzanilla (381880) = MANZANILLA? ¿CROISSANT SEMILLADO (249834) = Croissant semillado (240246)?
 - 35 productos nuevos que solo están en Inventario: ¿se siguen usando?, ¿hay que poder pedirlos?
 - Hoja «Sin inventario»: lo que se pide y no se cuenta en ningún sitio (112 de Beercode y 83 de Reserva Ibérica; 68 con ID SAP).
 - El artículo 255055 (Medio flautín rústico) tiene el código de prueba «ABC123».
 
-**3. Completar el catálogo maestro** · necesita a Brandon
+**2. Completar el catálogo maestro** · necesita a Brandon
 - **Cuántas unidades trae cada caja.** Unos 230 productos se cuentan en caja sin equivalencia: se pueden contar, pero el Excel no calcula la cantidad en unidad base.
 - **Hoja Revisar** del v4 (57 dudas): uniones dudosas, productos con dos ID SAP y nombres de Natoo que quizá ya existen.
 - ID SAP de los artículos de Natoo, limpieza y menaje (no tienen).
 - Se descarga el catálogo de la app, se completa y se vuelve a importar.
 
-**4. Traspasos: plantilla de SAP** · necesita a Brandon
+**3. Traspasos: plantilla de SAP** · necesita a Brandon
 - Un ejemplo (o captura) de la plantilla de SAP para un traspaso entre centros. Con ella se ajustan las columnas del Excel y de «Ver tabla» de traspasos (hoy provisionales).
 
 ### Puesta en marcha
 
-**5. Usuarios de los restaurantes con sus permisos** · necesita a Brandon (o un supervisor)
+**4. Usuarios de los restaurantes con sus permisos** · necesita a Brandon (o un supervisor)
 - Ya están `5284` (Reserva Ibérica) y un supervisor (de Beercode y Reserva Ibérica). Faltan los de Beercode y Natoo: Administración → Usuarios → Crear, marcando Mermas, Inventarios y Traspasos si los usan.
 
-**6. Mermas: correo de cada restaurante, motivos 01–11 y Natoo** · necesita a Brandon
+**5. Centro SAP, y Mermas: correo, motivos 01–11 y Natoo** · necesita a Brandon
+- **Centro SAP:** ningún restaurante lo tiene puesto y sale vacío en los Excel (Ajustes, con Mermas o Inventarios abierto).
 - En Ajustes, con Mermas abierta: «Correo al que se envían las mermas» y, solo el maestro, la descripción de cada motivo (hay 2 de 11). Decidir si **Natoo** anota por zonas o todo junto (la app lo pregunta al abrir Mermas).
 
-**7. Prueba real completa** · necesita a Brandon y dispositivos reales (app 1.1.0 o web instalada)
+**6. Prueba real completa** · necesita a Brandon y dispositivos reales (app 1.1.0 o web instalada)
 - **Circuito:** entrar y «¿Quién eres?» → pedido (sin cafés ni platos: son «solo mermas») → prepararlo en el almacén (tablet, colores, albarán) → el rojo entra en el 86 → recepción con incidencia → push con la app cerrada → escáner (cámara y lector) → pedido sin conexión → **mermas en Beercode por zonas y en Reserva Ibérica todo junto** (sin limpieza ni menaje), cerrar jornada, Excel, correo y **Ver tabla / Copiar columna en SAP** → almacén: merma de un restaurante (Excel por área) y un traspaso De → A → traspaso entre restaurantes con recepción con incidencia → buscador de traspasos con Beercode (fluido) → **borrar algo de prueba del histórico** → enlace por código → alta de restaurante y aprobarla → **publicar un cambio y ver que la app 1.1.0 lo recibe sola**.
 - Al terminar se anotan los fallos como pendientes nuevos.
 
 ### Mejoras
 
-**8. Inventarios: Natoo y almacén central** · necesita a Brandon
+**7. Inventarios: Natoo y almacén central** · necesita a Brandon
 - Falta el Excel de inventario de Natoo, si también cuenta (Producto, área y en qué se cuenta). Hoy en Almacén, Natoo sale con las áreas de pedidos.
 
-**9. Correo real** (verificar el correo del alta y recuperar contraseñas) · necesita a Brandon
+**8. Correo real** (verificar el correo del alta y recuperar contraseñas) · necesita a Brandon
 - Resend (o similar) + registros DNS en DonDominio. El correo de Supabase de serie solo envía a las direcciones del equipo del proyecto.
 
-**10. Logo definitivo de Wareorders** · necesita el logo
+**9. Logo definitivo de Wareorders** · necesita el logo
 - Se cambia en `.ware-marca` (`index.html`) y `marcaWare()` (`js/modulos.js`), `web/icon-192.png`, `web/icon-512.png`, `app-icon.png` y el lienzo. **El icono de las apps sí necesita recompilar** (con OK de Brandon); antes conviene añadir la firma fija de Android (secretos `ANDROID_KEYSTORE_*`) para que se instale encima sin desinstalar.
 
-**11. Ajustes pequeños** · lo hace Claude (cuando Brandon lo pida)
+**10. Ajustes pequeños** · lo hace Claude (cuando Brandon lo pida)
 - Que los restaurantes aprobados por la solicitud de alta (v10) nazcan con el permiso «Traspasos».
 - Poder cambiar en Ajustes si un producto sale en pedidos, en mermas o en los dos (hoy solo se ve la etiqueta).
 
-**12. Ideas valoradas** · sin decidir
+**11. Ideas valoradas** · sin decidir
 - Stock mínimo y pedido sugerido (ya se guarda `stock_objetivo` de Natoo) · precio de coste en el catálogo (valorar en euros, también para Power BI) · hora de corte y días de reparto · aprobación de pedidos inusuales · lotes y caducidad al recibir.
 
 ### Al final
 
-**13. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com` · opcional
+**12. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com` · opcional
 - Con la redirección web de DonDominio.
 
 ### Descartado por ahora
 
+- Dar de baja los 7 artículos sin uso (22/12: Brandon prefiere dejarlos).
 - Idioma inglés · informes avanzados de mermas e inventarios (se hacen en Power BI) · copias de seguridad automáticas.
 - **Visión a futuro**, si se ofrece a más clientes: nivel «Empresa» por encima de los restaurantes, RGPD y publicación en las tiendas de apps.
 
@@ -497,6 +494,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 | (datos) | Cargado el «Catalogo maestro Wareorders v5» desde la app: 695 artículos (35 nuevos, 111 corregidos: recupera los nombres y unidades que estropeó la importación de las 06:24 UTC) y 880 filas de inventario. Ubicaciones Restaurant y Almacen en Beercode (242 y 210 productos) y Reserva Ibérica (162 y 108). El surtido no cambia (1.298). |
 | (este) | **v20:** «Almacen» se cuenta desde Almacén con las áreas del Excel y deja de salir en el restaurante. Arreglado: al cambiar de restaurante con Inventarios, Mermas, Traspasos o Ajustes abierto se quedaban los datos del anterior. Caché `pedidos-v53`. |
 | (este) | **v21:** histórico y Excel de inventario sin lo que está a 0; unidades SAP (UN, CJ, KG, L, confirmadas por Brandon); aviso de parcial y «Añadir áreas». Caché `pedidos-v54`. |
+| (datos) | Excel maestro v5 (corregido con Cola Cao y Menta-poleo) comparado fila a fila con la base: idénticos (693 artículos, 1.298 de surtido, 880 de inventario). No hizo falta importar. |
 | (datos) | Unidos COLACAO → Cola Cao (381888) y POLEO MENTA → Menta-poleo (381879): el surtido de Natoo pasa al que tiene ID SAP y el otro queda de baja. |
 | (datos) | Inventario de Barra de Reserva Ibérica: 72 líneas devueltas a Barra (`datos/2026-12-22_barra_reserva.sql`). |
 
