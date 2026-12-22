@@ -7,7 +7,7 @@ update auth.users set email = email_de_usuario('barra1') where id='00000000-0000
 insert into auth.sessions(id,user_id) values
  ('aaaaaaaa-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000a'),('aaaaaaaa-0000-0000-0000-000000000002','00000000-0000-0000-0000-00000000000a'),
  ('cccccccc-0000-0000-0000-000000000001','00000000-0000-0000-0000-00000000000c'),('cccccccc-0000-0000-0000-000000000002','00000000-0000-0000-0000-00000000000c');
-insert into push_suscripciones(endpoint,user_id,p256dh,auth) values ('https://x/1','00000000-0000-0000-0000-00000000000c','a','b');
+insert into push_suscripciones(endpoint,user_id,p256dh,auth) values ('https://web.push.apple.com/1','00000000-0000-0000-0000-00000000000c','a','b');
 
 -- 3. Cambiar el perfil propio no cambia ni la firma ni el tipo
 select pg_temp.sesion('00000000-0000-0000-0000-00000000000c','cccccccc-0000-0000-0000-000000000001');

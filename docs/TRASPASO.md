@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 22/12/2026, noche (v28, caché `pedidos-v62`).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 22/12/2026, noche (v29, caché `pedidos-v63`).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -9,8 +9,8 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 ## 0. Empieza por aquí
 
 **Cómo está hoy**
-- Todo lo pedido está hecho, probado y publicado: web y base de datos **v28** (caché `pedidos-v62`). No hay nada a medias.
-- **Lo último (v28): refuerzo de seguridad, fase 1.** Aplicado en la base y publicado. Faltan las fases 2 y 3 (punto 1 de la sección 9). La lista detallada de riesgos está en el chat de seguridad del 22/12, **no aquí: el repositorio es público** y no se describen fallos sin cerrar.
+- Todo lo pedido está hecho, probado y publicado: web y base de datos **v29** (caché `pedidos-v63`). No hay nada a medias.
+- **Lo último (v28 y v29): refuerzo de seguridad, fases 1 y 2.** Aplicado en la base y publicado. De la fase 2 faltan los pasos de Brandon, y queda la fase 3 (punto 1 de la sección 9). La lista detallada de riesgos está en el chat de seguridad del 22/12, **no aquí: el repositorio es público** y no se describen fallos sin cerrar.
 - **v27 (`aba9b93`): contar áreas distintas a la vez** en Inventarios, cada persona en su parcial. Aplicado en la base y publicado. **Falta probarlo con dos dispositivos reales**; hasta ahora solo con datos de ejemplo. Todos los dispositivos tienen que cerrar y abrir la app: con la versión anterior da error si hay dos áreas abiertas en la misma ubicación.
 - También es de hoy la **pantalla de inicio** nueva (propuesta A), con la Bitácora como lo principal. Brandon la está probando con el equipo: puede pedir cambios o volver a la anterior (revertir `e8359bc` y subir la caché; no toca datos).
 - La **Bitácora está vacía** en todos los locales: 0 tareas predeterminadas, 0 eventos y 0 notas. Hasta que el gerente ponga las tareas de cada turno, el inicio dice «Sin tareas en este turno».
@@ -102,7 +102,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v62`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v63`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.1.0** («Wareorders», compilada el 14/12 con OK de Brandon). **Desde la 1.1.0 cargan `https://app.wareorders.com/`** (`app.windows[0].url`; `capabilities/default.json` → `remote.urls`), así que se actualizan solas al publicar la web: solo hay que recompilar si cambia la propia app (icono, nombre, permisos). Necesitan conexión la primera vez; luego el `sw.js` sirve la caché sin red. El `identifier` no se toca. |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
@@ -128,10 +128,11 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | `traspasos.js` | Traspasos del almacén (De → A), su Excel SAP e histórico. |
 | `bitacora.js` | Bitácora: turno, calendario del mes y pestaña del gerente. También el panel del turno de la pantalla de inicio. |
 | `catalogo.js` | Excel oficial del catálogo (Articulos + Surtido + Inventario): importar con vista previa, descargar en el mismo formato y plantilla vacía. |
+| `dospasos.js` | Verificación en dos pasos: activar, pedir el código al entrar, quitar y móvil perdido. |
 
 Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real (v28 el 22/12; la v26 es solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25 → v27 → v28**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
+**SQL** (`supabase/`). **Todo está aplicado en la base real (v29 el 22/12; la v26 es solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25 → v27 → v28 → v29**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
 
 | Archivo | Contenido |
 |---|---|
@@ -158,6 +159,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 | `v25_personas_supervisor_almacen.sql` | `personas` (nombres de «¿Quién eres?» por restaurante; los cambia quien tiene `bitacora_gestion`). `supervisor_almacen`: un supervisor puede llevar además un almacén (vista Almacén y su bitácora). El maestro pone los restaurantes de un supervisor sin códigos (`p_permisos.sync`). |
 | `v27_inventarios_a_la_vez.sql` | Varios inventarios parciales abiertos en la misma ubicación, sin compartir área. Quita el índice `inventarios_abierto_uq`; rehace `inventario_abrir` e `inventario_estado`. (La v26 es solo web.) |
 | `v28_seguridad_sesiones.sql` | Seguridad, fase 1. `yo()` = la cuenta que llama solo si su sesión sigue abierta: **las comprobaciones de permisos usan `yo()`, no `auth.uid()`**. `sesion_vigente()`, `cerrar_sesiones()` (al cambiar la contraseña o bloquear). Nombre y tipo de la cuenta en `raw_app_meta_data`. `items_validos()` revisa los artículos de pedidos, albaranes y habituales. `crear_mi_restaurante` ya no se puede llamar desde la app. `permiso()` en plpgsql, con las mismas reglas. |
+| `v29_cuentas.sql` | Seguridad, fase 2. Verificación en dos pasos: `yo()` pide el código a quien la tiene activada; `admin_dos_pasos`, `admin_quitar_dos_pasos`. `clave_segura()`: 10 caracteres o más, sin el usuario ni palabras fáciles. `push_guardar()`: un dispositivo pasa a la cuenta que entra. Rol `copias`: solo lectura, sin acceso hasta que Brandon le ponga contraseña. |
 | `datos/2026-12-14b_surtido_v4.sql` | Surtido del «Catalogo maestro Wareorders v4» (formato nuevo con AREA_PEDIDOS y AREA_MERMAS). Copia previa en `respaldo.*_20261214b`. |
 | `datos/2026-12-14_catalogo_maestro.sql` | Carga del catálogo maestro (borrador 3) del 14/12. Copia lo anterior en el esquema `respaldo` (tablas `*_20261214`), borra el catálogo viejo y carga 655 artículos y 1.299 productos. |
 | `v12_inventario_persona.sql` | `inventario_lineas.persona` y `inventario_contar(…, p_persona)`: cada recuento guarda quién lo contó («¿Quién eres?»); sale en la fila y en el Excel («Contado por»). |
@@ -441,7 +443,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
 - **Base de datos:**
   - Cada cambio va en un archivo `supabase/vN_*.sql` idempotente, que se pueda ejecutar dos veces.
-  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v28 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
+  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v29 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
   - Después se aplica en la base real con el conector de Supabase (`apply_migration`), con el OK de Brandon.
   - Al terminar se revisan los avisos de seguridad (`get_advisors`).
 - **Web.** Las pruebas cargan `web/index.html` en Chromium con Playwright y sustituyen `vendor/supabase.js` por `tests/web/mock_supabase.js` (un Supabase en memoria). Son estas:
@@ -468,6 +470,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   | `tests/web/prueba_uso.py` | Productos «solo mermas» y «solo pedidos»: dónde sale cada uno |
   | `tests/web/prueba_seguridad.py` | Importación con un Excel real (necesita `openpyxl`), historial, bloqueo y cambiar mi contraseña |
   | `tests/web/prueba_seguridad_datos.py` | Ningún dato escrito por un usuario se ejecuta en la pantalla de otro; vuelta a la entrada si se cierra la sesión |
+  | `tests/web/prueba_dos_pasos.py` | Verificación en dos pasos y registro de los avisos |
 
 - **Al escribir pantallas:** todo dato va con `esc()`, también números y colores. Dentro de un `onclick`, el texto va con `jsTxt()` (ya pone las comillas), nunca con `'${esc(x)}'`. Los enlaces a fotos, con `urlSegura()`.
 - **Para un chat nuevo:**
@@ -497,10 +500,9 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 ### Siguiente
 
-**1. Seguridad, fases 2 y 3** · Brandon y Claude
-- **Brandon:** segundo factor en GitHub, Supabase y DonDominio. (El registro directo de Supabase ya está desactivado, comprobado el 22/12: **no volver a activarlo**.)
-- **Avisos push:** 26 respuestas 403 en 24 h al registrar un dispositivo (ya pasaba antes de la v28). Parece que ocurre cuando el dispositivo estaba a nombre de otra cuenta. Revisarlo en la fase 2.
-- **Fase 2:** segundo factor para maestros y supervisores, contraseñas más largas, copias de seguridad y protección de `main`.
+**1. Seguridad** · Brandon y Claude
+- **Brandon:** segundo factor en GitHub, Supabase y DonDominio; proteger `main` (sin borrar ni forzar); mínimo de contraseña 10 en Supabase; activar el código del móvil en las cuentas de maestro y supervisor. El registro directo de Supabase ya está desactivado: **no volver a activarlo**.
+- **Copia diaria cifrada:** Brandon crea el repositorio privado `Wareorders-copias`; Claude sube el proceso (copia, comprobación, cifrado y restauración, ensayado en local el 22/12); Brandon pone los secretos `COPIA_BASE` y `COPIA_CLAVE`. Falta probarlo contra la base real.
 - **Fase 3:** resto de mejoras de la web, el alta, las fotos y las apps, y protocolos escritos (móvil perdido, baja de un empleado, cuenta robada, datos borrados).
 
 **2. Resolver la hoja «Revisar» del Excel maestro v5** · necesita a Brandon
@@ -562,7 +564,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 ### Descartado por ahora
 
 - Dar de baja los 7 artículos sin uso (22/12: Brandon prefiere dejarlos).
-- Idioma inglés · informes avanzados de mermas e inventarios (se hacen en Power BI) · copias de seguridad automáticas.
+- Idioma inglés · informes avanzados de mermas e inventarios (se hacen en Power BI).
 - **Visión a futuro**, si se ofrece a más clientes: nivel «Empresa» por encima de los restaurantes, RGPD y publicación en las tiendas de apps.
 
 ---
@@ -573,6 +575,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 | Commit | Cambio |
 |---|---|
+| (este) | **v29:** seguridad, fase 2. Verificación en dos pasos para maestros y supervisores, contraseñas de 10 o más, y arreglado el registro de avisos en dispositivos que cambian de cuenta. Caché `pedidos-v63`. |
 | (este) | **v28:** seguridad, fase 1. Sesiones que se cierran al momento, nombre y tipo de cuenta protegidos, contenido de los pedidos comprobado en la base y textos siempre escapados en la web. Se quita «Crear un restaurante propio» (solo con alta aprobada). Leer el catálogo es más rápido. Caché `pedidos-v62`. |
 | `ce8ec32` · `b639521` · `79bdacf` | **v19:** importar y descargar el Excel oficial del catálogo (Articulos, Surtido, Inventario) desde Administración y Ajustes; inventarios con el mismo artículo en varias áreas. Se quita el botón «Importar Excel (reemplazar)» de Ajustes: ahora es una casilla en la vista previa. Caché `pedidos-v52`. Aplicada en la base, publicada y comprobado que ningún archivo llega vacío. |
 | (datos) | Creado por Brandon el segundo supervisor, con los mismos accesos que el primero (Beercode, Reserva Ibérica y AlmacenAero); comprobado en la base. |

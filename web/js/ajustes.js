@@ -133,14 +133,15 @@ function resumenPermisos(u){
   const p=u.permisos||{};return PERMISOS.filter(([k])=>p[k]).map(([,t])=>t.toLowerCase()).join(', ')||'sin permisos';
 }
 async function cargarUsuarios(){
-  const{data,error}=await sb.rpc('admin_usuarios');
+  const[{data,error},dp]=await Promise.all([sb.rpc('admin_usuarios'),sb.rpc('admin_dos_pasos')]);
   if(error)return toast(error.message,true);
-  UI.usuarios=data||[];
+  UI.usuarios=data||[];const con2=new Set((dp.data||[]).map(x=>x.usuario));
   const et={maestro:'b-am',restaurante:'b-v',almacen:'b-az',supervisor:'b-am','sin acceso':'b-r'};
   $('usuarios-lista').innerHTML=`<div class="lrow usr-cab"><span class="muted">${UI.usuarios.length} ${UI.usuarios.length===1?'usuario':'usuarios'}</span><button class="btn-link" onclick="verRegistroAdmin()">${I('clock')} Historial de cambios</button></div>`+UI.usuarios.map((u,i)=>`<div class="lrow usr-row${u.bloqueado?' usr-bloq':''}">
-      <span class="nom"><b>${ICONO_TIPO[u.tipo]||''} ${esc(u.usuario)}</b> <span class="badge ${et[u.tipo]||''}">${esc(u.tipo==='almacen'?'almacén':u.tipo)}</span>${u.bloqueado?' <span class="badge b-r">bloqueado</span>':''}<br>
+      <span class="nom"><b>${ICONO_TIPO[u.tipo]||''} ${esc(u.usuario)}</b> <span class="badge ${et[u.tipo]||''}">${esc(u.tipo==='almacen'?'almacén':u.tipo)}</span>${u.bloqueado?' <span class="badge b-r">bloqueado</span>':''}${con2.has(u.usuario)?' <span class="badge b-v">dos pasos</span>':''}<br>
         <small class="muted">${u.almacen?esc(u.almacen)+' · ':''}${u.tipo==='maestro'?'Todos los restaurantes':u.restaurantes.length?esc(u.restaurantes.join(', ')):u.tipo==='almacen'||u.tipo==='supervisor'?'sin restaurantes enlazados todavía':'—'}${resumenPermisos(u)?' · '+esc(resumenPermisos(u)):''}</small><br>
         <small class="muted">${u.ultimo_acceso?'Último acceso '+haceCuanto(u.ultimo_acceso):'Nunca ha entrado'}</small></span>
+      ${con2.has(u.usuario)&&u.usuario!==UI.cuenta?`<button class="btn-link" data-u="${esc(u.usuario)}" onclick="quitarDosPasosDe(this.dataset.u)">Ha perdido el móvil</button>`:''}
       ${u.tipo==='maestro'?'':`<span class="usr-acc"><button class="btn-link" onclick="editarUsuario(${i})">Editar</button>
       <button class="btn-link" onclick="copiarUsuario(${i})">Crear otro igual</button>
       <button class="btn-link" data-u="${esc(u.usuario)}" onclick="cambiarClave(this.dataset.u)">Cambiar contraseña</button>
@@ -164,7 +165,7 @@ async function crearUsuario(){
 async function copiarUsuario(i){
   const u=UI.usuarios[i];if(!u)return;
   const v=await dialogo({html:`<b>Nuevo usuario como ${esc(u.usuario)}</b><p class="muted" style="margin-top:6px">${u.restaurantes.length?esc(u.restaurantes.join(', ')):'Sin restaurantes'}${u.almacen?' · '+esc(u.almacen):''}</p>
-    <div class="cad-form"><label class="full">Usuario<input id="cu-usuario" autocapitalize="none" spellcheck="false" autocomplete="off"></label><label class="full">Contraseña (mínimo 6)<input id="cu-clave" autocomplete="new-password" value="${claveAleatoria()}"></label></div>`,
+    <div class="cad-form"><label class="full">Usuario<input id="cu-usuario" autocapitalize="none" spellcheck="false" autocomplete="off"></label><label class="full">Contraseña (mínimo 10)<input id="cu-clave" autocomplete="new-password" value="${claveAleatoria()}"></label></div>`,
     botones:[{texto:'Cancelar',valor:null},{texto:'Crear usuario',valor:'ok',clase:'btn-azul'}]});
   if(!v)return;
   const usuario=$('cu-usuario').value.trim(),clave=$('cu-clave').value;
@@ -207,7 +208,7 @@ async function bloquearUsuario(usuario,bloquear){
   if(error)return toast(error.message,true);
   toast(I('check')+' '+usuario+(bloquear?' bloqueado':' desbloqueado'));cargarUsuarios();
 }
-const ACC_ADMIN={crear:['Alta','b-v'],editar:['Permisos','b-az'],'contraseña':['Contraseña','b-am'],bloquear:['Bloqueado','b-r'],desbloquear:['Desbloqueado','b-v'],borrar:['Borrado','b-r'],borrar_historico:['Borrado del histórico','b-r'],importar_catalogo:['Excel importado','b-az']};
+const ACC_ADMIN={crear:['Alta','b-v'],editar:['Permisos','b-az'],'contraseña':['Contraseña','b-am'],'quitar dos pasos':['Dos pasos quitado','b-am'],bloquear:['Bloqueado','b-r'],desbloquear:['Desbloqueado','b-v'],borrar:['Borrado','b-r'],borrar_historico:['Borrado del histórico','b-r'],importar_catalogo:['Excel importado','b-az']};
 function textoAccesos(a){
   if(!a||!a.tipo)return 'sin acceso';
   const p=a.permisos?PERMISOS.filter(([k])=>a.permisos[k]).map(([,t])=>t.toLowerCase()).join(', '):'';

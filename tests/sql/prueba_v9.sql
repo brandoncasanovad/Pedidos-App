@@ -72,7 +72,7 @@ select pg_temp.espera(permiso('11111111-0000-0000-0000-000000000001', 'almacen')
 select pg_temp.espera(not permiso('11111111-0000-0000-0000-000000000001', 'informes'), 'el almacén no ve informes');
 -- Un usuario nuevo del mismo almacén hereda el enlace
 select pg_temp.como('00000000-0000-0000-0000-00000000000a');
-select admin_crear_usuario('norte2', 'clave123', 'almacen', '{}', '{}', 'almacén norte');
+select admin_crear_usuario('norte2', 'prueba-larga-9', 'almacen', '{}', '{}', 'almacén norte');
 select pg_temp.espera((select count(*) from accesos a join auth.users u on u.id = a.user_id where u.raw_user_meta_data->>'usuario' = 'norte2' and a.tipo = 'almacen') = 1, 'el usuario nuevo del almacén hereda sus restaurantes');
 select pg_temp.espera((select count(*) from almacenes where lower(nombre) = 'almacén norte') = 1, 'no duplica el almacén por mayúsculas');
 

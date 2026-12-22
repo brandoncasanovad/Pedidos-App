@@ -703,3 +703,11 @@ span.me-fmt-b{cursor:default}
 .bi-personas{display:flex;flex-wrap:wrap;gap:8px}.bi-personas>span{display:inline-flex;align-items:center;gap:2px;min-height:44px;padding-left:14px;border:1.5px solid var(--borde);border-radius:99px;font-weight:600;font-size:14.5px}.bi-personas button{width:44px;height:42px;border:0;background:none;display:grid;place-items:center;color:var(--rojo);cursor:pointer}
 
 .iv-otras{display:flex;flex-wrap:wrap;gap:8px;margin:-2px 0 12px}
+
+/* Verificación en dos pasos */
+.dp{white-space:normal;text-align:left;margin-top:10px;font-size:14px;line-height:1.5}
+.dp ol{margin:0 0 10px;padding-left:20px}
+.dp li{margin-bottom:6px}
+.dp-qr{display:block;width:180px;height:180px;margin:6px auto 10px;background:#fff;border-radius:12px}
+.dp-clave{font-size:14px;font-weight:600;letter-spacing:.5px;word-break:break-word;user-select:all}
+#c-codigo{letter-spacing:4px;font-size:20px;font-variant-numeric:tabular-nums}

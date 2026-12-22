@@ -81,7 +81,7 @@ async function altaLogo(ev){
 async function registrar(){
   const nombre=$('g-nombre').value.trim(),correo=$('g-email').value.trim(),p1=$('g-pass').value,p2=$('g-pass2').value;
   if(!nombre||!correo||!p1)return toast('Completa nombre, correo y contraseña',true);
-  if(p1.length<8)return toast('La contraseña debe tener al menos 8 caracteres',true);
+  if(p1.length<10)return toast('La contraseña debe tener al menos 10 caracteres',true);
   if(p1!==p2)return toast('Las contraseñas no coinciden',true);
   await conBoton('b-registro','Enviando…',async()=>{
     const{error}=await sb.rpc('alta_solicitar',{p_nombre:nombre,p_correo:correo,p_clave:p1,p_logo:ALTA.logo,p_color:ALTA.color});

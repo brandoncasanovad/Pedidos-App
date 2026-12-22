@@ -942,6 +942,16 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
         <p class="auth-pie auth-pie-mini"><button type="button" class="btn-link" onclick="vistaAuth('registro')">Dar de alta un restaurante</button></p>
       </form>
 
+      <form class="vista-auth" id="v-codigo" style="display:none" onsubmit="event.preventDefault();ponerCodigo()">
+        <h2>Código de verificación</h2>
+        <p class="auth-txt">Abre tu app de códigos en el móvil y escribe los 6 números de Wareorders.</p>
+        <label class="campo"><span>Código</span>
+          <div class="input"><i><svg class="ic"><use href="#i-shield"/></svg></i><input type="text" id="c-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" required></div></label>
+        <button class="btn btn-azul auth-btn" id="b-codigo" type="submit">Entrar</button>
+        <p class="auth-pie">¿Has perdido el móvil? Pide a otro maestro que te quite la verificación.</p>
+        <p class="auth-pie auth-pie-mini"><button type="button" class="btn-link" onclick="salir()">Entrar con otra cuenta</button></p>
+      </form>
+
       <form class="vista-auth" id="v-registro" style="display:none" onsubmit="event.preventDefault();registrar()">
         <h2>Da de alta tu restaurante</h2>
         <p class="auth-txt">Rellena los datos y sube tu logo. El administrador revisará la solicitud y, cuando la apruebe, entrarás con tu correo y tu contraseña.</p>
@@ -950,7 +960,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
         <label class="campo"><span>Correo de la cuenta</span>
           <div class="input"><i><svg class="ic"><use href="#i-mail"/></svg></i><input type="email" id="g-email" autocomplete="username" placeholder="restaurante@ejemplo.com" required></div></label>
         <label class="campo"><span>Contraseña</span>
-          <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="g-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres" oninput="fuerza(this.value)" required><button type="button" class="ojo" onclick="verPass('g-pass',this)" aria-label="Mostrar contraseña"><svg class="ic"><use href="#i-eye"/></svg></button></div>
+          <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="g-pass" autocomplete="new-password" placeholder="Mínimo 10 caracteres" oninput="fuerza(this.value)" required><button type="button" class="ojo" onclick="verPass('g-pass',this)" aria-label="Mostrar contraseña"><svg class="ic"><use href="#i-eye"/></svg></button></div>
           <div class="fuerza"><div id="fuerza-barra"></div></div><small class="fuerza-txt" id="fuerza-txt"></small></label>
         <label class="campo"><span>Repite la contraseña</span>
           <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="g-pass2" autocomplete="new-password" placeholder="Repite la contraseña" required></div></label>
@@ -977,7 +987,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
         <h2>Contraseña nueva</h2>
         <p class="auth-txt">Elige la nueva contraseña de la cuenta.</p>
         <label class="campo"><span>Contraseña nueva</span>
-          <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="n-pass" autocomplete="new-password" placeholder="Mínimo 8 caracteres" required><button type="button" class="ojo" onclick="verPass('n-pass',this)" aria-label="Mostrar contraseña"><svg class="ic"><use href="#i-eye"/></svg></button></div></label>
+          <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="n-pass" autocomplete="new-password" placeholder="Mínimo 10 caracteres" required><button type="button" class="ojo" onclick="verPass('n-pass',this)" aria-label="Mostrar contraseña"><svg class="ic"><use href="#i-eye"/></svg></button></div></label>
         <button class="btn btn-azul auth-btn" type="submit">Guardar contraseña</button>
       </form>
 
@@ -1055,6 +1065,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <script src="js/traspasos.js"></script>
 <script src="js/bitacora.js"></script>
 <script src="js/catalogo.js"></script>
+<script src="js/dospasos.js"></script>
 <script>
 // Arranque
 if(lsGet('vista_grande',false))document.body.classList.add('grande');

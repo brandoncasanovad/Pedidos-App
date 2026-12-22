@@ -107,10 +107,10 @@ async function pedirTexto(msg,def=''){
 async function pedirClaveNueva(usuario){
   const v=await dialogo({html:`<b>${I('key')} Cambiar la contraseña de ${esc(usuario)}</b><div style="text-align:left;margin-top:8px;font-size:14px;line-height:1.5">
       <span class="rojo">La contraseña actual no se puede ver.</span> Si sigues, se pone esta nueva y la anterior <b>deja de funcionar</b>.<br>
-      <small class="muted">Puedes dejar la sugerida o escribir otra (mínimo 6 caracteres).</small></div>`,
+      <small class="muted">Puedes dejar la sugerida o escribir otra (mínimo 10 caracteres, sin el nombre de usuario).</small></div>`,
     input:claveAleatoria(),botones:[{texto:'Cancelar',valor:null},{texto:'Cambiar contraseña',valor:'__input__',clase:'btn-azul'}]});
   const c=v===null?null:String(v).trim();
-  if(c!==null&&c.length<6){toast('La contraseña debe tener al menos 6 caracteres',true);return null}
+  if(c!==null&&c.length<10){toast('La contraseña debe tener al menos 10 caracteres',true);return null}
   return c||null;
 }
 async function mostrarClaveNueva(usuario,clave){
@@ -150,7 +150,7 @@ async function menuCuenta(){
     esEnlazador()?fila('misenlaces','link','Restaurantes enlazados',nEnl?String(nEnl):''):'',
     R&&P.personalizar&&!UI.enAlmacen&&!esEnlazador()?fila('enlaces','link','Código y enlaces de '+esc(R.nombre),pendE?`<b class="hoja-pend">${pendE} pendiente${pendE>1?'s':''}</b>`:''):'',
     tc==='supervisor'&&R&&P.personalizar?fila('enlaces','key','Código de '+esc(R.nombre),pendE?`<b class="hoja-pend">${pendE} pendiente${pendE>1?'s':''}</b>`:''):''];
-  const cuenta=[fila('clave','key','Cambiar mi contraseña'),UI.rol?.superadmin?fila('admin','shield','Panel de administración'):''];
+  const cuenta=[fila('clave','key','Cambiar mi contraseña'),puedeDosPasos()?fila('dospasos','shield','Verificación en dos pasos'):'',UI.rol?.superadmin?fila('admin','shield','Panel de administración'):''];
   const ini=(persona||UI.cuenta||'?').replace(/@.*/,'').slice(0,2).toUpperCase();
   abrirHoja(`<div class="hoja-cab"><span class="hoja-avatar">${esc(ini)}</span><span class="hoja-quien"><b>${esc(UI.cuenta||'')}</b><small>${rol}${donde}</small></span>
       <button class="hoja-cerrar" onclick="cerrarHoja()" aria-label="Cerrar">${I('x')}</button></div>
@@ -171,6 +171,7 @@ async function accionCuenta(v){
   else if(v==='push')await alternarPush();
   else if(v==='grande'){const on=!document.body.classList.contains('grande');document.body.classList.toggle('grande',on);lsSet('vista_grande',on);renderAlmacen()}
   else if(v==='clave')cambiarMiClave();
+  else if(v==='dospasos')hojaDosPasos();
   else if(v==='salir')cerrarSesion();
   if(interruptor&&$('hoja'))menuCuenta();
 }
@@ -184,7 +185,7 @@ async function pushActiva(){return Notification.permission==='granted'&&!!(await
 function claveVapid(b64){const p='='.repeat((4-b64.length%4)%4),r=atob((b64+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))}
 async function guardarSubPush(sub){
   const j=sub.toJSON();
-  const{error}=await sb.from('push_suscripciones').upsert({endpoint:j.endpoint,user_id:UI.user.id,p256dh:j.keys.p256dh,auth:j.keys.auth});
+  const{error}=await sb.rpc('push_guardar',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth});
   if(error)throw error;
 }
 async function alternarPush(){
@@ -223,7 +224,7 @@ function iniciar(){
   sb.auth.onAuthStateChange((evento,sesion)=>{
     // Las llamadas a Supabase se hacen fuera del aviso para no bloquearlo
     setTimeout(()=>{
-      if(evento==='PASSWORD_RECOVERY'||(UI.recuperando&&sesion)){UI.recuperando=true;mostrarAuth('nueva');return}
+      if(evento==='PASSWORD_RECOVERY'||(UI.recuperando&&sesion)){UI.recuperando=true;faltaCodigo().then(f=>mostrarAuth(f?'codigo':'nueva'));return}
       if(evento==='SIGNED_OUT'||!sesion){limpiarSesion();mostrarAuth('entrar');return}
       if(!UI.sesionLista&&(evento==='INITIAL_SESSION'||evento==='SIGNED_IN'))abrirMiRestaurante(sesion.user);
     },0);
@@ -242,7 +243,7 @@ function vistaAuth(v){
   document.querySelectorAll('.vista-auth').forEach(d=>d.style.display=d.id==='v-'+v?'block':'none');
   const tabs=$('auth-tabs');tabs.style.display=(v==='entrar'||v==='registro')?'flex':'none';
   tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  const foco={entrar:'l-email',registro:'g-nombre',olvide:'o-email',nueva:'n-pass'}[v];
+  const foco={entrar:'l-email',registro:'g-nombre',olvide:'o-email',nueva:'n-pass',codigo:'c-codigo'}[v];
   if(foco&&matchMedia('(pointer:fine)').matches)setTimeout(()=>{const el=$(foco);if(el&&!el.value)el.focus()},30);
   if(v==='olvide'&&!$('o-email').value)$('o-email').value=$('l-email').value;
   if(v==='sinacceso')$('sinacceso-email').textContent=UI.cuenta||'';
@@ -250,8 +251,8 @@ function vistaAuth(v){
 }
 function verPass(id,btn){const i=$(id);const ver=i.type==='password';i.type=ver?'text':'password';btn.innerHTML=I(ver?'eye-off':'eye')}
 function fuerza(p){
-  let n=0;if(p.length>=8)n++;if(p.length>=12)n++;if(/[A-Z]/.test(p)&&/[a-z]/.test(p))n++;if(/\d/.test(p))n++;if(/[^A-Za-z0-9]/.test(p))n++;
-  const niv=!p?null:p.length<8?['#E24B4A','Demasiado corta (mínimo 8)',15]:n<=2?['#EF9F27','Aceptable',45]:n<=3?['#8BB33A','Buena',72]:['#3B6D11','Muy segura',100];
+  let n=0;if(p.length>=10)n++;if(p.length>=14)n++;if(/[A-Z]/.test(p)&&/[a-z]/.test(p))n++;if(/\d/.test(p))n++;if(/[^A-Za-z0-9]/.test(p))n++;
+  const niv=!p?null:p.length<10?['#E24B4A','Demasiado corta (mínimo 10)',15]:n<=2?['#EF9F27','Aceptable',45]:n<=3?['#8BB33A','Buena',72]:['#3B6D11','Muy segura',100];
   $('fuerza-barra').style.width=niv?niv[2]+'%':'0';$('fuerza-barra').style.background=niv?niv[0]:'';$('fuerza-txt').textContent=niv?niv[1]:'';
 }
 function mostrarAuth(v){vistaAuth(v);$('overlay-rest').classList.add('show')}
@@ -262,7 +263,9 @@ function errorAuth(e){
   if(/email not confirmed/i.test(m))return 'Falta confirmar el email: abre el enlace que te enviamos al registrarte';
   if(/already registered|already been registered|user already exists/i.test(m))return 'Ya existe una cuenta con ese email. Inicia sesión o recupera la contraseña';
   if(/rate limit|too many/i.test(m))return 'Demasiados intentos. Espera unos minutos y vuelve a probar';
-  if(/password/i.test(m)&&/(short|least|weak)/i.test(m))return 'La contraseña es demasiado corta o débil (mínimo 8 caracteres)';
+  if(/password/i.test(m)&&/(short|least|weak)/i.test(m))return 'La contraseña es demasiado corta o débil (mínimo 10 caracteres)';
+  if(/invalid totp|invalid.*code|code.*invalid/i.test(m))return 'El código no es correcto. Espera al siguiente y vuelve a probar';
+  if(/aal2|insufficient_aal/i.test(m))return 'Hace falta el código de verificación. Cierra sesión y vuelve a entrar';
   if(/valid email|invalid email/i.test(m))return 'El email no es válido';
   return m;
 }
@@ -292,7 +295,7 @@ async function olvide(){
   aviso('Revisa tu correo','Si existe una cuenta con '+email+', te llegará un enlace para crear una contraseña nueva. Ábrelo en este dispositivo o en la versión web.');
 }
 async function nuevaPass(){
-  const p=$('n-pass').value;if(p.length<8)return toast('Mínimo 8 caracteres',true);
+  const p=$('n-pass').value;if(p.length<10)return toast('Mínimo 10 caracteres',true);
   const{data,error}=await sb.auth.updateUser({password:p});
   if(error)return toast(errorAuth(error),true);
   $('n-pass').value='';UI.recuperando=false;toast('<svg class="ic"><use href="#i-check"/></svg> Contraseña cambiada');
@@ -304,6 +307,7 @@ async function nuevaPass(){
 async function abrirMiRestaurante(user){
   try{
     if(user)UI.user=user;UI.yaAbierto=false;
+    if(await faltaCodigo()){mostrarAuth('codigo');return}
     UI.cuenta=nombreCuenta(UI.user);
     let[rol,lista]=await Promise.all([sb.rpc('mi_rol'),sb.from('restaurantes').select('*').order('nombre')]);
     const cs='sesion_'+UI.user.id;
@@ -432,13 +436,14 @@ function limpiarSesion(){
 // Cada usuario puede cambiar su propia contraseña (necesita la sesión abierta)
 async function cambiarMiClave(){
   const prom=dialogo({html:`<b>${I('key')} Cambiar mi contraseña</b><div style="margin-top:12px;text-align:left">
-      <div class="cfg-row"><label for="mc-1">Nueva contraseña (mínimo 6 caracteres)</label><input type="password" id="mc-1" autocomplete="new-password"></div>
+      <div class="cfg-row"><label for="mc-1">Nueva contraseña (mínimo 10 caracteres)</label><input type="password" id="mc-1" autocomplete="new-password"></div>
       <div class="cfg-row"><label for="mc-2">Repítela</label><input type="password" id="mc-2" autocomplete="new-password"></div></div>`,
     botones:[{texto:'Cancelar',valor:null},{texto:'Cambiar',valor:'ok',clase:'btn-azul'}]});
   // Leer los campos antes de que el diálogo se cierre
   let a='',b='';$('dlg-botones').addEventListener('click',()=>{a=$('mc-1').value;b=$('mc-2').value},{capture:true,once:true});
   if(await prom!=='ok')return;
-  if(a.length<6)return toast('La contraseña necesita al menos 6 caracteres',true);
+  if(a.length<10)return toast('La contraseña necesita al menos 10 caracteres',true);
+  if(UI.cuenta&&UI.cuenta.length>=4&&a.toLowerCase().includes(UI.cuenta.split('@')[0].toLowerCase()))return toast('La contraseña no puede llevar tu nombre de usuario',true);
   if(a!==b)return toast('Las dos contraseñas no coinciden',true);
   const{error}=await sb.auth.updateUser({password:a});
   if(error)return toast(/different|same/i.test(error.message)?'La nueva contraseña tiene que ser distinta de la actual':error.message,true);

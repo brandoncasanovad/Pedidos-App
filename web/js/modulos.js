@@ -286,10 +286,10 @@ function pintarFunciones(){
     <div class="lz-panel"><div class="lz-hoja-in">
       ${bit?'<section class="lz-bit" id="lz-bit" aria-label="Bitácora"></section><div id="lz-prox"></div>':''}
       <div class="lz-funciones">${otras.map(k=>`<button class="lz-card" onclick="elegirModulo('${k}')"><b>${I(MODULOS[k].icono)}${MODULOS[k].nombre}</b><span class="lz-estado" id="lz-est-${k}"></span></button>`).join('')}</div>
-      <div id="lz-push"></div>
+      <div id="lz-dos"></div><div id="lz-push"></div>
     </div></div>`;
   if(bit){pintarInicioBit();cargarInicioBit()}
-  estadosFunciones(mods);ofrecerPush();
+  estadosFunciones(mods);ofrecerDosPasos();ofrecerPush();
 }
 // Una línea de estado por función: lo pendiente o «Al día» (si no se ha podido mirar, se queda en blanco)
 async function estadosFunciones(mods){

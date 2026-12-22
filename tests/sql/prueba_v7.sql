@@ -81,7 +81,7 @@ select admin_bloquear_usuario('sala2', false);
 select pg_temp.espera(not (select bloqueado from admin_usuarios() where usuario = 'sala2'), 'sala2 desbloqueado');
 select pg_temp.falla($$select admin_bloquear_usuario('maestro@x', true)$$, 'el maestro no se bloquea a sí mismo');
 select admin_editar_usuario('sala2', 'restaurante', array['11111111-0000-0000-0000-000000000001']::uuid[], '{"pedidos":true,"mermas":true}'::jsonb);
-select admin_cambiar_clave('sala2', 'nueva123');
+select admin_cambiar_clave('sala2', 'otra-prueba-9');
 select pg_temp.espera((select string_agg(accion, ',' order by id) from admin_registro where usuario = 'sala2') = 'bloquear,desbloquear,editar,contraseña', 'registro de administración completo');
 select pg_temp.espera((select detalle->'despues'->'permisos'->>'mermas' from admin_registro where accion = 'editar') = 'true', 'el registro guarda los permisos nuevos');
 select pg_temp.espera((select detalle::text from admin_registro where accion = 'contraseña') not like '%nueva123%', 'la contraseña nunca se guarda');
