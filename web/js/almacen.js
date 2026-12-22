@@ -181,19 +181,20 @@ function renderAlbaranes(){
   if(fpv.value)albs=albs.filter(a=>a.pv_id===fpv.value);
   if(forg.value)albs=albs.filter(a=>a.origen===forg.value);
   const fe=$('f-est').value;if(fe)albs=albs.filter(a=>a.estado===fe);
-  const L=$('lista-albaranes');
-  if(!albs.length){L.innerHTML='<div class="empty"><span class="ico"><svg class="ic"><use href="#i-inbox"/></svg></span>No hay albaranes</div>';return}
+  const L=$('lista-albaranes'),chips=DB.albaranes.length?chipsSap('albaran',albs.filter(a=>!a.sap_at).length):'';
+  albs=albs.filter(a=>pasaSap(a,true));
+  if(!albs.length){L.innerHTML=chips+'<div class="empty"><span class="ico"><svg class="ic"><use href="#i-inbox"/></svg></span>No hay albaranes</div>';return}
   const bm={completo:'<span class="badge b-v">Completo</span>',parcial:'<span class="badge b-am">Parcial</span>',incidencias:'<span class="badge b-r">Con incidencias</span>'};
-  L.innerHTML=albs.map(a=>{
+  L.innerHTML=chips+albs.map(a=>{
     const open=UI.albAbiertos.has(a.id);
-    return `<div class="card">
+    return `<div class="card${claseSap(a)}">
       <div class="phead" onclick="toggleAlb('${a.id}')">
         <div class="pavatar"><svg class="ic"><use href="#i-file"/></svg></div>
         <div class="pinfo">
           <div class="ptitle">${chipRest(a.restaurante_id)}${esc(a.pv_nombre)} <span class="alb-num">${esc(a.numero)}</span>${a.origen?` <span class="badge b-origen">${esc(a.origen)}</span>`:''}</div>
           <div class="pmeta">${fechaES(a.creado)} ${bm[a.estado]||''}</div>
         </div><span class="chev">${open?'▲':'▼'}</span>
-      </div>
+      </div>${pieSap('albaran',a,true)}
       <div class="pbody ${open?'open':''}">
         ${open?htmlAlbaran(a):''}
         <div class="me-pie-g" style="margin-top:10px;padding:0"><button class="btn btn-borde btn-sm" onclick="imprimirAlbaran('${a.id}')"><svg class="ic"><use href="#i-printer"/></svg> Imprimir / PDF</button><button class="btn btn-borde btn-sm" onclick="tablaAlbaran('${a.id}')">${I('grid')} Ver tabla</button>${puedeBorrarHist()&&a.pedido_id?`<button class="btn-link rojo" onclick="borrarHistorico('pedido','${a.pedido_id}','el pedido ${esc(a.numero||'').replace(/'/g,'')} y su albarán',()=>{cargarAlbaranes();if(typeof cargarPedidos==='function')cargarPedidos()})">${I('trash')} Borrar</button>`:''}</div>

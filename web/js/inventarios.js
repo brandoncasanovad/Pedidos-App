@@ -405,11 +405,11 @@ async function cargarHistoricoInv(){
 }
 function renderHistoricoInv(){
   const c=$('iv-historico');if(!c)return;
-  const f=INV.fHist||'';const L=(INV.hist||[]).filter(i=>!f||i.ubicacion_id===f);
+  const f=INV.fHist||'';const U=(INV.hist||[]).filter(i=>!f||i.ubicacion_id===f),listo=i=>i.estado==='cerrado',L=U.filter(i=>pasaSap(i,listo(i)));
   const ubs=[...new Map((INV.hist||[]).map(i=>[i.ubicacion_id,i.ubicacion_nombre])).entries()];
   const resp=(UI.P||{}).catalogo||UI.rol?.superadmin;
-  c.innerHTML=`<div class="filtros"><select onchange="INV.fHist=this.value;renderHistoricoInv()"><option value="">Todas las ubicaciones</option>${ubs.map(([id,n])=>`<option value="${id}" ${id===f?'selected':''}>${esc(n)}</option>`).join('')}</select></div>
-    ${L.map(i=>{const[et,ec]=ESTADO_INV[i.estado];return `<div class="card"><div class="iv-hist">
+  c.innerHTML=`<div class="filtros"><select onchange="INV.fHist=this.value;renderHistoricoInv()"><option value="">Todas las ubicaciones</option>${ubs.map(([id,n])=>`<option value="${id}" ${id===f?'selected':''}>${esc(n)}</option>`).join('')}</select></div>${chipsSap('inventario',U.filter(i=>listo(i)&&!i.sap_at).length)}
+    ${L.map(i=>{const[et,ec]=ESTADO_INV[i.estado];return `<div class="card${claseSap(i)}"><div class="iv-hist">
       <div class="iv-hist-txt"><b>${esc(i.ubicacion_nombre||'')} · ${fechaInv(i.fecha)}</b> <span class="badge ${ec}">${et}</span>${i.tipo==='parcial'?' <span class="badge">Parcial</span>':''}
         <small>${i.cerrado_por?'Cerrado por '+esc(corto86(i.cerrado_por))+' · '+fechaCorta(i.cerrado_at):i.creado_por?'Empezado por '+esc(corto86(i.creado_por)):''}${i.exportado_at?' · exportado '+fechaCorta(i.exportado_at):''}${i.reabierto_por?' · reabierto por '+esc(corto86(i.reabierto_por)):''}${i.anulado_por?' · anulado por '+esc(corto86(i.anulado_por)):''}</small></div>
       <div class="iv-hist-acc">
@@ -418,7 +418,7 @@ function renderHistoricoInv(){
         ${i.estado==='cerrado'?`<button class="btn btn-borde btn-sm" onclick="exportarInventario('${i.id}')">${I('download')} Excel</button>`:''}
         ${i.estado==='cerrado'&&resp?`<button class="btn-link" onclick="reabrirInv('${i.id}')">Reabrir</button>`:''}
         ${i.estado==='cerrado'&&resp?`<button class="btn-link rojo" onclick="anularInvHist('${i.id}')">Anular</button>`:''}
-        ${puedeBorrarHist()&&i.estado!=='abierto'?`<button class="btn-link rojo" onclick="borrarHistorico('inventario','${i.id}','el inventario de ${esc(i.ubicacion_nombre||'').replace(/'/g,'')} del ${fechaInv(i.fecha)}',cargarHistoricoInv)">${I('trash')} Borrar</button>`:''}</div></div></div>`}).join('')||'<div class="empty">Todavía no hay inventarios.</div>'}`;
+        ${puedeBorrarHist()&&i.estado!=='abierto'?`<button class="btn-link rojo" onclick="borrarHistorico('inventario','${i.id}','el inventario de ${esc(i.ubicacion_nombre||'').replace(/'/g,'')} del ${fechaInv(i.fecha)}',cargarHistoricoInv)">${I('trash')} Borrar</button>`:''}</div></div>${pieSap('inventario',i,listo(i))}</div>`}).join('')||`<div class="empty">${U.length?'Nada en este filtro.':'Todavía no hay inventarios.'}</div>`}`;
 }
 async function verInventario(id){
   const i=(INV.hist||[]).find(x=>x.id===id);
@@ -431,7 +431,7 @@ async function verInventario(id){
     </tbody></table></div>`,botones:[{texto:'Cerrar',valor:null,clase:'btn-azul'}]});
 }
 async function reabrirInv(id){
-  if(!await confirmar('¿Reabrir este inventario para corregirlo? Queda registrado quién lo reabre. Al cerrarlo de nuevo se vuelve a exportar.','Reabrir'))return;
+  if(!await confirmar('¿Reabrir este inventario para corregirlo? Queda registrado quién lo reabre. Al cerrarlo de nuevo se vuelve a exportar y habrá que marcarlo otra vez como cargado en SAP.','Reabrir'))return;
   const{error}=await sb.rpc('inventario_estado',{p_inventario:id,p_estado:'abierto'});
   if(error)return toast(error.message,true);
   const i=(INV.hist||[]).find(x=>x.id===id);if(i){INV.ubic=i.ubicacion_id;lsSet('inv_ubic_'+RM.id,i.ubicacion_id)}

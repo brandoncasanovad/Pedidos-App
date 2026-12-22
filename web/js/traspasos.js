@@ -308,12 +308,13 @@ function tarjetaHistTr(t){
   const quien=rest?(soyOrig?'Enviado por '+esc(corto86(t.creado_por||'')):'Lo envió '+esc(t.origen_nombre||'')+(t.creado_por?' ('+esc(corto86(t.creado_por))+')':'')):'Almacén · '+esc(corto86(t.creado_por||''));
   const lin=l=>{const falta=l.recibido!=null&&Number(l.recibido)<Number(l.cantidad);
     return `<div class="me-linea"><span class="me-linea-txt"><b>${esc(l.nombre)}</b><small>SAP ${esc(l.id_sap||'')} · ${esc(l.area||'')}${l.en_destino?'':' · <span class="rojo">'+esc(t.destino_nombre||'')+' no lo tenía</span>'}${falta?' · <span class="rojo">llegaron '+fmtNum(l.recibido)+'</span>':''}</small></span><span class="me-linea-cant"><b>${fmtNum(l.cantidad)}</b><small>${esc(l.formato||'')}</small></span></div>`};
-  return `<div class="card tr-hist ${t.anulado_at?'anulado':''} ${recibir?'tr-hist-pend':''}">
+  return `<div class="card tr-hist${claseSap(t)} ${t.anulado_at?'anulado':''} ${recibir?'tr-hist-pend':''}">
     <button class="tr-hist-cab" onclick="TRA.abiertos.has('${t.id}')?TRA.abiertos.delete('${t.id}'):TRA.abiertos.add('${t.id}');pintarHistTraspasos()" aria-expanded="${open}">
       <span class="tr-hist-dea"><span class="tr-n" style="--rc:${esc(de?.color||'#334155')}">${esc(t.origen_nombre||'')}</span>${I('chevron-right')}<span class="tr-n" style="--rc:${esc(a?.color||'#334155')}">${esc(t.destino_nombre||'')}</span></span>
       <small>${fechaCorta(t.creado)} · ${L.length} ${L.length===1?'artículo':'artículos'} · ${quien}${t.nota?' · '+esc(t.nota):''}</small>
       ${t.recibido_at?`<small>Recibido ${fechaCorta(t.recibido_at)} por ${esc(corto86(t.recibido_por||''))}${t.nota_recepcion?' · '+esc(t.nota_recepcion):''}</small>`:''}
       ${estadoTr(t)}</button>
+    ${recibir?'':pieSap('traspaso',t,puedeExcel)}
     ${open?`<div class="me-lineas">${L.map(lin).join('')}</div>
       ${t.anulado_at?`<p class="muted" style="padding:0 14px 12px">Anulado por ${esc(corto86(t.anulado_por||''))}${t.anulado_motivo?': '+esc(t.anulado_motivo):''}</p>`:''}
       ${recibir?`<div class="me-pie-g"><button class="btn me-anotar-b" onclick="recibirTraspaso('${t.id}')">${I('package-check')} Confirmar recepción</button></div>`
@@ -322,9 +323,9 @@ function tarjetaHistTr(t){
 }
 function pintarHistTraspasos(){
   const c=$('tr-historico');if(!c)return;
-  const pend=pendientesTr(),resto=TRA.hist.filter(t=>!pend.includes(t));
-  c.innerHTML=(pend.length?`<h3 class="sec-t">${I('inbox')} Por recibir</h3>${pend.map(tarjetaHistTr).join('')}${resto.length?'<h3 class="sec-t">Histórico</h3>':''}`:'')+
-    (resto.map(tarjetaHistTr).join('')||(pend.length?'':'<div class="empty">Todavía no hay traspasos.</div>'));
+  const pend=pendientesTr(),todos=TRA.hist.filter(t=>!pend.includes(t)),listo=t=>!t.anulado_at&&(enAlm()?t.iniciado_por!=='restaurante':!!R&&t.origen_id===R.id),resto=todos.filter(t=>pasaSap(t,listo(t)));
+  c.innerHTML=(pend.length?`<h3 class="sec-t">${I('inbox')} Por recibir</h3>${pend.map(tarjetaHistTr).join('')}${todos.length?'<h3 class="sec-t">Histórico</h3>':''}`:'')+(todos.length?chipsSap('traspaso',todos.filter(t=>listo(t)&&!t.sap_at).length):'')+
+    (resto.map(tarjetaHistTr).join('')||(todos.length?'<div class="empty">Nada en este filtro.</div>':pend.length?'':'<div class="empty">Todavía no hay traspasos.</div>'));
 }
 // Recepción: por defecto llegó todo; se corrige lo que no llegó
 async function recibirTraspaso(id){

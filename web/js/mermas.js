@@ -418,21 +418,23 @@ async function cargarHistoricoMermas(){
 function pintarHistoricoMermas(){
   const c=$('me-historico');if(!c)return;
   const per=[['7d','7 días'],['30d','30 días'],['90d','3 meses'],['ano','Último año']];
-  c.innerHTML=`<div class="chips">${per.map(([k,t])=>`<button class="chip ${MER.periodo===k?'active':''}" onclick="MER.periodo='${k}';cargarHistoricoMermas()">${t}</button>`).join('')}</div>
-    ${MER.jornadas.map(j=>{
+  const nl=j=>(MER.lineasHist||[]).some(m=>m.jornada_id===j.id&&!m.anulada_at),listo=j=>j.estado==='cerrada'&&nl(j);
+  c.innerHTML=`<div class="chips">${per.map(([k,t])=>`<button class="chip ${MER.periodo===k?'active':''}" onclick="MER.periodo='${k}';cargarHistoricoMermas()">${t}</button>`).join('')}</div>${chipsSap('merma',MER.jornadas.filter(j=>listo(j)&&!j.sap_at).length)}
+    ${MER.jornadas.filter(j=>pasaSap(j,listo(j))).map(j=>{
       const L=(MER.lineasHist||[]).filter(m=>m.jornada_id===j.id),V=L.filter(m=>!m.anulada_at),open=MER.abiertas.has(j.id);
       const pm={};V.forEach(m=>pm[m.motivo]=(pm[m.motivo]||0)+1);
       const est=j.estado==='abierta'?'<span class="badge b-am">Abierta</span>':j.enviada_at?'<span class="badge b-v">Enviada</span>':'<span class="badge b-az">Cerrada · sin enviar</span>';
-      return `<div class="card me-jor">
+      return `<div class="card me-jor${claseSap(j)}">
         <button class="me-jor-cab" onclick="MER.abiertas.has('${j.id}')?MER.abiertas.delete('${j.id}'):MER.abiertas.add('${j.id}');pintarHistoricoMermas()" aria-expanded="${open}">
           <span><b>${new Date(j.fecha+'T12:00').toLocaleDateString('es-ES',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})}</b>
           <small>${V.length} ${V.length===1?'merma':'mermas'}${j.cerrada_at?' · '+(j.automatico?'cierre automático':'cerrada por '+esc(j.cerrada_por||'')):''}${j.enviada_at?' · enviada por '+esc(corto86(j.enviada_por||'')):''}</small>
           <small>${Object.entries(pm).sort().map(([k,n])=>`<span class="me-cod-s">${k}</span>×${n}`).join(' ')}</small></span>
           ${est}</button>
+        ${pieSap('merma',j,listo(j))}
         ${open?`<div class="me-lineas">${L.map(m=>`<div class="me-linea ${m.anulada_at?'anulada':''}"><span class="me-cod">${esc(m.motivo)}</span>
             <button class="me-linea-txt" onclick="verLineaMerma('${m.id}',true)"><b>${esc(m.nombre)}</b><small>${esc(m.zona||'—')} · ${horaES(m.fecha)}${m.anulada_at?' · <span class="rojo">anulada</span>':''}</small></button><span class="me-linea-cant"><b>${fmtNum(m.cantidad)}</b><small>${esc(m.formato||'')}</small></span></div>`).join('')||'<div class="empty">Sin mermas.</div>'}</div>
           <div class="me-pie-g">${V.length?`<button class="btn btn-borde btn-sm" onclick="tablaJornada('${j.id}')">${I('grid')} Ver tabla</button>`:''}${j.estado==='cerrada'&&V.length?`<button class="btn btn-borde btn-sm" onclick="excelJornada('${j.id}')">${I('download')} Excel SAP</button><button class="btn btn-azul btn-sm" onclick="correoJornada('${j.id}')">${I('mail')} Enviar por correo</button>`:''}${puedeBorrarHist()&&j.estado==='cerrada'?`<button class="btn-link rojo" onclick="borrarHistorico('merma','${j.id}','la jornada de mermas del ${new Date(j.fecha+'T12:00').toLocaleDateString('es-ES')} (${V.length} ${V.length===1?'merma':'mermas'})',cargarHistoricoMermas)">${I('trash')} Borrar</button>`:''}</div>`:''}
-      </div>`}).join('')||'<div class="empty">No hay jornadas en este periodo.</div>'}`;
+      </div>`}).join('')||`<div class="empty">${MER.jornadas.length?'Nada en este filtro.':'No hay jornadas en este periodo.'}</div>`}`;
 }
 // ---------- Ajustes de Mermas: correo del restaurante y motivos 01–11 ----------
 async function htmlAjustesMermas(){

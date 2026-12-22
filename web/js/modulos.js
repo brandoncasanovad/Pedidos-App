@@ -101,6 +101,30 @@ async function copiarTabla(){
 }
 // ---------- Borrar del histórico (solo el maestro) ----------
 function puedeBorrarHist(){return !!(UI.rol&&UI.rol.superadmin)}
+// ---------- «Cargado en SAP» en los históricos ----------
+// Marca lo que ya se ha pasado a SAP: la tarjeta queda en verde, con quién y cuándo. Se puede quitar.
+const SAP={filtro:'todos',tipos:{
+  inventario:{lista:()=>INV.hist||[],pintar:()=>renderHistoricoInv()},
+  merma:{lista:()=>MER.jornadas||[],pintar:()=>pintarHistoricoMermas()},
+  traspaso:{lista:()=>TRA.hist||[],pintar:()=>pintarHistTraspasos()},
+  albaran:{lista:()=>DB.albaranes||[],pintar:()=>renderAlbaranes()}}};
+function pieSap(tipo,x,listo){
+  if(x.sap_at)return `<div class="sap-pie"><button class="btn btn-sm btn-verde" onclick="marcarSap('${tipo}','${x.id}',false,this)" aria-pressed="true">${I('check-circle')} Cargado en SAP</button><small>${fechaCorta(x.sap_at)}${x.sap_por?' · '+esc(corto86(x.sap_por)):''}</small></div>`;
+  return listo?`<div class="sap-pie"><button class="btn btn-sm btn-borde" onclick="marcarSap('${tipo}','${x.id}',true,this)" aria-pressed="false">${I('check')} Marcar como cargado en SAP</button></div>`:'';
+}
+function claseSap(x){return x.sap_at?' sap-ok':''}
+function chipsSap(tipo,pendientes){
+  return `<div class="chips">${[['todos','Todos'],['no','Por cargar'+(pendientes?' ('+pendientes+')':'')],['si','Cargados en SAP']].map(([k,t])=>`<button class="chip ${SAP.filtro===k?'active':''}" onclick="SAP.filtro='${k}';SAP.tipos['${tipo}'].pintar()">${t}</button>`).join('')}</div>`;
+}
+function pasaSap(x,listo){return SAP.filtro==='todos'||(SAP.filtro==='si'?!!x.sap_at:!x.sap_at&&listo)}
+async function marcarSap(tipo,id,si,b){
+  if(!si&&!await confirmar('¿Quitar la marca de «Cargado en SAP»? En SAP no cambia nada.','Quitar la marca'))return;
+  if(b)b.disabled=true;
+  const{data,error}=await sb.rpc('sap_marcar',{p_tipo:tipo,p_id:id,p_cargado:si,p_persona:(!enAlm()&&DEV.persona)||null});
+  if(error){if(b)b.disabled=false;return toast(error.message,true)}
+  const x=SAP.tipos[tipo].lista().find(y=>y.id===id);if(x)Object.assign(x,data);
+  toast(si?I('check')+' Marcado como cargado en SAP':'Marca quitada');SAP.tipos[tipo].pintar();
+}
 async function borrarHistorico(tipo,id,que,despues){
   if(!puedeBorrarHist())return;
   if(!await confirmar(`¿Borrar ${que}?\n\nSe borra para siempre del histórico y no se puede deshacer. Si ya se pasó a SAP, allí no cambia nada. Queda anotado en el historial de administración.`,'Borrar para siempre',true))return;
