@@ -28,8 +28,8 @@ with sync_playwright() as p:
 
   # Al abrir, el almacén ve «¿Qué vas a hacer?» con sus cuatro funciones (como los restaurantes)
   espera(pg.evaluate('UI.modulo') is None and pg.evaluate("document.body.classList.contains('lanzador-on')"),'al abrir, el almacén ve «¿Qué vas a hacer?»')
-  espera(pg.evaluate('modulosDisponibles()')==['pedidos','mermas','inventarios','traspasos'],'el almacén tiene Pedidos, Mermas, Inventarios y Traspasos')
-  espera(pg.locator('.lz-card').count()==4 and pg.locator('.lz-card:has-text("Traspasos")').count()==1,'cuatro tarjetas, con Traspasos')
+  espera(pg.evaluate('modulosDisponibles()')==['pedidos','mermas','inventarios','traspasos','bitacora'],'el almacén tiene sus cinco funciones')
+  espera(pg.locator('.lz-card').count()==5 and pg.locator('.lz-card:has-text("Traspasos")').count()==1,'cinco tarjetas, con Traspasos y Bitácora')
   pg.screenshot(path=str(OUT/'almacen_funciones.png'))
   pg.click('.lz-card:has-text("Pedidos")');pg.wait_for_timeout(600)
   espera(pg.evaluate('UI.tab')==1,'Pedidos lleva a preparar pedidos (Almacén)')
@@ -130,7 +130,7 @@ with sync_playwright() as p:
   espera(pg.evaluate('pasoTr()')==1 and pg.evaluate('marcadasTr().length')==0,'cancelar vuelve a empezar (con confirmación)')
   # Histórico
   pg.evaluate("subTraspasos('historico')");pg.wait_for_timeout(700)
-  espera(pg.locator('.tr-hist').count()==1 and 'Exportado' in pg.inner_text('.tr-hist'),'histórico con el traspaso exportado')
+  espera(pg.locator('.tr-hist').count()==1 and 'Por cargar' in pg.inner_text('.tr-hist'),'histórico con el traspaso, por cargar en SAP')
   pg.click('.tr-hist-cab');pg.wait_for_timeout(300)
   espera('Bar Dos no lo tenía' in pg.inner_text('.tr-hist'),'el histórico recuerda lo que el destino no tenía')
   pg.screenshot(path=str(OUT/'traspaso_historico.png'))

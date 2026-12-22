@@ -13,7 +13,7 @@ const MODULOS={
   bitacora:{nombre:'Bitácora',icono:'note',txt:'Tareas de apertura y cierre, notas, averías y calendario del mes'}
 };
 // Lo que hace cada función vista desde el almacén
-const TXT_ALM={traspasos:'Pasar mercancía de un restaurante a otro',pedidos:'Preparar los pedidos de los restaurantes, albaranes y lista 86',mermas:'Mermas de cada restaurante por área, con Excel por área',inventarios:'Contar el surtido de cada restaurante por área'};
+const TXT_ALM={bitacora:'Tareas de apertura y cierre del almacén, notas, averías y calendario',traspasos:'Pasar mercancía de un restaurante a otro',pedidos:'Preparar los pedidos de los restaurantes, albaranes y lista 86',mermas:'Mermas de cada restaurante por área, con Excel por área',inventarios:'Contar el surtido de cada restaurante por área'};
 // En el almacén, Mermas e Inventario trabajan sobre el restaurante elegido en los chips (RM);
 // en un restaurante, RM es el propio restaurante (R).
 function enAlm(){return typeof vistaAlmacen==='function'&&vistaAlmacen()}
@@ -149,7 +149,7 @@ async function excelsPorArea(tipo,rest,fecha,quien,cols,filas,anchos,extraCab){
 // ---------- Módulos disponibles para la cuenta en este restaurante ----------
 function modulosDisponibles(){
   if(!R)return [];
-  if(vistaAlmacen()){const P=UI.P||{};return ['pedidos',...(P.mermas?['mermas']:[]),...(P.inventarios?['inventarios']:[]),...(P.traspasos?['traspasos']:[])]}
+  if(vistaAlmacen()){const P=UI.P||{};return ['pedidos',...(P.mermas?['mermas']:[]),...(P.inventarios?['inventarios']:[]),...(P.traspasos?['traspasos']:[]),...(P.bitacora?['bitacora']:[])]}
   const P=UI.P||{},m=[];
   if(P.pedidos||P.almacen||P.albaranes||P.informes||P.catalogo)m.push('pedidos');
   if(P.mermas||P.caducidades)m.push('mermas');
@@ -252,40 +252,69 @@ function pintarFunciones(){
       `<div class="lz-hola"><span class="lz-ini">${esc((nombre||(R?(vistaAlmacen()?'Almacén':R.nombre):'?')).charAt(0).toUpperCase())}</span><span><b>${nombre?'Hola, '+esc(nombre):esc(R?(vistaAlmacen()?'Almacén':R.nombre):'Wareorders')}</b><small>${esc(R?(vistaAlmacen()?'Almacén':R.nombre):'')}${usaQuien()&&DEV.origen?' · '+esc(DEV.origen):''}</small></span></div>`)+
     `<div class="lz-hoja lz-hoja-gris"><div class="lz-hoja-in">
       <h1 class="lz-tit">¿Qué vas a hacer?</h1>
+      <div id="lz-push"></div>
       <div class="lz-funciones">${mods.map(k=>`<button class="lz-fun lz-card" onclick="elegirModulo('${k}')"><span class="lz-fun-ico">${I(MODULOS[k].icono)}</span>
         <span class="lz-fun-txt"><b>${MODULOS[k].nombre}</b><small>${vistaAlmacen()&&TXT_ALM[k]||MODULOS[k].txt}</small><span class="lz-estado" id="lz-est-${k}"></span></span>${I('chevron-right')}</button>`).join('')}</div>
       ${multi?`<button class="btn-link lz-cambiar" onclick="mostrarSelector()">${I('swap')} Cambiar de restaurante</button>`:''}
     </div></div>`;
-  estadosFunciones(mods);
+  estadosFunciones(mods);ofrecerPush();
 }
 // Una línea de estado por función (si falla o no hay nada que contar, no se muestra)
 async function estadosFunciones(mods){
-  if(!R||vistaAlmacen())return;
-  const pon=(k,t,cl)=>{const e=$('lz-est-'+k);if(e&&t){e.textContent=t;e.className='lz-estado badge '+(cl||'')}};
+  if(!R)return;
+  const alm=vistaAlmacen(),pon=(k,t,cl)=>{const e=$('lz-est-'+k);if(e&&t){e.textContent=t;e.className='lz-estado badge '+(cl||'')}};
   try{
-    if(mods.includes('pedidos')){
+    const C=await porCargarSap(mods,alm),txt=n=>n?n+(n===1?' operación por cargar':' operaciones por cargar'):'',une=(...t)=>t.filter(Boolean).join(' · ');
+    if(mods.includes('pedidos')&&alm)pon('pedidos',txt(C.pedidos),'b-az');
+    if(mods.includes('pedidos')&&!alm){
       const F=(DB.faltantes||[]).filter(f=>!f.resuelto_at&&f.restaurante_id===R.id).length;
       const{count}=await sb.from('pedidos').select('id',{count:'exact',head:true}).eq('restaurante_id',R.id).eq('estado','pendiente');
-      pon('pedidos',count?count+(count===1?' pedido en curso':' pedidos en curso'):F?F+(F===1?' producto en el 86':' productos en el 86'):'',count?'b-am':'b-r');
+      pon('pedidos',une(count?count+(count===1?' pedido en curso':' pedidos en curso'):F?F+(F===1?' producto en el 86':' productos en el 86'):'',txt(C.pedidos)),count?'b-am':F?'b-r':'b-az');
     }
     if(mods.includes('mermas')){
-      const{count}=await sb.from('mermas').select('id',{count:'exact',head:true}).eq('restaurante_id',R.id).is('exportada_at',null).is('anulada_at',null);
-      pon('mermas',count?count+' sin exportar':'','b-az');
+      pon('mermas',txt(C.mermas),'b-az');
     }
     if(mods.includes('inventarios')){
-      const{count}=await sb.from('inventarios').select('id',{count:'exact',head:true}).eq('restaurante_id',R.id).in('estado',['abierto','revision']);
-      pon('inventarios',count?count+(count===1?' inventario abierto':' inventarios abiertos'):'','b-v');
+      const n=C.abiertos;pon('inventarios',une(n?n+(n===1?' abierto':' abiertos'):'',txt(C.inventarios)),C.inventarios?'b-az':'b-v');
     }
     if(mods.includes('traspasos')){
-      const{count}=await sb.from('traspasos').select('id',{count:'exact',head:true}).eq('destino_id',R.id).eq('estado','enviado').is('anulado_at',null);
-      pon('traspasos',count?count+(count===1?' por recibir':' por recibir'):'','b-am');pintarDotTr(count||0);
+      const{count}=alm?{count:0}:await sb.from('traspasos').select('id',{count:'exact',head:true}).eq('destino_id',R.id).eq('estado','enviado').is('anulado_at',null);
+      pon('traspasos',une(count?count+' por recibir':'',txt(C.traspasos)),count?'b-am':'b-az');pintarDotTr(count||0);
     }
     if(mods.includes('bitacora')){
-      const{data}=await sb.rpc('bitacora_dia',{p_restaurante:R.id});
+      await cargarLocalesBit();
+      const{data}=idBit()?await sb.rpc('bitacora_dia',{p_restaurante:idBit()}):{data:null};
       if(data){const n=data.tareas.filter(t=>!t.hecha_at).length,a=data.averias.length;pon('bitacora',data.pendiente?'Relevo por leer':n?n+(n===1?' tarea por hacer':' tareas por hacer'):a?a+(a===1?' avería abierta':' averías abiertas'):'',data.pendiente||n?'b-am':'b-r')}
     }
   }catch(e){}
 }
+// Lo terminado que nadie ha marcado como «Cargado en SAP» (lo mismo que el filtro «Por cargar» de cada histórico)
+async function porCargarSap(mods,alm){
+  const ids=alm?(UI.restaurantes||[]).map(r=>r.id):[R.id],C={pedidos:0,mermas:0,inventarios:0,abiertos:0,traspasos:0};
+  const P=UI.P||{},todo=q=>cargarTodasLasFilas(q);
+  await Promise.all([
+    mods.includes('pedidos')&&(P.albaranes||alm)?todo(()=>sb.from('albaranes').select('id').in('restaurante_id',ids).is('sap_at',null).order('id')).then(L=>{C.pedidos=L.length}):0,
+    mods.includes('mermas')&&P.mermas?(async()=>{
+      const J=await todo(()=>sb.from('mermas_jornadas').select('id,del_almacen').in('restaurante_id',ids).eq('estado','cerrada').is('sap_at',null).order('id')),j=J.filter(x=>!!x.del_almacen===alm).map(x=>x.id),con=new Set();
+      for(let i=0;i<j.length;i+=100)(await todo(()=>sb.from('mermas').select('id,jornada_id').in('jornada_id',j.slice(i,i+100)).is('anulada_at',null).order('id'))).forEach(m=>con.add(m.jornada_id));
+      C.mermas=con.size})():0,
+    mods.includes('inventarios')?(async()=>{
+      const[U,V]=await Promise.all([todo(()=>sb.from('ubicaciones').select('id,del_almacen').in('restaurante_id',ids).order('id')),todo(()=>sb.from('inventarios').select('id,ubicacion_id,estado,sap_at').in('restaurante_id',ids).in('estado',['abierto','revision','cerrado']).order('id'))]);
+      const mias=new Set(U.filter(u=>!!u.del_almacen===alm).map(u=>u.id)),L=V.filter(i=>mias.has(i.ubicacion_id));
+      C.inventarios=L.filter(i=>i.estado==='cerrado'&&!i.sap_at).length;C.abiertos=L.filter(i=>i.estado!=='cerrado').length})():0,
+    mods.includes('traspasos')?todo(()=>sb.from('traspasos').select('id,origen_id,iniciado_por').in('origen_id',ids).is('sap_at',null).is('anulado_at',null).order('id')).then(L=>{C.traspasos=L.filter(t=>!alm||t.iniciado_por!=='restaurante').length}):0]);
+  return C;
+}
+// Recordatorio para activar las notificaciones en este dispositivo (el permiso solo lo puede dar quien lo usa)
+async function ofrecerPush(){
+  const c=$('lz-push');if(!c||typeof Notification==='undefined'&&!esIphoneSinInstalar())return;
+  if(Date.now()-lsGet('push_luego',0)<7*864e5)return;
+  if(!esIphoneSinInstalar()&&(!pushDisponible()||Notification.permission==='denied'||await pushActiva()))return;
+  if($('lz-push')!==c)return;
+  c.innerHTML=`<div class="lz-push">${I('bell')}<span><b>Activa los avisos en este dispositivo</b><small>Tareas, averías, pedidos y traspasos, aunque la app esté cerrada.</small></span>
+    <span class="lz-push-b"><button class="btn btn-azul btn-sm" onclick="alternarPush().then(ofrecerPushOtra)">Activar</button><button class="btn-link" onclick="lsSet('push_luego',Date.now());$('lz-push').innerHTML=''">Ahora no</button></span></div>`;
+}
+function ofrecerPushOtra(){const c=$('lz-push');if(c)c.innerHTML='';ofrecerPush()}
 function ocultarLanzador(){document.body.classList.remove('lanzador-on')}
 function elegirModulo(m){
   UI.modulo=m;ocultarLanzador();

@@ -15,7 +15,7 @@ const T={restaurantes:window.__SINREST?[]:[{id:'r1',nombre:'Bar Uno',color:'#c24
  pedidos:window.__PED||[{id:'p1',restaurante_id:'r1',estado:'pendiente',creado:hace(0),origen:'SALA',items:[{nombre:'Cerveza',cantidad:2}]}],
  albaranes:[],caducidades:[],plantillas:[],articulos,
  faltantes:[{id:'f1',restaurante_id:'r1',nombre:'Limones',zona:'SALA',origen:'albaran',albaran_numero:'ALB-1004',creado:hace(36e5),creado_por:'almacen1',estado:'pedido'}],
- ubicaciones:[{id:'u-barra',restaurante_id:'r1',nombre:'Barra',orden:1,activo:true},{id:'u-alm',restaurante_id:'r1',nombre:'Almacén',orden:2,activo:true}],
+ ubicaciones:[{id:'u-barra',restaurante_id:'r1',nombre:'Barra',orden:1,activo:true,del_almacen:false},{id:'u-alm',restaurante_id:'r1',nombre:'Almacén',orden:2,activo:true,del_almacen:false}],
  ubicacion_articulos:[{ubicacion_id:'u-barra',articulo_id:'a1',area:'Fruta',orden:1},{ubicacion_id:'u-barra',articulo_id:'a2',area:'Refrescos',orden:2},{ubicacion_id:'u-barra',articulo_id:'a3',area:'Destilados',orden:3}],
  inventarios:[{id:'i-old',restaurante_id:'r1',ubicacion_id:'u-barra',ubicacion_nombre:'Barra',fecha:'2026-11-30',tipo:'completo',estado:'cerrado',creado:hace(12*864e5),creado_por:'barra1',cerrado_at:hace(12*864e5),cerrado_por:'barra1'}],
  inventario_lineas:[{id:'l-old1',inventario_id:'i-old',articulo_id:'a1',nombre:'Limones',area:'Fruta',cantidad:2,formato:'Caja',factor:10},{id:'l-old2',inventario_id:'i-old',articulo_id:'a2',nombre:'Tónica 200 ml',area:'Refrescos',cantidad:3,formato:'Caja',factor:24}],
@@ -54,6 +54,9 @@ const RPC={
    if(a.p_cantidad!==null||a.p_sin_stock){const ar=articulos.find(x=>x.id===a.p_articulo),ua=T.ubicacion_articulos.find(x=>x.articulo_id===a.p_articulo);
    T.inventario_lineas.push({id:'l'+Math.random(),inventario_id:a.p_inventario,articulo_id:a.p_articulo,nombre:ar.nombre,id_sap:ar.id_sap,area:a.p_area||(ua&&ua.area),cantidad:a.p_cantidad||0,formato:a.p_formato,factor:a.p_factor,sin_stock:a.p_sin_stock})}},
  inventario_anadir_areas:a=>{const i=T.inventarios.find(x=>x.id===a.p_inventario);i.areas=[...new Set([...i.areas,...a.p_areas])]},
+ bitacora_locales_ver:()=>{const r=RPC.mi_rol(),L=[...T.restaurantes.map(x=>({id:x.id,nombre:x.nombre,tipo:'restaurante'})),{id:'al1',nombre:'Almacén Central',tipo:'almacen'}];
+   if(r.superadmin)return L.map(l=>({...l,gestion:true}));if(r.tipo==='almacen')return L.filter(l=>l.tipo==='almacen').map(l=>({...l,gestion:false}));
+   return L.filter(l=>r.accesos.some(a=>a.restaurante_id===l.id)).map(l=>({...l,gestion:!!(r.accesos.find(a=>a.restaurante_id===l.id).permisos||{}).bitacora_gestion}))},
  bitacora_dia:a=>{const h=new Date(Date.now()-5*36e5).toISOString().slice(0,10),f=a.p_fecha||h,B=k=>(T['bitacora_'+k]=T['bitacora_'+k]||[]).filter(x=>x.restaurante_id===a.p_restaurante);
    B('plantillas').filter(p=>p.activo!==false&&!T.bitacora_tareas?.some(t=>t.plantilla_id===p.id&&t.fecha===h)).forEach(p=>(T.bitacora_tareas=T.bitacora_tareas||[]).push({id:'bt'+Math.random(),restaurante_id:p.restaurante_id,fecha:h,turno:p.turno,texto:p.texto,plantilla_id:p.id,quitada:false}));
    const t=B('tareas').filter(x=>!x.quitada),n=B('notas'),r=B('relevos'),u=r[r.length-1];

@@ -297,7 +297,7 @@ function estadoTr(t){
     if(t.estado==='incidencias')return '<span class="badge b-r">Recibido con incidencias</span>';
     return '<span class="badge b-v">Recibido</span>';
   }
-  return t.exportado_at?'<span class="badge b-v">Exportado</span>':'<span class="badge b-az">Sin exportar</span>';
+  return t.sap_at?'<span class="badge b-v">Cargado</span>':'<span class="badge b-az">Por cargar</span>';
 }
 function tarjetaHistTr(t){
   const L=TRA.lineas[t.id]||[],open=TRA.abiertos.has(t.id),de=restPorId(t.origen_id),a=restPorId(t.destino_id);

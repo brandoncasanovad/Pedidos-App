@@ -423,7 +423,7 @@ function pintarHistoricoMermas(){
     ${MER.jornadas.filter(j=>pasaSap(j,listo(j))).map(j=>{
       const L=(MER.lineasHist||[]).filter(m=>m.jornada_id===j.id),V=L.filter(m=>!m.anulada_at),open=MER.abiertas.has(j.id);
       const pm={};V.forEach(m=>pm[m.motivo]=(pm[m.motivo]||0)+1);
-      const est=j.estado==='abierta'?'<span class="badge b-am">Abierta</span>':j.enviada_at?'<span class="badge b-v">Enviada</span>':'<span class="badge b-az">Cerrada · sin enviar</span>';
+      const est=j.estado==='abierta'?'<span class="badge b-am">Abierta</span>':j.sap_at?'<span class="badge b-v">Cargada</span>':'<span class="badge b-az">Cerrada · por cargar</span>';
       return `<div class="card me-jor${claseSap(j)}">
         <button class="me-jor-cab" onclick="MER.abiertas.has('${j.id}')?MER.abiertas.delete('${j.id}'):MER.abiertas.add('${j.id}');pintarHistoricoMermas()" aria-expanded="${open}">
           <span><b>${new Date(j.fecha+'T12:00').toLocaleDateString('es-ES',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})}</b>

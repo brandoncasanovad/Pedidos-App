@@ -3,6 +3,7 @@
 //  Turno: relevo del turno anterior, tareas con check, notas y averías.
 //  Mes: calendario de eventos (auditorías, inventarios…). Las tareas de un evento las crea el gerente.
 //  Gerente: tareas predeterminadas de Apertura y Cierre (salen solas), tareas sueltas y cumplimiento.
+//  Cada restaurante y cada almacén (los «locales») tienen la suya; quien gestiona varios puede crear en todos a la vez.
 //  El día de trabajo cambia a las 05:00: el cierre de madrugada es del día anterior.
 // =====================================================================
 
@@ -10,10 +11,37 @@ const TURNOS_BIT={apertura:'Apertura',cierre:'Cierre'};
 const TIPOS_NOTA={averia:'Avería',personal:'Personal',proveedor:'Proveedor',cliente:'Cliente',limpieza:'Limpieza',otro:'Otro'};
 const TIPOS_EVENTO={inventario:['Inventario','#185FA5'],auditoria:['Auditoría','#B5122A'],mantenimiento:['Mantenimiento','#D98A0B'],formacion:['Formación','#0F6E56'],otro:['Otro','#6B7280']};
 const DIAS_BIT=['L','M','X','J','V','S','D'];
-const BIT={sub:'turno',turno:null,fecha:null,dia:null,tipo:'averia',texto:'',foto:null,fotoPrev:null,mes:null,sel:null,eventos:[],tareasEv:[],todos:false,plantillas:[],mesTareas:[]};
+const BIT={sub:'turno',turno:null,fecha:null,dia:null,tipo:'averia',texto:'',foto:null,fotoPrev:null,mes:null,sel:null,eventos:[],tareasEv:[],todos:false,plantillas:[],mesTareas:[],locales:[],localesT:0};
 let bitCarga=0;
 
-function gestionBit(){return !!(UI.P||{}).bitacora_gestion}
+async function cargarLocalesBit(){
+  if(BIT.locales.length&&BIT.cuenta===UI.user?.id&&Date.now()-BIT.localesT<5*60000)return;
+  const{data,error}=await sb.rpc('bitacora_locales_ver');if(error)throw error;
+  BIT.locales=data||[];BIT.localesT=Date.now();BIT.cuenta=UI.user?.id;
+}
+// El local abierto: el restaurante, o la ficha del almacén cuando se está en Almacén
+function localBit(){return BIT.locales.find(l=>vistaAlmacen()?l.tipo==='almacen':R&&l.id===R.id)||null}
+function idBit(){return (localBit()||{}).id}
+function nombreLocalBit(id){return (BIT.locales.find(l=>l.id===id)||{}).nombre||''}
+function gestionBit(){return !!(localBit()||{}).gestion}
+function gestionablesBit(){return BIT.locales.filter(l=>l.gestion)}
+// «Para qué locales»: solo si se gestiona más de uno. Empieza en el local abierto
+function htmlLocalesBit(L,sel){
+  if(L.length<2)return '';
+  return `<div class="bi-locales" role="group" aria-label="Para qué locales"><b>Para qué locales</b><label><input type="checkbox" onchange="document.querySelectorAll('.bl-l').forEach(x=>x.checked=this.checked)"><span>Todos</span></label>
+    ${L.map(l=>`<label><input type="checkbox" class="bl-l" value="${l.id}" ${l.id===sel?'checked':''}><span>${esc(l.nombre)}</span></label>`).join('')}</div>`;
+}
+function leerLocalesBit(sel){const L=[...document.querySelectorAll('.bl-l')];return L.length?L.filter(x=>x.checked).map(x=>x.value):[sel]}
+// Lo creado en varios locales: ¿el cambio es solo aquí o en todos?
+async function alcanceBit(tabla,x,verbo){
+  if(!x.grupo||gestionablesBit().length<2)return 'uno';
+  let q=sb.from(tabla).select('restaurante_id').eq('grupo',x.grupo);
+  q=tabla==='bitacora_eventos'?q.eq('fecha',x.fecha):q.eq('activo',true);
+  const{data}=await q,otros=[...new Set((data||[]).map(y=>y.restaurante_id))].filter(id=>id!==x.restaurante_id&&BIT.locales.some(l=>l.id===id&&l.gestion));
+  if(!otros.length)return 'uno';
+  return dialogo({html:`<b>¿Dónde lo ${verbo}?</b><p class="muted" style="margin-top:8px">También está en ${otros.map(id=>esc(nombreLocalBit(id))).join(', ')}.</p>`,
+    botones:[{texto:'Cancelar',valor:null},{texto:'Solo en '+nombreLocalBit(x.restaurante_id),valor:'uno',clase:'btn-borde'},{texto:'En todos',valor:'grupo',clase:'btn-azul'}]});
+}
 function personaBit(){return DEV.persona||null}
 function hoyBit(){return isoDe(new Date(Date.now()-5*36e5))}
 function fechaBit(iso,op){return new Date(iso+'T12:00').toLocaleDateString('es-ES',op||{weekday:'long',day:'numeric',month:'long'})}
@@ -26,6 +54,10 @@ function soltarBit(){
 function subBitacora(v){BIT.sub=v;cargarBitacora()}
 async function cargarBitacora(){
   if(!R||!(UI.P||{}).bitacora)return;
+  const n=++bitCarga;
+  try{await cargarLocalesBit()}catch(e){if(n===bitCarga)$('bi-'+BIT.sub).innerHTML=`<div class="empty">${esRed(e)?'Sin conexión. La bitácora necesita internet.':esc(e.message||e)}</div>`;return}
+  if(n!==bitCarga)return;
+  if(!localBit()){$('bi-'+BIT.sub).innerHTML=`<div class="empty">${vistaAlmacen()?'Esta cuenta no tiene ficha de almacén.':'No tienes la bitácora de este restaurante.'}</div>`;return}
   if(BIT.sub==='gerente'&&!gestionBit())BIT.sub='turno';
   $('bi-st-gerente').style.display=gestionBit()?'':'none';
   ['turno','mes','gerente'].forEach(k=>{$('bi-st-'+k).classList.toggle('on',k===BIT.sub);$('bi-'+k).style.display=k===BIT.sub?'block':'none'});
@@ -42,7 +74,7 @@ function errorBit(e){toast(esRed(e)?I('wifi-off')+' Sin conexión: inténtalo cu
 // ---------- Turno ----------
 async function cargarTurnoBit(){
   const n=++bitCarga;
-  const{data,error}=await sb.rpc('bitacora_dia',{p_restaurante:R.id,p_fecha:BIT.fecha});
+  const{data,error}=await sb.rpc('bitacora_dia',{p_restaurante:idBit(),p_fecha:BIT.fecha});
   if(n!==bitCarga)return;
   if(error){$('bi-turno').innerHTML=`<div class="empty">${esRed(error)?'Sin conexión. La bitácora necesita internet.':esc(error.message)}</div>`;return}
   BIT.dia=data;
@@ -116,9 +148,9 @@ async function anotarBit(b){
   const texto=BIT.texto.trim();if(!texto)return toast('Escribe qué ha pasado',true);
   b.disabled=true;
   try{
-    const n={restaurante_id:R.id,fecha:BIT.dia.hoy,turno:BIT.turno,tipo:BIT.tipo,texto,persona:personaBit()};
+    const n={restaurante_id:idBit(),fecha:BIT.dia.hoy,turno:BIT.turno,tipo:BIT.tipo,texto,persona:personaBit()};
     if(BIT.foto){
-      const ruta=R.id+'/bitacora-'+nuevoId()+'.jpg',up=await sb.storage.from('mermas').upload(ruta,BIT.foto,{contentType:'image/jpeg'});
+      const ruta=idBit()+'/bitacora-'+nuevoId()+'.jpg',up=await sb.storage.from('mermas').upload(ruta,BIT.foto,{contentType:'image/jpeg'});
       if(up.error)throw up.error;n.foto_url=sb.storage.from('mermas').getPublicUrl(ruta).data.publicUrl;
     }
     const{error}=await sb.from('bitacora_notas').insert(n);if(error)throw error;
@@ -145,7 +177,7 @@ async function cerrarTurnoBit(){
   const v=await dialogo({html:`<b>Cerrar ${TURNOS_BIT[BIT.turno].toLowerCase()}</b>${F.length?`<p class="rojo" style="margin-top:8px">Queda${F.length>1?'n':''} ${F.length} sin hacer: ${F.map(t=>esc(t.texto)).join(', ')}.</p>`:'<p style="margin-top:8px">Todas las tareas están hechas.</p>'}
     <div class="cad-form"><label class="full">Mensaje para el siguiente turno (opcional)<textarea id="bi-relevo-nota" rows="3" maxlength="1000"></textarea></label></div>`,botones:[{texto:'Cancelar',valor:null},{texto:'Cerrar turno',valor:'ok',clase:'btn-azul'}]});
   if(!v)return;
-  const{error}=await sb.rpc('bitacora_cerrar_turno',{p_restaurante:R.id,p_fecha:d.fecha,p_turno:BIT.turno,p_persona:personaBit(),p_nota:$('bi-relevo-nota').value});
+  const{error}=await sb.rpc('bitacora_cerrar_turno',{p_restaurante:idBit(),p_fecha:d.fecha,p_turno:BIT.turno,p_persona:personaBit(),p_nota:$('bi-relevo-nota').value});
   if(error)return errorBit(error);
   toast(I('lock')+' Turno cerrado. El siguiente verá el relevo');cargarTurnoBit();
 }
@@ -154,7 +186,7 @@ async function cerrarTurnoBit(){
 async function cargarMesBit(){
   const n=++bitCarga;BIT.mes=BIT.mes||hoyBit().slice(0,7);BIT.sel=BIT.sel||hoyBit();
   const[a,m]=BIT.mes.split('-').map(Number),desde=BIT.mes+'-01',hasta=isoDe(new Date(a,m,0,12));
-  const ids=BIT.todos?(UI.restaurantes||[]).map(r=>r.id):[R.id];
+  const ids=BIT.todos?BIT.locales.map(l=>l.id):[idBit()];
   try{
     const E=await cargarTodasLasFilas(()=>sb.from('bitacora_eventos').select('*').in('restaurante_id',ids).gte('fecha',desde).lte('fecha',hasta).order('fecha').order('hora').order('id'));
     const ev=E.map(e=>e.id),T=[];
@@ -168,7 +200,7 @@ function pasosBit(e){const T=BIT.tareasEv.filter(t=>t.evento_id===e.id);return T
 function pintarMesBit(){
   const c=$('bi-mes');if(!c)return;
   const[a,m]=BIT.mes.split('-').map(Number),hueco=(new Date(a,m-1,1).getDay()+6)%7,nd=new Date(a,m,0).getDate(),hoy=hoyBit(),E=BIT.eventos;
-  const rest=e=>BIT.todos?' · '+esc(restDe(e.restaurante_id).nombre):'';
+  const rest=e=>BIT.todos?' · '+esc(nombreLocalBit(e.restaurante_id)):'';
   const celda=d=>{const f=BIT.mes+'-'+String(d).padStart(2,'0'),L=E.filter(e=>e.fecha===f);
     return `<button class="bi-dia${f===BIT.sel?' sel':''}${f===hoy?' hoy':''}" onclick="BIT.sel='${f}';pintarMesBit()" aria-label="${fechaBit(f)}, ${L.length} ${L.length===1?'evento':'eventos'}"><span>${d}</span>
       <span class="bi-puntos">${L.slice(0,4).map(e=>`<i style="background:${e.hecha_at?'var(--verde)':TIPOS_EVENTO[e.tipo][1]}"></i>`).join('')}</span>
@@ -178,7 +210,7 @@ function pintarMesBit(){
   c.innerHTML=`<div class="bi-cab"><button class="btn btn-borde btn-sm" aria-label="Mes anterior" onclick="mesBit(-1)">${I('chevron-left')}</button>
       <div><h2>${mayus(new Date(a,m-1,1).toLocaleDateString('es-ES',{month:'long',year:'numeric'}))}</h2><small>${E.length?E.filter(e=>e.hecha_at).length+' de '+E.length+' eventos hechos':'Sin eventos'}</small></div>
       <button class="btn btn-borde btn-sm" aria-label="Mes siguiente" onclick="mesBit(1)">${I('chevron-right')}</button></div>
-    ${puedeCambiar()?`<div class="chips"><button class="chip ${!BIT.todos?'active':''}" onclick="BIT.todos=false;cargarMesBit()">${esc(R.nombre)}</button><button class="chip ${BIT.todos?'active':''}" onclick="BIT.todos=true;cargarMesBit()">Todos mis restaurantes</button></div>`:''}
+    ${BIT.locales.length>1?`<div class="chips"><button class="chip ${!BIT.todos?'active':''}" onclick="BIT.todos=false;cargarMesBit()">${esc(nombreLocalBit(idBit()))}</button><button class="chip ${BIT.todos?'active':''}" onclick="BIT.todos=true;cargarMesBit()">Todos mis locales</button></div>`:''}
     <div class="card bi-cal"><div class="bi-sem">${DIAS_BIT.map(x=>`<span>${x}</span>`).join('')}</div><div class="bi-dias">${'<span></span>'.repeat(hueco)}${Array.from({length:nd},(_,i)=>celda(i+1)).join('')}</div>
       <div class="bi-ley">${Object.values(TIPOS_EVENTO).map(([t,col])=>`<span><i style="background:${col}"></i>${t}</span>`).join('')}<span><i style="background:var(--verde)"></i>Hecho</span></div></div>
     <div class="card bi-lista"><h3>${mayus(fechaBit(BIT.sel))}</h3>${S.map(fila).join('')||'<p class="muted bi-vacio">Nada previsto este día.</p>'}
@@ -194,7 +226,7 @@ async function verEventoBit(id){
   if(error)return errorBit(error);
   BIT.tareasEv=[...BIT.tareasEv.filter(t=>t.evento_id!==id),...(data||[])];
   const g=gestionBit();
-  abrirHoja(`<div class="hoja-cab"><span class="hoja-quien"><b style="font-size:18px">${esc(e.titulo)}</b><small>${TIPOS_EVENTO[e.tipo][0]} · ${fechaBit(e.fecha)}${e.hora?' · '+e.hora.slice(0,5):''}${BIT.todos?' · '+esc(restDe(e.restaurante_id).nombre):''}</small></span>
+  abrirHoja(`<div class="hoja-cab"><span class="hoja-quien"><b style="font-size:18px">${esc(e.titulo)}</b><small>${TIPOS_EVENTO[e.tipo][0]} · ${fechaBit(e.fecha)}${e.hora?' · '+e.hora.slice(0,5):''}${BIT.todos?' · '+esc(nombreLocalBit(e.restaurante_id)):''}</small></span>
       <button class="btn-link" onclick="cerrarHoja()">Cerrar</button></div>
     ${e.nota?`<p style="padding:0 4px 10px">${esc(e.nota)}</p>`:''}
     <button class="btn ${e.hecha_at?'btn-verde':'btn-azul'}" style="width:100%" onclick="marcarBit('evento','${e.id}',${!e.hecha_at},this)">${I('check')} ${e.hecha_at?'Hecho por '+esc(corto86(e.hecha_por||'')):'Marcar como hecho'}</button>
@@ -205,13 +237,14 @@ async function verEventoBit(id){
     ${g?`<div class="bi-acc" style="margin-top:14px"><button class="btn btn-borde btn-sm" onclick="editarEventoBit('${e.id}')">${I('pencil')} Editar evento</button><button class="btn-link rojo" onclick="borrarEventoBit('${e.id}')">${I('trash')} Borrar</button></div>`:''}`);
 }
 async function editarEventoBit(id){
-  const e=id?(BIT.eventos.find(x=>x.id===id)||((BIT.dia||{}).eventos||[]).find(x=>x.id===id)):null,rid=e?e.restaurante_id:R.id;
+  const e=id?(BIT.eventos.find(x=>x.id===id)||((BIT.dia||{}).eventos||[]).find(x=>x.id===id)):null,rid=e?e.restaurante_id:idBit(),alm=(BIT.locales.find(l=>l.id===rid)||{}).tipo==='almacen';
   cerrarHoja();
   let U=[];
   if((UI.P||{}).inventarios||(UI.P||{}).catalogo){
-    const{data}=await sb.from('ubicaciones').select('id,nombre,del_almacen').eq('restaurante_id',rid).eq('activo',true).order('orden');
-    const ids=(data||[]).map(u=>u.id),A=ids.length?await cargarTodasLasFilas(()=>sb.from('ubicacion_articulos').select('id,ubicacion_id,area').in('ubicacion_id',ids).order('orden').order('id')).catch(()=>[]):[];
-    U=(data||[]).map(u=>({...u,areas:[...new Set(A.filter(x=>x.ubicacion_id===u.id).map(x=>x.area))]}));
+    // Restaurante: sus ubicaciones. Almacén: lo que cuenta de cada restaurante
+    let q=sb.from('ubicaciones').select('id,nombre,restaurante_id,del_almacen').eq('activo',true).eq('del_almacen',alm).order('orden');if(!alm)q=q.eq('restaurante_id',rid);
+    const data=((await q).data||[]).map(u=>alm?{...u,nombre:restDe(u.restaurante_id).nombre}:u),ids=data.map(u=>u.id),A=ids.length?await cargarTodasLasFilas(()=>sb.from('ubicacion_articulos').select('id,ubicacion_id,area').in('ubicacion_id',ids).order('orden').order('id')).catch(()=>[]):[];
+    U=data.map(u=>({...u,areas:[...new Set(A.filter(x=>x.ubicacion_id===u.id).map(x=>x.area))]}));
   }
   const op=(v,t,s)=>`<option value="${esc(v)}" ${s?'selected':''}>${esc(t)}</option>`;
   const v=await dialogo({html:`<b>${e?'Editar evento':'Nuevo evento'}</b><div class="cad-form">
@@ -222,6 +255,7 @@ async function editarEventoBit(id){
       ${e?'':`<label>Se repite<select id="be-rep">${op('','No se repite',true)}${op('s','Cada semana (3 meses)')}${op('m','Cada mes (6 meses)')}</select></label>`}
       <label class="full" id="be-inv" style="${e&&e.tipo==='inventario'?'':'display:none'}">${U.length?`Se marca solo al cerrar este inventario<select id="be-ubi">${op('','No, lo marcamos a mano',!e||!e.ubicacion_id)}${U.map(u=>op(u.id+'|',u.nombre+' · completo',e&&e.ubicacion_id===u.id&&!e.area)+u.areas.map(x=>op(u.id+'|'+x,u.nombre+' · '+x,e&&e.ubicacion_id===u.id&&e.area===x)).join('')).join('')}</select>`:''}</label>
       <label class="full">Nota (opcional)<textarea id="be-nota" rows="2" maxlength="1000">${esc(e?e.nota||'':'')}</textarea></label></div>
+      ${e?'':htmlLocalesBit(gestionablesBit(),rid)}
       ${e?'':'<p class="muted" style="margin-top:8px">Las tareas las añades después, tocando el evento.</p>'}`,
     botones:[{texto:'Cancelar',valor:null},{texto:e?'Guardar':'Crear evento',valor:'ok',clase:'btn-azul'}]});
   if(!v)return;
@@ -230,12 +264,20 @@ async function editarEventoBit(id){
   const x={titulo,tipo,fecha,hora:$('be-hora').value||null,nota:$('be-nota').value.trim()||null};
   if(tipo!=='inventario'||U.length)Object.assign(x,{ubicacion_id:ub||null,area:ar||null});
   let r;
-  if(e)r=await sb.from('bitacora_eventos').update(x).eq('id',e.id);
+  if(e){
+    const a=await alcanceBit('bitacora_eventos',e,'cambias');if(!a)return;
+    r=await sb.from('bitacora_eventos').update(x).eq('id',e.id);
+    if(!r.error&&a==='grupo'){const{ubicacion_id,area,...comun}=x;r=await sb.from('bitacora_eventos').update(comun).eq('grupo',e.grupo).eq('fecha',e.fecha).neq('id',e.id)}
+  }
   else{
-    const rep=$('be-rep').value,serie=rep?nuevoId():null,F=[fecha];
+    const locales=leerLocalesBit(rid);if(!locales.length)return toast('Elige al menos un local',true);
+    const rep=$('be-rep').value,grupo=locales.length>1?nuevoId():null,F=[fecha];
     if(rep==='s')for(let i=1;i<13;i++)F.push(sumaDias(fecha,7*i));
     if(rep==='m'){const[a,m,d]=fecha.split('-').map(Number);for(let i=1;i<6;i++)F.push(isoDe(new Date(a,m-1+i,Math.min(d,new Date(a,m+i,0).getDate()),12)))}
-    r=await sb.from('bitacora_eventos').insert(F.map(f=>({...x,fecha:f,restaurante_id:rid,serie})));
+    // En los demás restaurantes, el inventario se enlaza con la ubicación que se llama igual
+    const otras={},u0=U.find(u=>u.id===x.ubicacion_id);
+    if(u0&&!alm&&locales.length>1){const{data}=await sb.from('ubicaciones').select('id,nombre,restaurante_id').in('restaurante_id',locales).eq('activo',true).eq('del_almacen',false);(data||[]).filter(u=>norm(u.nombre)===norm(u0.nombre)).forEach(u=>otras[u.restaurante_id]=u.id)}
+    r=await sb.from('bitacora_eventos').insert(locales.flatMap(l=>{const serie=rep?nuevoId():null,ub=l===rid?x.ubicacion_id||null:otras[l]||null;return F.map(f=>({...x,ubicacion_id:ub,area:ub?x.area||null:null,fecha:f,restaurante_id:l,serie,grupo}))}));
   }
   if(r.error)return errorBit(r.error);
   toast(e?'Evento guardado':I('calendar')+' Evento creado');BIT.mes=fecha.slice(0,7);BIT.sel=fecha;cargarBitacora();
@@ -245,25 +287,33 @@ async function borrarEventoBit(id){
   const v=await dialogo({html:`<b>¿Borrar «${esc(e.titulo)}»?</b><p class="muted" style="margin-top:8px">Se borran también las tareas de ese evento.</p>`,
     botones:[{texto:'Cancelar',valor:null},...(e.serie?[{texto:'Este y los siguientes',valor:'serie',clase:'btn-borde'}]:[]),{texto:e.serie?'Solo este':'Borrar',valor:'uno',clase:'btn-rojo'}]});
   if(!v)return;
-  let q=sb.from('bitacora_eventos').delete();q=v==='serie'?q.eq('serie',e.serie).gte('fecha',e.fecha):q.eq('id',id);
+  const a=await alcanceBit('bitacora_eventos',e,'borras');if(!a)return;
+  let q=sb.from('bitacora_eventos').delete();
+  if(a==='grupo'){q=q.eq('grupo',e.grupo);q=v==='serie'?q.gte('fecha',e.fecha):q.eq('fecha',e.fecha)}
+  else q=v==='serie'?q.eq('serie',e.serie).gte('fecha',e.fecha):q.eq('id',id);
   const{error}=await q;if(error)return errorBit(error);toast('Evento borrado');cargarBitacora();
 }
 
 // ---------- Gerente ----------
 async function nuevaTareaBit(eventoId){
-  const e=eventoId?(BIT.eventos.find(x=>x.id===eventoId)||((BIT.dia||{}).eventos||[]).find(x=>x.id===eventoId)):null,hoy=hoyBit();
+  const e=eventoId?(BIT.eventos.find(x=>x.id===eventoId)||((BIT.dia||{}).eventos||[]).find(x=>x.id===eventoId)):null,hoy=hoyBit(),rid=e?e.restaurante_id:idBit();
+  // Tarea de un evento que está en varios locales: se puede poner en el mismo evento de los otros
+  const ev={};let L=gestionablesBit();
+  if(e){ev[rid]=e.id;if(e.grupo){const{data}=await sb.from('bitacora_eventos').select('id,restaurante_id').eq('grupo',e.grupo).eq('fecha',e.fecha);(data||[]).forEach(y=>ev[y.restaurante_id]=y.id)}L=L.filter(l=>ev[l.id])}
   const v=await dialogo({html:`<b>Nueva tarea</b>${e?`<p class="muted">Para «${esc(e.titulo)}», el ${fechaBit(e.fecha,{day:'numeric',month:'long'})}</p>`:''}<div class="cad-form">
       <label class="full">Qué hay que hacer<input id="bt-texto" maxlength="200"></label>
       <label>Turno<select id="bt-turno">${Object.entries(TURNOS_BIT).map(([k,t])=>`<option value="${k}" ${BIT.turno===k?'selected':''}>${t}</option>`).join('')}</select></label>
       <label>Día<input type="date" id="bt-fecha" min="${hoy}" value="${hoy}"></label>
       <label class="full">Para quién (opcional)<input id="bt-persona" maxlength="40" placeholder="Todo el turno"></label></div>
-      <label class="dlg-check"><input type="checkbox" id="bt-prio"> Prioridad</label>`,
+      <label class="dlg-check"><input type="checkbox" id="bt-prio"> Prioridad</label>${htmlLocalesBit(L,rid)}`,
     botones:[{texto:'Cancelar',valor:null},{texto:'Poner tarea',valor:'ok',clase:'btn-azul'}]});
   if(!v)return;
   const texto=$('bt-texto').value.trim(),fecha=$('bt-fecha').value;if(!texto||!fecha)return toast('Escribe qué hay que hacer y el día',true);
-  const{error}=await sb.from('bitacora_tareas').insert({restaurante_id:e?e.restaurante_id:R.id,evento_id:eventoId||null,texto,fecha,turno:$('bt-turno').value,persona:$('bt-persona').value.trim()||null,prioridad:$('bt-prio').checked});
+  const locales=leerLocalesBit(rid);if(!locales.length)return toast('Elige al menos un local',true);
+  const grupo=locales.length>1?nuevoId():null,t={texto,fecha,turno:$('bt-turno').value,persona:$('bt-persona').value.trim()||null,prioridad:$('bt-prio').checked,grupo};
+  const{error}=await sb.from('bitacora_tareas').insert(locales.map(l=>({...t,restaurante_id:l,evento_id:ev[l]||null})));
   if(error)return errorBit(error);
-  toast(I('check')+' Tarea puesta para el '+fechaBit(fecha,{weekday:'long',day:'numeric'}));
+  toast(I('check')+' Tarea puesta para el '+fechaBit(fecha,{weekday:'long',day:'numeric'})+(locales.length>1?' en '+locales.length+' locales':''));
   await cargarBitacora();if(eventoId)verEventoBit(eventoId);
 }
 async function quitarTareaBit(id){
@@ -277,9 +327,9 @@ async function pasarHoyBit(id){
 async function cargarGerenteBit(){
   const n=++bitCarga,hoy=hoyBit();
   try{
-    const[d,P,T]=await Promise.all([sb.rpc('bitacora_dia',{p_restaurante:R.id}),
-      cargarTodasLasFilas(()=>sb.from('bitacora_plantillas').select('*').eq('restaurante_id',R.id).eq('activo',true).order('orden').order('creado').order('id')),
-      cargarTodasLasFilas(()=>sb.from('bitacora_tareas').select('id,fecha,turno,hecha_at').eq('restaurante_id',R.id).eq('quitada',false).gte('fecha',hoy.slice(0,7)+'-01').lte('fecha',hoy).order('id'))]);
+    const[d,P,T]=await Promise.all([sb.rpc('bitacora_dia',{p_restaurante:idBit()}),
+      cargarTodasLasFilas(()=>sb.from('bitacora_plantillas').select('*').eq('restaurante_id',idBit()).eq('activo',true).order('orden').order('creado').order('id')),
+      cargarTodasLasFilas(()=>sb.from('bitacora_tareas').select('id,fecha,turno,hecha_at').eq('restaurante_id',idBit()).eq('quitada',false).gte('fecha',hoy.slice(0,7)+'-01').lte('fecha',hoy).order('id'))]);
     if(d.error)throw d.error;if(n!==bitCarga)return;
     BIT.dia=BIT.fecha?BIT.dia:d.data;BIT.sinHacer=d.data.sin_hacer;BIT.plantillas=P;BIT.mesTareas=T;
   }catch(e){if(n===bitCarga)$('bi-gerente').innerHTML=`<div class="empty">${esRed(e)?'Sin conexión. La bitácora necesita internet.':esc(e.message||e)}</div>`;return}
@@ -304,17 +354,24 @@ async function editarPlantillaBit(id,turno){
   const v=await dialogo({html:`<b>${p?'Editar tarea predeterminada':'Nueva tarea predeterminada'}</b><div class="cad-form">
       <label class="full">Qué hay que hacer<input id="bp-texto" maxlength="200" value="${esc(p?p.texto:'')}"></label>
       <label class="full">Turno<select id="bp-turno">${Object.entries(TURNOS_BIT).map(([k,t])=>`<option value="${k}" ${(p?p.turno:turno)===k?'selected':''}>${t}</option>`).join('')}</select></label></div>
-      <div class="bi-semana" role="group" aria-label="Días">${DIAS_BIT.map((d,i)=>`<label><input type="checkbox" class="bp-dia" value="${i+1}" ${dias.includes(i+1)?'checked':''}><span>${d}</span></label>`).join('')}</div>`,
+      <div class="bi-semana" role="group" aria-label="Días">${DIAS_BIT.map((d,i)=>`<label><input type="checkbox" class="bp-dia" value="${i+1}" ${dias.includes(i+1)?'checked':''}><span>${d}</span></label>`).join('')}</div>${p?'':htmlLocalesBit(gestionablesBit(),idBit())}`,
     botones:[{texto:'Cancelar',valor:null},...(p?[{texto:'Quitar',valor:'quitar',clase:'btn-rojo'}]:[]),{texto:'Guardar',valor:'ok',clase:'btn-azul'}]});
   if(!v)return;
   let r;
-  if(v==='quitar')r=await sb.from('bitacora_plantillas').update({activo:false}).eq('id',id);
+  const cambiar=async(x,verbo)=>{const a=await alcanceBit('bitacora_plantillas',p,verbo);if(!a)return null;const q=sb.from('bitacora_plantillas').update(x);return a==='grupo'?q.eq('grupo',p.grupo).eq('activo',true):q.eq('id',id)};
+  if(v==='quitar')r=await cambiar({activo:false},'quitas');
   else{
     const texto=$('bp-texto').value.trim(),d=[...document.querySelectorAll('.bp-dia:checked')].map(x=>+x.value);
     if(!texto)return toast('Escribe qué hay que hacer',true);if(!d.length)return toast('Elige al menos un día',true);
     const x={texto,turno:$('bp-turno').value,dias:d.length===7?null:d};
-    r=p?await sb.from('bitacora_plantillas').update(x).eq('id',id):await sb.from('bitacora_plantillas').insert({...x,restaurante_id:R.id,orden:Math.max(0,...BIT.plantillas.map(y=>y.orden))+1});
+    if(p)r=await cambiar(x,'cambias');
+    else{
+      const locales=leerLocalesBit(idBit());if(!locales.length)return toast('Elige al menos un local',true);
+      const grupo=locales.length>1?nuevoId():null,orden=Math.max(0,...BIT.plantillas.map(y=>y.orden))+1;
+      r=await sb.from('bitacora_plantillas').insert(locales.map(l=>({...x,restaurante_id:l,orden,grupo})));
+    }
   }
+  if(!r)return;
   if(r.error)return errorBit(r.error);toast(v==='quitar'?'Ya no saldrá más':I('check')+' Guardado');cargarGerenteBit();
 }
 async function moverPlantillaBit(id,n){

@@ -172,6 +172,7 @@ async function accionCuenta(v){
 
 
 // ---------- Notificaciones push (web / PWA instalada) ----------
+function esIphoneSinInstalar(){return !ES_TAURI&&/iPhone|iPad/.test(navigator.userAgent)&&!matchMedia('(display-mode: standalone)').matches}
 function pushDisponible(){return !ES_TAURI&&'serviceWorker' in navigator&&'PushManager' in window&&!!(window.APP_CONFIG||{}).VAPID_PUBLICA}
 async function subPush(){try{const reg=await navigator.serviceWorker.ready;return await reg.pushManager.getSubscription()}catch(e){return null}}
 async function pushActiva(){return Notification.permission==='granted'&&!!(await subPush())}
@@ -182,15 +183,15 @@ async function guardarSubPush(sub){
   if(error)throw error;
 }
 async function alternarPush(){
-  if(!pushDisponible()){toast('Este dispositivo no admite notificaciones');return}
+  if(!esIphoneSinInstalar()&&!pushDisponible()){toast('Este dispositivo no admite notificaciones');return}
+  if(esIphoneSinInstalar()){
+    await dialogo({html:'<b>Primero instala la app</b><p class="muted">En iPhone/iPad las notificaciones solo funcionan con la app añadida a la pantalla de inicio: botón Compartir → «Añadir a pantalla de inicio». Ábrela desde ahí y vuelve a activarlas.</p>',botones:[{texto:'Entendido',valor:1}]});return;
+  }
   const actual=await subPush();
   if(actual&&Notification.permission==='granted'){
     if(!await confirmar('¿Dejar de recibir notificaciones en este dispositivo?'))return;
     await sb.from('push_suscripciones').delete().eq('endpoint',actual.endpoint);await actual.unsubscribe();
     toast('Notificaciones desactivadas en este dispositivo');return;
-  }
-  if(/iPhone|iPad/.test(navigator.userAgent)&&!matchMedia('(display-mode: standalone)').matches){
-    await dialogo({html:'<b>Primero instala la app</b><p class="muted">En iPhone/iPad las notificaciones solo funcionan con la app añadida a la pantalla de inicio: botón Compartir → «Añadir a pantalla de inicio». Ábrela desde ahí y vuelve a activarlas.</p>',botones:[{texto:'Entendido',valor:1}]});return;
   }
   const perm=await Notification.requestPermission();
   if(perm!=='granted'){toast('Has bloqueado las notificaciones. Actívalas en los ajustes del navegador.');return}
@@ -344,11 +345,11 @@ function tipoAcceso(r){
 function permisosDe(r){
   const todo={pedidos:true,albaranes:true,catalogo:true,personalizar:true,almacen:true,caducidades:true,informes:true,mermas:true,inventarios:true,traspasos:true,bitacora:true,bitacora_gestion:true};
   if(!r)return {};
-  if(UI.rol?.superadmin&&UI.enAlmacen)return {almacen:true,albaranes:true,caducidades:true,mermas:true,inventarios:true,traspasos:true};   // el maestro viendo el almacén
+  if(UI.rol?.superadmin&&UI.enAlmacen)return {almacen:true,albaranes:true,caducidades:true,mermas:true,inventarios:true,traspasos:true,bitacora:true};   // el maestro viendo el almacén
   if(UI.rol?.superadmin||r.owner_id===UI.user?.id)return todo;
   const a=(UI.rol?.accesos||[]).find(x=>x.restaurante_id===r.id);
   if(!a)return {};
-  if(a.tipo==='almacen')return {almacen:true,albaranes:true,caducidades:true,mermas:true,inventarios:true,traspasos:true};
+  if(a.tipo==='almacen')return {almacen:true,albaranes:true,caducidades:true,mermas:true,inventarios:true,traspasos:true,bitacora:true};
   if(a.tipo==='supervisor')return {...todo,almacen:false};   // supervisor: todo menos preparar pedidos
   const p=a.permisos||{};
   return {pedidos:p.pedidos!==false,albaranes:!!p.albaranes,catalogo:!!p.catalogo,personalizar:!!p.personalizar,caducidades:!!p.caducidades,informes:!!p.informes,mermas:!!p.mermas,inventarios:!!p.inventarios,traspasos:!!p.traspasos,bitacora:!!p.bitacora,bitacora_gestion:!!p.bitacora_gestion};
@@ -465,7 +466,7 @@ function pestanaPermitida(n){
   if(n===8)return !!R&&!!P.mermas;
   if(n===9)return !!R&&!!P.inventarios;
   if(n===10)return !!R&&!!P.traspasos;
-  if(n===11)return !!R&&!!P.bitacora&&!vistaAlmacen();
+  if(n===11)return !!R&&!!P.bitacora;
   return false;
 }
 function pestanaVisible(n){return pestanaPermitida(n)&&(typeof enModulo!=='function'||enModulo(n))}
@@ -575,10 +576,10 @@ function suscribir(){
     .on('postgres_changes',ff('albaranes'),()=>recargarEnBreve('albaranes'))
     .on('postgres_changes',ff('caducidades'),()=>recargarEnBreve('caducidades'))
     .on('postgres_changes',{event:'*',schema:'public',table:'mermas',filter:'restaurante_id=eq.'+R.id},()=>recargarEnBreve('mermas'))
-    .on('postgres_changes',{event:'*',schema:'public',table:'bitacora_tareas',filter:'restaurante_id=eq.'+R.id},()=>recargarEnBreve('bitacora'))
-    .on('postgres_changes',{event:'*',schema:'public',table:'bitacora_notas',filter:'restaurante_id=eq.'+R.id},()=>recargarEnBreve('bitacora'))
-    .on('postgres_changes',{event:'*',schema:'public',table:'bitacora_eventos',filter:'restaurante_id=eq.'+R.id},()=>recargarEnBreve('bitacora'))
-    .on('postgres_changes',{event:'*',schema:'public',table:'bitacora_relevos',filter:'restaurante_id=eq.'+R.id},()=>recargarEnBreve('bitacora'))
+    .on('postgres_changes',{event:'*',schema:'public',table:'bitacora_tareas'},()=>recargarEnBreve('bitacora'))
+    .on('postgres_changes',{event:'*',schema:'public',table:'bitacora_notas'},()=>recargarEnBreve('bitacora'))
+    .on('postgres_changes',{event:'*',schema:'public',table:'bitacora_eventos'},()=>recargarEnBreve('bitacora'))
+    .on('postgres_changes',{event:'*',schema:'public',table:'bitacora_relevos'},()=>recargarEnBreve('bitacora'))
     .on('postgres_changes',ff('faltantes'),p=>{
       if(p.eventType==='INSERT'&&p.new&&!p.new.resuelto_at&&p.new.creado_por!==UI.cuenta)toast(I('box-off')+' Lista 86: falta «'+esc(p.new.nombre)+'»'+(verTodos()?' · '+esc(restDe(p.new.restaurante_id).nombre):''),true);
       recargarEnBreve('faltantes');
