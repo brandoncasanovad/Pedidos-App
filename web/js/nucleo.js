@@ -9,7 +9,7 @@
 let sb=null, canal=null, R=null;            // R = restaurante actual
 let DB={pvs:[],zonas:[],areas:[],productos:[],pedidos:[],albaranes:[],caducidades:[],faltantes:[]};
 let UI={tab:0,pv:null,area:null,cant:{},fmt:{},fmtLibre:{},abiertos:new Set(),albAbiertos:new Set(),
-        modoReemplazo:false,busca:'',buscaAdmin:'',limite:150,origenAlm:'',pin:null,pinOk:false,tienePin:false,nuevos:new Set(),propios:new Set()};
+        busca:'',buscaAdmin:'',limite:150,origenAlm:'',pin:null,pinOk:false,tienePin:false,nuevos:new Set(),propios:new Set()};
 let AJ={};                                  // borrador de personalización
 let DEV={origen:'',persona:'',avisos:true}; // ajustes de este dispositivo
 let pollTimer=null, recargas={};

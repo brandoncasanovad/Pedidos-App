@@ -188,7 +188,7 @@ async function bloquearUsuario(usuario,bloquear){
   if(error)return toast(error.message,true);
   toast(I('check')+' '+usuario+(bloquear?' bloqueado':' desbloqueado'));cargarUsuarios();
 }
-const ACC_ADMIN={crear:['Alta','b-v'],editar:['Permisos','b-az'],'contraseña':['Contraseña','b-am'],bloquear:['Bloqueado','b-r'],desbloquear:['Desbloqueado','b-v'],borrar:['Borrado','b-r'],borrar_historico:['Borrado del histórico','b-r']};
+const ACC_ADMIN={crear:['Alta','b-v'],editar:['Permisos','b-az'],'contraseña':['Contraseña','b-am'],bloquear:['Bloqueado','b-r'],desbloquear:['Desbloqueado','b-v'],borrar:['Borrado','b-r'],borrar_historico:['Borrado del histórico','b-r'],importar_catalogo:['Excel importado','b-az']};
 function textoAccesos(a){
   if(!a||!a.tipo)return 'sin acceso';
   const p=a.permisos?PERMISOS.filter(([k])=>a.permisos[k]).map(([,t])=>t.toLowerCase()).join(', '):'';
@@ -198,7 +198,7 @@ async function verRegistroAdmin(){
   const{data,error}=await sb.rpc('admin_registro_ver',{p_limite:200});
   if(error)return toast(error.message,true);
   const filas=(data||[]).map(r=>{const[t,c]=ACC_ADMIN[r.accion]||[r.accion,''];const d=r.detalle||{};
-    const det=r.accion==='editar'?`<div class="vp-cambio"><s>${esc(textoAccesos(d.antes))}</s> → <b>${esc(textoAccesos(d.despues))}</b></div>`:(r.accion==='crear'||r.accion==='borrar')&&d.tipo?`<div class="vp-cambio">${esc(textoAccesos(d))}</div>`:'';
+    const det=r.accion==='editar'?`<div class="vp-cambio"><s>${esc(textoAccesos(d.antes))}</s> → <b>${esc(textoAccesos(d.despues))}</b></div>`:(r.accion==='crear'||r.accion==='borrar')&&d.tipo?`<div class="vp-cambio">${esc(textoAccesos(d))}</div>`:r.accion==='importar_catalogo'?`<div class="vp-cambio">${esc((d.restaurantes||[]).join(', '))} · surtido: ${d.nuevos||0} entran, ${d.cambian||0} cambian, ${d.quitan||0} se quitan · artículos: ${d.articulos_nuevos||0} nuevos, ${d.articulos_cambian||0} cambian, ${d.articulos_baja||0} de baja</div>`:'';
     return `<div class="vp-fila"><b>${esc(r.usuario||'')} <span class="badge ${c}">${t}</span></b><span class="muted">${esc(new Date(r.at).toLocaleString('es-ES'))}${r.por?' · por '+esc(r.por):''}</span>${det}</div>`}).join('');
   dialogo({html:`<b>${I('clock')} Historial de usuarios</b><p class="muted" style="margin:6px 0 10px">Altas, cambios de permisos, contraseñas, bloqueos y bajas. Las contraseñas nunca se guardan.</p><div class="vp">${filas||'<p class="muted">Aún no hay cambios registrados.</p>'}</div>`,
     botones:[{texto:'Cerrar',valor:null,clase:'btn-azul'}]});
@@ -366,15 +366,13 @@ async function quitarFmt(prodId,idx){
   if(error)return toast('Error: '+error.message,true);
   p.formatos=fmts;renderAdmin();
 }
-async function reemplazarCatalogo(){
-  if(!await confirmar('Esto desactivará todo el catálogo actual de '+R.nombre+'. ¿Continuar?'))return;
-  UI.modoReemplazo=true;$('excel-input').click();
-}
 async function importarExcel(ev){
   const file=ev.target.files[0];if(!file||!R)return;ev.target.value='';
-  const reemplazar=UI.modoReemplazo;UI.modoReemplazo=false;
   try{
+    if(typeof XLSX==='undefined')throw new Error('Cargando Excel… vuelve a intentarlo');
     const wb=XLSX.read(await file.arrayBuffer());
+    if(esCatalogoOficial(wb))return importarCatalogoOficial(wb,R);
+    // Excel antiguo de una sola hoja: solo añade o actualiza
     const filas=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
     if(!filas.length)return toast('El Excel está vacío',true);
     const claves=Object.keys(filas[0]);
@@ -414,7 +412,6 @@ async function importarExcel(ev){
       return o;
     });
     toast('Importando '+nuevos.length+' productos…');
-    if(reemplazar){const{error}=await sb.from('productos').update({activo:false}).eq('restaurante_id',R.id).eq('activo',true);if(error)throw error}
     // Crea las zonas y secciones que falten
     const zonasExcel=[...new Set(nuevos.map(n=>n.zona))].filter(z=>z&&!DB.zonas.some(x=>norm(x.nombre)===norm(z)));
     let zonasDB=[...DB.zonas];
@@ -430,7 +427,7 @@ async function importarExcel(ev){
     nuevos.forEach(n=>{const ex=DB.areas.find(a=>mismaZona(a.zona,n.zona)&&norm(a.nombre)===norm(n.area));if(ex)n.area=ex.nombre});
     // Modo añadir: lo que ya existe (misma zona, sección y nombre) se actualiza en vez de duplicarse
     let actualizados=0;
-    if(!reemplazar){
+    {
       const clave=x=>norm(x.zona)+'|'+norm(x.area)+'|'+norm(x.nombre);
       const existentes=new Map(DB.productos.map(p=>[clave(p),p]));
       const nuevosDeVerdad=[];

@@ -714,11 +714,11 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
     </div></div>
     <h2>Catálogo de productos</h2>
     <div class="card card-pad">
-      <p class="muted" style="margin-bottom:12px">Columnas Excel: <b>Producto, Zona, Sección, Formatos</b> (opcional: <b>Unidad, Color, Código</b> de barras, <b>Ubicación</b> en almacén y <b>Foto</b> como enlace). Si solo hay una columna de zona o sección, se toma como sección y se coloca en su zona. Colores: amarillo, verde, azul, rojo, naranja, morado, rosa, negro, gris.</p>
+      <p class="muted" style="margin-bottom:12px">Descarga tu surtido, rellénalo en Excel y súbelo. En la hoja <b>Surtido</b>, cada fila dice en qué <b>zona</b> y <b>área</b> sale un producto, en pedidos y en mermas. Los productos se copian de la hoja <b>Articulos</b>. Antes de aplicar verás qué cambia.</p>
       <input type="file" id="excel-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarExcel(event)">
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn btn-borde btn-sm" onclick="$('excel-input').click()"><svg class="ic"><use href="#i-upload"/></svg> Importar Excel (añadir)</button>
-        <button class="btn btn-rojo-b btn-sm" onclick="reemplazarCatalogo()"><svg class="ic"><use href="#i-upload"/></svg> Importar Excel (reemplazar)</button>
+        <button class="btn btn-borde btn-sm" onclick="descargarCatalogoOficial(R)"><svg class="ic"><use href="#i-download"/></svg> Descargar mi surtido</button>
+        <button class="btn btn-azul btn-sm" onclick="$('excel-input').click()"><svg class="ic"><use href="#i-upload"/></svg> Importar Excel</button>
       </div>
       <p class="muted" style="margin-top:10px" id="prod-count"></p>
     </div>
@@ -1049,6 +1049,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <script src="js/enlaces.js"></script>
 <script src="js/altas.js"></script>
 <script src="js/traspasos.js"></script>
+<script src="js/catalogo.js"></script>
 <script>
 // Arranque
 if(lsGet('vista_grande',false))document.body.classList.add('grande');

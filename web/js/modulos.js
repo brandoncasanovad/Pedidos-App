@@ -326,15 +326,16 @@ function pintarMaestroAdmin(){
   const ver=(q?L.filter(a=>norm(a.nombre).includes(q)||norm(a.id_sap).includes(q)||norm(a.codigo).includes(q)||norm(a.codigo_barras).includes(q)):L).slice(0,80);
   $('admin-maestro').innerHTML=`<div class="card card-pad">
       <p class="muted" style="margin-bottom:10px">Un solo catálogo para Pedidos, Mermas e Inventarios. <b>${L.length}</b> artículos · <b>${sinSap}</b> sin ID SAP.
-      Columnas Excel: <b>Producto, ID_SAP</b> (opcional: <b>Codigo, Codigo_barras, Unidad, Formatos, Categoria</b>). Formatos con equivalencia: <i>Caja=12, Botella=1</i>.</p>
+      El Excel lleva dos hojas: <b>Articulos</b> (un producto por fila) y <b>Surtido</b> (en qué restaurante, zona y área sale cada uno).</p>
       <input type="file" id="maestro-excel" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarMaestro(event)">
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn btn-borde btn-sm" onclick="$('maestro-excel').click()">${I('upload')} Importar Excel</button>
-        <button class="btn btn-borde btn-sm" onclick="exportarMaestro()">${I('download')} Descargar catálogo en Excel</button>
+        <button class="btn btn-borde btn-sm" onclick="descargarCatalogoOficial()">${I('download')} Descargar catálogo en Excel</button>
+        <button class="btn btn-borde btn-sm" onclick="descargarPlantillaCatalogo()">${I('file')} Plantilla vacía</button>
         <button class="btn btn-borde btn-sm" onclick="verHistorialCatalogo()">${I('clock')} Historial de cambios</button>
         <button class="btn btn-azul btn-sm" onclick="editarArticulo()">＋ Nuevo artículo</button>
       </div>
-      <p class="muted" style="margin-top:10px">Antes de aplicar un Excel verás qué se crea, qué cambia y qué se rechaza. Para dar de baja un artículo, pon «Sí» en la columna <b>Baja</b>.</p></div>
+      <p class="muted" style="margin-top:10px">Antes de aplicar un Excel verás qué entra, qué cambia y qué se quita. Si hay algún error, no se aplica nada. Para dar de baja un artículo, pon «Sí» en la columna <b>Baja</b>.</p></div>
     <input type="search" class="buscar" placeholder="Buscar por nombre, ID SAP o código…" value="${esc(UI.buscaMaestro||'')}" oninput="UI.buscaMaestro=this.value;pintarMaestroAdmin();this.focus();this.setSelectionRange(this.value.length,this.value.length)">
     <div class="card">${ver.map(a=>`<div class="lrow"><span class="nom"><b>${esc(a.nombre)}</b><br>
         <small class="muted">${a.id_sap?'SAP '+esc(a.id_sap):'<span class="rojo">sin ID SAP</span>'}${a.codigo?' · '+esc(a.codigo):''} · ${esc(a.unidad)}${a.formatos&&a.formatos.length?' · '+esc(textoFormatos(a.formatos)):''}</small></span>
@@ -367,6 +368,7 @@ async function importarMaestro(ev){
   try{
     if(typeof XLSX==='undefined')throw new Error('Cargando Excel… vuelve a intentarlo');
     const wb=XLSX.read(await file.arrayBuffer());
+    if(esCatalogoOficial(wb))return importarCatalogoOficial(wb,null);
     const filas=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
     if(!filas.length)return toast('Excel vacío',true);
     // Fecha de descarga que la app guarda en la hoja «Info» al exportar
@@ -436,19 +438,6 @@ async function verHistorialCatalogo(){
   dialogo({html:`<b>${I('clock')} Historial del catálogo</b><p class="muted" style="margin:6px 0 10px">Últimos 200 cambios, del más reciente al más antiguo.</p><div class="vp">${filas||'<p class="muted">Aún no hay cambios registrados.</p>'}</div>`,
     botones:[{texto:'Cerrar',valor:null,clase:'btn-azul'}]});
 }
-function exportarMaestro(){
-  if(typeof XLSX==='undefined')return toast('Cargando Excel… vuelve a intentarlo en un momento',true);
-  const filas=(DB.articulos||[]).map(a=>({Producto:a.nombre,ID_SAP:a.id_sap||'',Codigo:a.codigo||'',Codigo_barras:a.codigo_barras||'',Unidad:a.unidad||'',Formatos:textoFormatos(a.formatos),Categoria:a.categoria||'',Baja:''}));
-  const wb=XLSX.utils.book_new(),ws=XLSX.utils.json_to_sheet(filas.length?filas:[{Producto:'',ID_SAP:'',Codigo:'',Codigo_barras:'',Unidad:'',Formatos:'',Categoria:'',Baja:''}]);
-  ws['!cols']=[34,14,14,16,10,24,16,8].map(w=>({wch:w}));
-  XLSX.utils.book_append_sheet(wb,ws,'Catálogo');
-  // La fecha de descarga permite avisar al importar si alguien cambió algo después
-  const info=XLSX.utils.aoa_to_sheet([['Descargado',new Date().toISOString()],['Uso','Edita la hoja Catálogo y vuelve a importarla. No borres esta hoja.'],['Baja','Pon «Sí» en la columna Baja para dar de baja un artículo.']]);
-  info['!cols']=[{wch:12},{wch:60}];
-  XLSX.utils.book_append_sheet(wb,info,'Info');
-  XLSX.writeFile(wb,'Catalogo_maestro_'+isoDe(new Date())+'.xlsx');
-}
-
 // ---------- Ajustes: ubicaciones de inventario y centro SAP ----------
 async function pintarUbicacionesAjustes(){
   const cont=$('aj-ubicaciones');if(!cont||!R)return;

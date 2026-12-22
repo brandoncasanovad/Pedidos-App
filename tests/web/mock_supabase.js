@@ -89,6 +89,12 @@ const RPC={
      if(f.formatos&&f.formatos.length&&JSON.stringify(f.formatos)!==JSON.stringify(ex.formatos))r.cambiar.push({fila:f.fila,id:ex.id,nombre:ex.nombre,cambios:{formatos:{antes:ex.formatos,despues:f.formatos}}});else r.iguales++});
    if(a.p_descargado)r.recientes=[{fila:2,nombre:'Limones',actualizado:new Date().toISOString(),por:'otro'}];
    if(!a.p_sobrescribir)r.omitidos=1;return r},
+ // Respuesta de ejemplo: con «Fantasma» hay errores; si no, 1 nuevo, 1 cambia y, al reemplazar, 1 se quita
+ catalogo_importar:a=>{if(window.__CAT)return window.__CAT(a);const mal=a.p_surtido.filter(x=>/fantasma/i.test(x.nombre)).map(x=>({hoja:'Surtido',fila:x.fila,nombre:x.nombre,motivo:'El producto no está en la hoja Articulos ni en el catálogo maestro'}));
+   const x={fila:3,restaurante:'Bar Uno',zona:'SALA',uso:'pedidos'};
+   return {errores:mal,avisos:[],articulos:a.p_articulos.length?RPC.articulos_importar_v2({...a,p_filas:a.p_articulos,p_descargado:null}):null,no_traspasables:0,ajenas:0,aplicado:a.p_aplicar&&!mal.length,
+    surtido:mal.length?{}:{nuevos:[{...x,nombre:'Croissant',area:'Bollería',uso:'mermas'}],n_nuevos:1,cambian:[{...x,nombre:'Limones',area:'Cítricos',area_antes:'Fruta',uso_antes:'solo_pedidos',stock:null,stock_antes:null}],n_cambian:1,
+      iguales:3,quitan:a.p_reemplazar?[{...x,nombre:'Servilletas',area:'Menaje',motivo:'No está en el Excel'}]:[],n_quitan:a.p_reemplazar?1:0,secciones:[{restaurante:'Bar Uno',zona:'SALA',area:'Bollería'}],restaurantes:['Bar Uno']}}},
  articulos_historial_ver:()=>[{at:new Date().toISOString(),articulo:'Tónica 200 ml',accion:'cambio',cambios:{formatos:{antes:[{nombre:'Caja',factor:null}],despues:[{nombre:'Caja',factor:24}]}},origen:'excel',por:'maestro'}],
  admin_usuarios:()=>[{usuario:'maestro',tipo:'maestro',restaurantes:[],restaurante_ids:[],permisos:{},ultimo_acceso:new Date().toISOString(),bloqueado:false},
    {usuario:'barra1',tipo:'restaurante',restaurantes:['Bar Uno'],restaurante_ids:['r1'],permisos:{pedidos:true},ultimo_acceso:null,bloqueado:!!window.__bloq}],
