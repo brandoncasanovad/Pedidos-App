@@ -355,7 +355,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   - **Articulos:** ID_SAP · Producto · Unidad · Formatos «Caja=12 (CJ)» · Categoria · Codigo_barras · No_traspasable · Baja.
   - **Surtido:** ID_SAP · Producto · RESTAURANTE · ZONA · AREA_PEDIDOS (como el almacén) · AREA_MERMAS (como se vende) · STOCK_OBJETIVO.
   - **Inventario:** ID_SAP · Producto · RESTAURANTE · UBICACION · AREA_INVENTARIO · FORMATO · ORDEN.
-- **Catálogo:** 695 artículos (463 con ID SAP) y 1.298 productos en los surtidos (Beercode 512, Natoo 408, Reserva Ibérica 378). Cargado el 22/12 con «Catalogo maestro Wareorders v5.xlsx». El estado al día se saca siempre con Administración → «Descargar catálogo en Excel».
+- **Catálogo:** 693 artículos (463 con ID SAP) y 1.298 productos en los surtidos (Beercode 512, Natoo 408, Reserva Ibérica 378). Cargado el 22/12 con «Catalogo maestro Wareorders v5.xlsx». El estado al día se saca siempre con Administración → «Descargar catálogo en Excel».
 - **Copias en la base:** `respaldo.*_20261214` (catálogo de antes del 14/12), `respaldo.*_20261214b` (surtido del borrador 3) y `respaldo.*_20261214c` (mermas de prueba). De los cambios del 22/12 queda el antes → después en `articulos_historial`.
 - **Ubicaciones de inventario:**
 
@@ -425,7 +425,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 **1. Volver a subir el Excel maestro** · necesita a Brandon (el Excel definitivo)
 - Pedido el 22/12 para evitar duplicados. Revisada la base: sin nombres ni ID SAP repetidos. No borrar los artículos (inventarios y mermas dependen de ellos): importar con «Sobrescribir» y «Quitar lo que no está en este Excel», y Baja = «Sí» en lo que sobre.
-- ¿Son el mismo? COLACAO / Cola Cao (381888) · POLEO MENTA / Menta-poleo (381879).
+- **Antes de importar:** en el Excel, cambiar COLACAO por Cola Cao (381888) y POLEO MENTA por Menta-poleo (381879), en todas las hojas; si no, se vuelven a crear los duplicados (unidos el 22/12).
 - 7 artículos sin uso en ningún restaurante: AZUCAR MORENO SUPRAC.KRAFT 1200X6GR, BERLINA CHOC TRICOLOR, BROWNIE CON NUECES - PLACA (48ud), CROISSANT PARIS CHOCO (70 GR), FINGER DE POLLO IDG CONG AMERICAN C, LECHE CONDENSADA MILK F.30g 50 uni, PECHUGA FILETEADA POLLO CONG. CJ 6K.
 
 **2. Resolver la hoja «Revisar» del Excel maestro v5** · necesita a Brandon
@@ -497,6 +497,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 | (datos) | Cargado el «Catalogo maestro Wareorders v5» desde la app: 695 artículos (35 nuevos, 111 corregidos: recupera los nombres y unidades que estropeó la importación de las 06:24 UTC) y 880 filas de inventario. Ubicaciones Restaurant y Almacen en Beercode (242 y 210 productos) y Reserva Ibérica (162 y 108). El surtido no cambia (1.298). |
 | (este) | **v20:** «Almacen» se cuenta desde Almacén con las áreas del Excel y deja de salir en el restaurante. Arreglado: al cambiar de restaurante con Inventarios, Mermas, Traspasos o Ajustes abierto se quedaban los datos del anterior. Caché `pedidos-v53`. |
 | (este) | **v21:** histórico y Excel de inventario sin lo que está a 0; unidades SAP (UN, CJ, KG, L, confirmadas por Brandon); aviso de parcial y «Añadir áreas». Caché `pedidos-v54`. |
+| (datos) | Unidos COLACAO → Cola Cao (381888) y POLEO MENTA → Menta-poleo (381879): el surtido de Natoo pasa al que tiene ID SAP y el otro queda de baja. |
 | (datos) | Inventario de Barra de Reserva Ibérica: 72 líneas devueltas a Barra (`datos/2026-12-22_barra_reserva.sql`). |
 
 ### 15/12/2026
