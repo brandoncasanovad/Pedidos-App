@@ -501,7 +501,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 ### Siguiente
 
 **1. Seguridad** · Brandon y Claude
-- **Brandon:** segundo factor en GitHub, Supabase y DonDominio; proteger `main` (sin borrar ni forzar); mínimo de contraseña 10 en Supabase; activar el código del móvil en las cuentas de maestro y supervisor. El registro directo de Supabase ya está desactivado: **no volver a activarlo**.
+- **Brandon, pendiente:** activar el código del móvil en las cuentas de maestro y supervisor (primero los dos maestros), mínimo de contraseña 10 en Supabase y cambiar las contraseñas cortas o compartidas. Hecho el 22/12: segundo factor en GitHub, Supabase y DonDominio, y `main` protegida. El registro directo de Supabase ya está desactivado: **no volver a activarlo**.
 - **Copia diaria cifrada:** Brandon crea el repositorio privado `Wareorders-copias`; Claude sube el proceso (copia, comprobación, cifrado y restauración, ensayado en local el 22/12); Brandon pone los secretos `COPIA_BASE` y `COPIA_CLAVE`. Falta probarlo contra la base real.
 - **Fase 3:** resto de mejoras de la web, el alta, las fotos y las apps, y protocolos escritos (móvil perdido, baja de un empleado, cuenta robada, datos borrados).
 
