@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 22/12/2026, noche (v30, caché `pedidos-v64`).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 23/12/2026, mañana (v30, caché `pedidos-v64`).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -13,7 +13,7 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 | | Tarea | Quién | Detalle |
 |---|---|---|---|
 | | **SEGURIDAD** | | |
-| 1a | **Copia diaria cifrada** (lo más urgente) | 🟠 Brandon | Crear el repositorio privado `Wareorders-copias`; luego las dos claves. Hoy no hay ninguna copia |
+| 1a | Comprobar que una copia se abre con la clave | 🟠 Brandon | La copia diaria ya funciona (23/12) |
 | 1b | Código del móvil | 🟠 2 maestros y 2 supervisores | No lo tiene ninguna cuenta |
 | 1c | Abrir una app instalada y ver que entra | 🟠 Brandon | Windows, Mac o Android |
 | 1d | Contraseña mínima de 10 en Supabase | 🟠 Brandon | Authentication → Sign In / Providers → Email |
@@ -22,29 +22,29 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 | 1g | Firma de Android y cierre por inactividad | ⚪ Sin decidir | |
 | | **SIGUIENTE** | | |
 | 2 | **Crear ya el proyecto de Wareorders, con sus documentos** | 🟠 Brandon y 🔵 Claude | Guía, protocolos, diseños, Excel maestro y manuales |
-| 3 | Dudas del Excel maestro v5 | 🟠 Brandon | 3 preguntas, 35 productos nuevos, los que no se cuentan y el código «ABC123» |
-| 4 | Completar el catálogo maestro | 🟠 Brandon | Unidades por caja, 57 dudas del v4 y 230 artículos sin ID SAP |
-| 5 | Plantilla de SAP para traspasos | 🟠 Brandon | Un ejemplo o captura |
+| 3 | Completar el catálogo maestro | 🟠 Brandon | Unidades por caja, 57 dudas del v4 y 230 artículos sin ID SAP |
+| 4 | Plantilla de SAP para traspasos | 🟠 Brandon | Un ejemplo o captura |
 | | **PARA EMPEZAR A USARLO** | | |
-| 6a | Cuentas de equipo de Beercode y Natoo | 🟠 Brandon | |
-| 6b | Tareas de apertura y cierre | 🟠 Supervisor | Hay 0 |
-| 6c | Nombres del equipo | 🟠 Supervisor | 1 de 3 locales |
-| 6d | Activar los avisos en cada dispositivo | 🟠 Equipo | Hay 2 |
-| 7a | Centro SAP de cada restaurante | 🟠 Brandon | 0 de 3 |
-| 7b | Correo de mermas | 🟠 Brandon | 0 de 3 |
-| 7c | Descripción de los motivos de merma | 🟠 Brandon | 2 de 11 |
-| 7d | Natoo: mermas por zonas o todo junto | 🟠 Brandon | |
-| 7e | ¿Cambio de turno a las 16:00? | 🟠 Brandon | |
-| 8 | Prueba real completa | 🟠 Brandon | Incluye el inventario con dos dispositivos a la vez |
+| 5a | Cuentas de equipo de Beercode y Natoo | 🟠 Brandon | |
+| 5b | Tareas de apertura y cierre | 🟠 Supervisor | 0 predeterminadas activas; Reserva Ibérica ya usa tareas sueltas |
+| 5c | Nombres del equipo | 🟠 Supervisor | 1 de 3 locales |
+| 5d | Activar los avisos en cada dispositivo | 🟠 Equipo | Hay 4 |
+| 6a | Centro SAP de cada restaurante | 🟠 Brandon | 0 de 3 |
+| 6b | Correo de mermas | 🟠 Brandon | 0 de 3 |
+| 6c | Descripción de los motivos de merma | 🟠 Brandon | 2 de 11 |
+| 6d | Natoo: mermas por zonas o todo junto | 🟠 Brandon | |
+| 6e | ¿Cambio de turno a las 16:00? | 🟠 Brandon | |
+| 7 | Prueba real completa | 🟠 Brandon | Incluye el inventario con dos dispositivos a la vez |
 | | **MEJORAS** | | |
-| 9 | Inventario de Natoo | 🟠 Brandon | Excel |
-| 10 | Correo real para altas y contraseñas | 🟠 Brandon | |
-| 11 | Logo definitivo | 🟠 Brandon | Obliga a recompilar las apps |
-| 12a | Traspasos activado en las altas nuevas | 🔵 Claude | Cuando lo pida |
-| 12b | Elegir si un producto sale en pedidos o mermas | 🔵 Claude | Cuando lo pida |
-| 13 | Ideas valoradas | ⚪ Sin decidir | Pedido sugerido, precio de coste, hora de corte, aprobar inusuales, lotes |
+| 8 | Inventario de Natoo | 🟠 Brandon | Excel |
+| 9 | Correo real para altas y contraseñas | 🟠 Brandon | |
+| 10 | Logo definitivo | 🟠 Brandon | Obliga a recompilar las apps |
+| 11a | Traspasos activado en las altas nuevas | 🔵 Claude | Cuando lo pida |
+| 11b | Elegir si un producto sale en pedidos o mermas | 🔵 Claude | Cuando lo pida |
+| 12 | Ideas valoradas | ⚪ Sin decidir | Pedido sugerido, precio de coste, hora de corte, aprobar inusuales, lotes |
 | | **AL FINAL** | | |
-| 14 | Redirigir wareorders.com y wareorders.es | ⚪ Opcional | |
+| 13 | Redirigir wareorders.com y wareorders.es | ⚪ Opcional | |
+| 14 | Dudas del Excel maestro v5 | 🟠 Brandon | 3 preguntas, 35 productos nuevos, los que no se cuentan y el código «ABC123» |
 
 🟠 necesita a una persona · 🔵 lo hace Claude solo · ⚪ sin decidir u opcional
 
@@ -57,9 +57,10 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 - **Lo último (v28, v29 y v30): refuerzo de seguridad, fases 1, 2 y 3.** Aplicado en la base y publicado. Faltan los pasos de Brandon (punto 1 de la sección 9). Protocolos: https://claude.ai/artifact/C7HX1oXW1H2Hvaqa4ePqgo (privado). La lista detallada de riesgos está en el chat de seguridad del 22/12, **no aquí: el repositorio es público** y no se describen fallos sin cerrar.
 - **v27 (`aba9b93`): contar áreas distintas a la vez** en Inventarios, cada persona en su parcial. Aplicado en la base y publicado. **Falta probarlo con dos dispositivos reales**; hasta ahora solo con datos de ejemplo. Todos los dispositivos tienen que cerrar y abrir la app: con la versión anterior da error si hay dos áreas abiertas en la misma ubicación.
 - También es de hoy la **pantalla de inicio** nueva (propuesta A), con la Bitácora como lo principal. Brandon la está probando con el equipo: puede pedir cambios o volver a la anterior (revertir `e8359bc` y subir la caché; no toca datos).
-- La **Bitácora está vacía** en todos los locales: 0 tareas predeterminadas, 0 eventos y 0 notas. Hasta que el gerente ponga las tareas de cada turno, el inicio dice «Sin tareas en este turno».
+- **Copia diaria cifrada en marcha desde el 23/12**, en el repositorio privado `Wareorders-copias` (cada madrugada; se guardan 90 días).
+- La **Bitácora** la ha empezado a usar Reserva Ibérica (23/12: 2 tareas sueltas). No hay tareas predeterminadas activas en ningún local. Hasta que el gerente ponga las tareas de cada turno, el inicio dice «Sin tareas en este turno».
 
-**Preguntas hechas a Brandon, sin respuesta todavía**
+**Preguntas hechas a Brandon, sin respuesta todavía** (la 1, 2 y 3, al final de todo: no volver a preguntarlas hasta entonces, 23/12)
 1. El ID SAP **514488**, ¿es de SALCHICHON IB LONCH 100GR (lo tiene puesto) o de QUESO CUÑA CORTADA SEMICURADO 500 GR (sin ID)?
 2. ¿«Manzanilla (381880)», sin surtido, y «MANZANILLA», en Natoo y sin ID, son el mismo?
 3. ¿«CROISSANT SEMILLADO (249834)», sin surtido, y «Croissant semillado» (240246), en Beercode, son el mismo? ¿Qué ID vale?
@@ -70,7 +71,7 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 8. Captura o ejemplo de la **plantilla de SAP para traspasos**.
 
 **Lo que tiene que hacer Brandon**
-- Crear en GitHub el repositorio **privado** `Wareorders-copias`, vacío. Es lo más urgente: hoy no hay copia de la base.
+- Descargar una copia y comprobar que se abre con la clave (`COPIA_CLAVE`).
 - Activar el código del móvil (Mi cuenta → Verificación en dos pasos), empezando por los dos maestros.
 - No aceptar por su cuenta las propuestas «Bump…» de GitHub.
 - Que el supervisor ponga las tareas de cada turno y revise los nombres del equipo.
@@ -79,7 +80,7 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 **Qué puede hacer Claude según conteste**
 - 1–3: corregir el ID o unir los artículos (el surtido pasa al que tiene ID SAP y el otro queda de baja, como con Cola Cao y Menta-poleo).
 - 4–6: ponerlos en Ajustes o en la base. 7: cambiar la hora y publicar. 8: ajustar las columnas de traspasos.
-- Sin esperar respuesta: el punto 12 de la sección 9, cuando él lo pida, y preparar el proyecto (punto 2).
+- Sin esperar respuesta: el punto 11 de la sección 9, cuando él lo pida, y preparar el proyecto (punto 2).
 
 ---
 
@@ -553,7 +554,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 **1. Seguridad** · Brandon y Claude
 - **Brandon, pendiente:** activar el código del móvil en las cuentas de maestro y supervisor (primero los dos maestros), mínimo de contraseña 10 en Supabase y cambiar las contraseñas cortas o compartidas. Hecho el 22/12: segundo factor en GitHub, Supabase y DonDominio, y `main` protegida. El registro directo de Supabase ya está desactivado: **no volver a activarlo**.
-- **Copia diaria cifrada:** Brandon crea el repositorio privado `Wareorders-copias`; Claude sube el proceso, que está en `herramientas/copias/` (`copia.yml` va en `.github/workflows/` del repositorio privado; ensayado en local el 22/12). Después Brandon ejecuta en Supabase `alter role copias with login password '…'`; Brandon pone los secretos `COPIA_BASE` y `COPIA_CLAVE`. Falta probarlo contra la base real.
+- **Copia diaria cifrada:** funciona desde el 23/12 en `Wareorders-copias` (secretos `COPIA_BASE` y `COPIA_CLAVE`). Falta que Brandon descargue una y compruebe que se abre con la clave, y ensayar una restauración completa. Si se cambia la clave de la base, hay que cambiarla también en GitHub; Supabase puede tardar unos minutos en aceptarla y el proceso lo reintenta.
 - **Probar una app instalada** (Windows, Mac o Android) con la v30: la política de la web no se ha podido probar ahí.
 - **Claude:** revisar las 6 propuestas de Dependabot cuando toque recompilar (que Brandon no las acepte por su cuenta).
 - **Por decidir (Brandon):** firma fija de Android (obliga a recompilar) y cierre por inactividad en los dispositivos compartidos.
@@ -564,61 +565,62 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 - Documentos que meter: esta guía, los Protocolos de seguridad, los tres lienzos de diseño (sección 3), el Excel maestro v5 y, cuando lleguen, la plantilla de SAP y el logo.
 - Claude prepara las instrucciones del proyecto (salen de la sección 2) y propone qué documentos faltan: manual de uso para el equipo, manual del supervisor y ficha de cada restaurante. Brandon decide cuáles.
 
-**3. Resolver la hoja «Revisar» del Excel maestro v5** · necesita a Brandon
+**3. Completar el catálogo maestro** · necesita a Brandon
+- **Cuántas unidades trae cada caja.** Unos 230 productos se cuentan en caja sin equivalencia: se pueden contar, pero el Excel no calcula la cantidad en unidad base.
+- **Hoja Revisar** del v4 (57 dudas): uniones dudosas, productos con dos ID SAP y nombres de Natoo que quizá ya existen.
+- ID SAP de los artículos de Natoo, limpieza y menaje (no tienen).
+- Se descarga el catálogo de la app, se completa y se vuelve a importar.
+
+**4. Traspasos: plantilla de SAP** · necesita a Brandon
+- Un ejemplo (o captura) de la plantilla de SAP para un traspaso entre centros. Con ella se ajustan las columnas del Excel y de «Ver tabla» de traspasos (hoy provisionales).
+
+### Puesta en marcha
+
+**5. Usuarios y puesta en marcha de la Bitácora** · necesita a Brandon y al supervisor
+- **Cuentas de equipo de Beercode y Natoo:** Administración → Usuarios → Crear, marcando Mermas, Inventarios, Traspasos y Bitácora si los usan. Natoo no tiene supervisor.
+- **Tareas de cada turno:** el supervisor las pone en Beercode, Reserva Ibérica y el almacén (inicio → «Poner las tareas de cada turno»). Hoy no hay ninguna.
+- **Nombres del equipo:** revisar los 5 de Reserva Ibérica y poner los de Beercode y Natoo (Bitácora → Gerente → Personas).
+- **Notificaciones:** activarlas en cada dispositivo desde la tarjeta del inicio.
+
+**6. Centro SAP, y Mermas: correo, motivos 01–11 y Natoo** · necesita a Brandon
+- **Centro SAP:** ningún restaurante lo tiene puesto y sale vacío en los Excel (Ajustes, con Mermas o Inventarios abierto).
+- En Ajustes, con Mermas abierta: «Correo al que se envían las mermas» y, solo el maestro, la descripción de cada motivo (hay 2 de 11). Decidir si **Natoo** anota por zonas o todo junto (la app lo pregunta al abrir Mermas).
+
+**7. Prueba real completa** · necesita a Brandon y dispositivos reales (app 1.1.0 o web instalada)
+- **Circuito:** entrar y «¿Quién eres?» → pedido (sin cafés ni platos: son «solo mermas») → prepararlo en el almacén (tablet, colores, albarán) → el rojo entra en el 86 → recepción con incidencia → push con la app cerrada → escáner (cámara y lector) → pedido sin conexión → **mermas en Beercode por zonas y en Reserva Ibérica todo junto** (sin limpieza ni menaje), cerrar jornada, Excel, correo y **Ver tabla / Copiar columna en SAP** → almacén: merma de un restaurante (Excel por área) y un traspaso De → A → traspaso entre restaurantes con recepción con incidencia → buscador de traspasos con Beercode (fluido) → **borrar algo de prueba del histórico** → **Bitácora: un turno completo de apertura y cierre con su relevo** → **inventario con dos dispositivos en áreas distintas** → enlace por código → alta de restaurante y aprobarla → **publicar un cambio y ver que la app 1.1.0 lo recibe sola**.
+- Al terminar se anotan los fallos como pendientes nuevos.
+
+### Mejoras
+
+**8. Inventarios: Natoo y almacén central** · necesita a Brandon
+- Falta el Excel de inventario de Natoo, si también cuenta (Producto, área y en qué se cuenta). Hoy en Almacén, Natoo sale con las áreas de pedidos.
+
+**9. Correo real** (verificar el correo del alta y recuperar contraseñas) · necesita a Brandon
+- Resend (o similar) + registros DNS en DonDominio. El correo de Supabase de serie solo envía a las direcciones del equipo del proyecto.
+
+**10. Logo definitivo de Wareorders** · necesita el logo
+- Se cambia en `.ware-marca` (`index.html`) y `marcaWare()` (`js/modulos.js`), `web/icon-192.png`, `web/icon-512.png`, `app-icon.png` y el lienzo. **El icono de las apps sí necesita recompilar** (con OK de Brandon); antes conviene añadir la firma fija de Android (secretos `ANDROID_KEYSTORE_*`) para que se instale encima sin desinstalar.
+
+**11. Ajustes pequeños** · lo hace Claude (cuando Brandon lo pida)
+- Que los restaurantes aprobados por la solicitud de alta (v10) nazcan con el permiso «Traspasos».
+- Poder cambiar en Ajustes si un producto sale en pedidos, en mermas o en los dos (hoy solo se ve la etiqueta).
+
+**12. Ideas valoradas** · sin decidir
+- Stock mínimo y pedido sugerido (ya se guarda `stock_objetivo` de Natoo) · precio de coste en el catálogo (valorar en euros, también para Power BI) · hora de corte y días de reparto · aprobación de pedidos inusuales · lotes y caducidad al recibir.
+
+### Al final
+
+**13. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com` · opcional
+- Con la redirección web de DonDominio.
+
+**14. Resolver la hoja «Revisar» del Excel maestro v5** · necesita a Brandon
+- Brandon pidió dejarlo para el final (23/12).
 - Las tres primeras dudas están en la sección 0, listas para contestar.
 - El **514488** lo comparten SALCHICHON IB LONCH 100GR (lo tiene puesto) y QUESO CUÑA CORTADA SEMICURADO 500 GR (sin ID SAP). ¿De cuál es?
 - ¿Manzanilla (381880) = MANZANILLA? ¿CROISSANT SEMILLADO (249834) = Croissant semillado (240246)?
 - 35 productos nuevos que solo están en Inventario: ¿se siguen usando?, ¿hay que poder pedirlos?
 - Hoja «Sin inventario»: lo que se pide y no se cuenta en ningún sitio (112 de Beercode y 83 de Reserva Ibérica; 68 con ID SAP).
 - El artículo 255055 (Medio flautín rústico) tiene el código de prueba «ABC123».
-
-**4. Completar el catálogo maestro** · necesita a Brandon
-- **Cuántas unidades trae cada caja.** Unos 230 productos se cuentan en caja sin equivalencia: se pueden contar, pero el Excel no calcula la cantidad en unidad base.
-- **Hoja Revisar** del v4 (57 dudas): uniones dudosas, productos con dos ID SAP y nombres de Natoo que quizá ya existen.
-- ID SAP de los artículos de Natoo, limpieza y menaje (no tienen).
-- Se descarga el catálogo de la app, se completa y se vuelve a importar.
-
-**5. Traspasos: plantilla de SAP** · necesita a Brandon
-- Un ejemplo (o captura) de la plantilla de SAP para un traspaso entre centros. Con ella se ajustan las columnas del Excel y de «Ver tabla» de traspasos (hoy provisionales).
-
-### Puesta en marcha
-
-**6. Usuarios y puesta en marcha de la Bitácora** · necesita a Brandon y al supervisor
-- **Cuentas de equipo de Beercode y Natoo:** Administración → Usuarios → Crear, marcando Mermas, Inventarios, Traspasos y Bitácora si los usan. Natoo no tiene supervisor.
-- **Tareas de cada turno:** el supervisor las pone en Beercode, Reserva Ibérica y el almacén (inicio → «Poner las tareas de cada turno»). Hoy no hay ninguna.
-- **Nombres del equipo:** revisar los 5 de Reserva Ibérica y poner los de Beercode y Natoo (Bitácora → Gerente → Personas).
-- **Notificaciones:** activarlas en cada dispositivo desde la tarjeta del inicio.
-
-**7. Centro SAP, y Mermas: correo, motivos 01–11 y Natoo** · necesita a Brandon
-- **Centro SAP:** ningún restaurante lo tiene puesto y sale vacío en los Excel (Ajustes, con Mermas o Inventarios abierto).
-- En Ajustes, con Mermas abierta: «Correo al que se envían las mermas» y, solo el maestro, la descripción de cada motivo (hay 2 de 11). Decidir si **Natoo** anota por zonas o todo junto (la app lo pregunta al abrir Mermas).
-
-**8. Prueba real completa** · necesita a Brandon y dispositivos reales (app 1.1.0 o web instalada)
-- **Circuito:** entrar y «¿Quién eres?» → pedido (sin cafés ni platos: son «solo mermas») → prepararlo en el almacén (tablet, colores, albarán) → el rojo entra en el 86 → recepción con incidencia → push con la app cerrada → escáner (cámara y lector) → pedido sin conexión → **mermas en Beercode por zonas y en Reserva Ibérica todo junto** (sin limpieza ni menaje), cerrar jornada, Excel, correo y **Ver tabla / Copiar columna en SAP** → almacén: merma de un restaurante (Excel por área) y un traspaso De → A → traspaso entre restaurantes con recepción con incidencia → buscador de traspasos con Beercode (fluido) → **borrar algo de prueba del histórico** → **Bitácora: un turno completo de apertura y cierre con su relevo** → **inventario con dos dispositivos en áreas distintas** → enlace por código → alta de restaurante y aprobarla → **publicar un cambio y ver que la app 1.1.0 lo recibe sola**.
-- Al terminar se anotan los fallos como pendientes nuevos.
-
-### Mejoras
-
-**9. Inventarios: Natoo y almacén central** · necesita a Brandon
-- Falta el Excel de inventario de Natoo, si también cuenta (Producto, área y en qué se cuenta). Hoy en Almacén, Natoo sale con las áreas de pedidos.
-
-**10. Correo real** (verificar el correo del alta y recuperar contraseñas) · necesita a Brandon
-- Resend (o similar) + registros DNS en DonDominio. El correo de Supabase de serie solo envía a las direcciones del equipo del proyecto.
-
-**11. Logo definitivo de Wareorders** · necesita el logo
-- Se cambia en `.ware-marca` (`index.html`) y `marcaWare()` (`js/modulos.js`), `web/icon-192.png`, `web/icon-512.png`, `app-icon.png` y el lienzo. **El icono de las apps sí necesita recompilar** (con OK de Brandon); antes conviene añadir la firma fija de Android (secretos `ANDROID_KEYSTORE_*`) para que se instale encima sin desinstalar.
-
-**12. Ajustes pequeños** · lo hace Claude (cuando Brandon lo pida)
-- Que los restaurantes aprobados por la solicitud de alta (v10) nazcan con el permiso «Traspasos».
-- Poder cambiar en Ajustes si un producto sale en pedidos, en mermas o en los dos (hoy solo se ve la etiqueta).
-
-**13. Ideas valoradas** · sin decidir
-- Stock mínimo y pedido sugerido (ya se guarda `stock_objetivo` de Natoo) · precio de coste en el catálogo (valorar en euros, también para Power BI) · hora de corte y días de reparto · aprobación de pedidos inusuales · lotes y caducidad al recibir.
-
-### Al final
-
-**14. Redirigir `wareorders.com` y `wareorders.es`** a `https://app.wareorders.com` · opcional
-- Con la redirección web de DonDominio.
 
 ### Descartado por ahora
 
@@ -629,6 +631,12 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 ---
 
 ## 10. Cambios
+
+### 23/12/2026
+
+| Commit | Cambio |
+|---|---|
+| (este) | Copia diaria cifrada en marcha: repositorio privado `Wareorders-copias`, claves puestas por Brandon y primera copia correcta. El proceso reintenta la entrada si Supabase aún no reconoce una clave nueva. Las dudas del Excel maestro v5 pasan al final de los pendientes. |
 
 ### 22/12/2026
 

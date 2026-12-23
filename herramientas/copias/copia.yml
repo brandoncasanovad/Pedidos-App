@@ -27,8 +27,14 @@ jobs:
           PGCONNECT_TIMEOUT: '15'
         run: |
           [ -n "$PGPASSWORD" ] && [ -n "$COPIA_CLAVE" ] || { echo "::error::Faltan los secretos COPIA_BASE y COPIA_CLAVE"; exit 1; }
-          for h in aws-0-eu-west-1.pooler.supabase.com aws-1-eu-west-1.pooler.supabase.com; do
-            if PGHOST=$h psql -XAtqc 'select 1' >/dev/null 2>error.txt; then export PGHOST=$h; break; fi
+          # Tras cambiar la clave, Supabase puede tardar unos minutos en aceptarla en todos sus servidores: se reintenta
+          for intento in 1 2 3 4 5; do
+            : > error.txt
+            for h in aws-0-eu-west-1.pooler.supabase.com aws-1-eu-west-1.pooler.supabase.com; do
+              if PGHOST=$h psql -XAtqc 'select 1' >/dev/null 2>>error.txt; then export PGHOST=$h; break 2; fi
+            done
+            echo "Intento $intento: todavía no se puede entrar"; cat error.txt
+            [ "$intento" = 5 ] || sleep 60
           done
           [ -n "${PGHOST:-}" ] || { echo "::error::No se puede entrar en la base"; cat error.txt; exit 1; }
           bash copia.sh
