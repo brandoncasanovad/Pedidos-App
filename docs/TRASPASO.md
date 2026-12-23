@@ -21,7 +21,7 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 | 1f | Revisar 6 actualizaciones de GitHub | 🔵 Claude | Al recompilar |
 | 1g | Firma de Android y cierre por inactividad | ⚪ Sin decidir | |
 | | **SIGUIENTE** | | |
-| 2 | **Crear ya el proyecto de Wareorders, con sus documentos** | 🟠 Brandon y 🔵 Claude | Guía, protocolos, diseños, Excel maestro y manuales |
+| 2 | **Crear ya el proyecto de Wareorders, con sus documentos** | 🟠 Brandon y 🔵 Claude | Instrucciones y manual del equipo hechos (23/12); falta que Brandon cree el proyecto y suba los archivos |
 | 3 | Completar el catálogo maestro | 🟠 Brandon | Unidades por caja, 57 dudas del v4 y 230 artículos sin ID SAP |
 | 4 | Plantilla de SAP para traspasos | 🟠 Brandon | Un ejemplo o captura |
 | | **PARA EMPEZAR A USARLO** | | |
@@ -564,6 +564,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 - Se entiende como un **Proyecto de Claude**; confirmarlo con él al empezar.
 - Documentos que meter: esta guía, los Protocolos de seguridad, los tres lienzos de diseño (sección 3), el Excel maestro v5 y, cuando lleguen, la plantilla de SAP y el logo.
 - Claude prepara las instrucciones del proyecto (salen de la sección 2) y propone qué documentos faltan: manual de uso para el equipo, manual del supervisor y ficha de cada restaurante. Brandon decide cuáles.
+- **Hecho el 23/12:** instrucciones del proyecto (entregadas en el chat) y «Manual del equipo · Wareorders»: https://claude.ai/artifact/SntHQSj1z9fxbkMqWfdN9n (privado). Si cambia una pantalla, actualizar también el manual.
 
 **3. Completar el catálogo maestro** · necesita a Brandon
 - **Cuántas unidades trae cada caja.** Unos 230 productos se cuentan en caja sin equivalencia: se pueden contar, pero el Excel no calcula la cantidad en unidad base.
@@ -636,7 +637,8 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 | Commit | Cambio |
 |---|---|
-| (este) | Copia diaria cifrada en marcha: repositorio privado `Wareorders-copias`, claves puestas por Brandon y primera copia correcta. El proceso reintenta la entrada si Supabase aún no reconoce una clave nueva. Las dudas del Excel maestro v5 pasan al final de los pendientes. |
+| (este) | Manual del equipo e instrucciones para el proyecto de Claude. |
+| `1b645f2` | Copia diaria cifrada en marcha: repositorio privado `Wareorders-copias`, claves puestas por Brandon y primera copia correcta. El proceso reintenta la entrada si Supabase aún no reconoce una clave nueva. Las dudas del Excel maestro v5 pasan al final de los pendientes. |
 
 ### 22/12/2026
 
