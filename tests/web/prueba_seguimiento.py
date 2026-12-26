@@ -1,4 +1,4 @@
-# Bitácora → Seguimiento: tareas próximas, cumplimiento general y por persona, varios locales y lo que ve el equipo.
+# Bitácora: tareas próximas (Mes), cumplimiento general y por persona (Gerente), varios locales y lo que ve el equipo.
 # Uso: python3 tests/web/prueba_seguimiento.py
 import pathlib, os
 from playwright.sync_api import sync_playwright
@@ -28,19 +28,19 @@ with sync_playwright() as p:
     pg.goto('file://'+str(WEB/'index.html'));pg.wait_for_timeout(1200);pg.evaluate(DATOS);return pg
   limpio=lambda pg:pg.evaluate("document.querySelectorAll('[id^=overlay].show').forEach(o=>o.classList.remove('show'))")
   w=lambda pg,t=450:pg.wait_for_timeout(t)
-  txt=lambda pg:pg.inner_text('#bi-seguimiento')
+  mes=lambda pg:pg.inner_text('#bi-mes');ger=lambda pg:pg.inner_text('#bi-gerente')
   def entrar(pg,persona=None):
     if persona: pg.evaluate("n=>{localStorage.setItem('dev_r1',JSON.stringify({origen:'SALA',persona:n,avisos:true}));sessionStorage.setItem('quien_r1','1')}",persona)
     pg.evaluate("abrirRestaurante(UI.restaurantes.find(r=>r.id==='r1'))");w(pg,900);pg.evaluate("elegirModulo('bitacora')");w(pg,600);limpio(pg)
-    pg.evaluate("BIT.seg.periodo='d7'");pg.click('#bi-st-seguimiento');w(pg,600)
+    pg.evaluate("BIT.seg.periodo='d7'");pg.click('#bi-st-mes');w(pg,600)
   # Quien gestiona
   pg=abrir();entrar(pg)
-  t=txt(pg);espera(all(x in t for x in('Recibir al técnico','Para Persona A','Cambiar aceite','Preparar auditoría','Mañana')) and 'Revisar neveras' not in t and 'Pedir hielo' not in t,'próximas: desde mañana, solo de este local')
+  t=mes(pg);espera(all(x in t for x in('Recibir al técnico','Para Persona A','Cambiar aceite','Preparar auditoría','Mañana')) and 'Revisar neveras' not in t and 'Pedir hielo' not in t,'próximas: desde mañana, solo de este local')
   espera(pg.locator('.bi-pred').count()==7 and '3 predeterminadas' in t,'los 7 días siguientes enseñan las predeterminadas')
-  espera(pg.evaluate("[...document.querySelectorAll('#s11 .subtabs button')].every(x=>x.scrollWidth<=x.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth"),'las cuatro pestañas caben en el móvil')
-  pg.screenshot(path=str(OUT/'seg_proximas.png'))
-  pg.click('#bi-seguimiento .chip:has-text("Persona B")');w(pg,150);t=txt(pg);espera('Preparar auditoría' in t and 'Cambiar aceite' not in t and 'predeterminadas' not in t,'se filtra por persona')
-  pg.click('#bi-seguimiento .chip:text-is("Todas")');pg.click('.bi-dos button:has-text("Cumplimiento")');w(pg,150);t=txt(pg)
+  espera(pg.evaluate("[...document.querySelectorAll('#s11 .subtabs button')].every(x=>x.scrollWidth<=x.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth"),'las pestañas caben en el móvil')
+  pg.screenshot(path=str(OUT/'seg_proximas.png'),full_page=True)
+  pg.click('#bi-mes .chip:has-text("Persona B")');w(pg,150);t=mes(pg);espera('Preparar auditoría' in t and 'Cambiar aceite' not in t and 'predeterminadas' not in t,'se filtra por persona')
+  pg.click('#bi-mes .chip:text-is("Todas")');pg.click('#bi-st-gerente');w(pg,600);t=ger(pg)
   # 7 tareas pasadas sin contar la quitada ni lo de hoy; 4 hechas, una al día siguiente. Las 3 predeterminadas de hoy tampoco cuentan
   espera('57 %' in t and '4 de 7 tareas hechas' in t and '1 se hizo después de su día' in t,'general: hechas, total y fuera de su día '+repr(t[:160]))
   a=pg.inner_text('.bi-per:has-text("Persona A")');espera('33 %' in a and '1 de 3 a su nombre' in a and 'marcó 2' in a,'personal: junta el nombre aunque cambien las mayúsculas '+repr(a))
@@ -48,17 +48,17 @@ with sync_playwright() as p:
   pg.screenshot(path=str(OUT/'seg_cumplimiento.png'))
   pg.click('.bi-per:has-text("Persona A")');w(pg,300);t=pg.inner_text('#hoja');espera(t.count('Limpiar campana')==2 and 'Revisar neveras' in t and 'Recibir al técnico' in t,'la ficha: sin hacer y próximas')
   pg.screenshot(path=str(OUT/'seg_persona.png'));pg.click('#hoja button:has-text("Cerrar")');w(pg,200)
-  pg.click('#bi-seguimiento .chip:has-text("Todos mis locales")');w(pg,600);t=txt(pg);espera('Por local' in t and 'Bar Dos' in t and '5 de 8 tareas hechas' in t and 'Persona C' in t,'todos mis locales, comparados')
-  pg.screenshot(path=str(OUT/'seg_locales.png'))
-  pg.click('#bi-seguimiento .chip:has-text("Mes pasado")');w(pg,500);espera('Mes pasado' in txt(pg),'cambia el periodo')
-  pg.click('#bi-seguimiento .chip:has-text("Bar Uno")');pg.click('.bi-dos button:has-text("Próximas")');w(pg,400)
-  pg.click('button[aria-label="Quitar la tarea Cambiar aceite"]');w(pg,200);pg.click('#dlg-botones button:has-text("Quitar")');w(pg,500);espera('Cambiar aceite' not in txt(pg),'quien gestiona quita una próxima')
+  pg.click('#bi-gerente .chip:has-text("Todos mis locales")');w(pg,600);t=ger(pg);espera('Por local' in t and 'Bar Dos' in t and '5 de 8 tareas hechas' in t and 'Persona C' in t,'todos mis locales, comparados')
+  pg.screenshot(path=str(OUT/'seg_locales.png'),full_page=True)
+  pg.click('#bi-gerente .chip:has-text("Mes pasado")');w(pg,500);espera(pg.inner_text('#bi-gerente .chip.active >> nth=1')=='Mes pasado','cambia el periodo')
+  pg.click('#bi-st-mes');w(pg,600)
+  pg.click('button[aria-label="Quitar la tarea Cambiar aceite"]');w(pg,200);pg.click('#dlg-botones button:has-text("Quitar")');w(pg,500);espera('Cambiar aceite' not in mes(pg),'quien gestiona quita una próxima')
   espera(not pg.errs,'sin errores de JavaScript '+str(pg.errs[:2]))
-  pg.evaluate("abrirRestaurante(UI.restaurantes[1])");w(pg,900);pg.evaluate("elegirModulo('bitacora');subBitacora('seguimiento')");w(pg,600);t=txt(pg);espera('Pedir hielo' in t and 'Recibir al técnico' not in t,'otro restaurante, solo lo suyo');pg.close()
+  pg.evaluate("abrirRestaurante(UI.restaurantes[1])");w(pg,900);pg.evaluate("elegirModulo('bitacora');subBitacora('mes')");w(pg,600);t=mes(pg);espera('Pedir hielo' in t and 'Recibir al técnico' not in t,'otro restaurante, solo lo suyo');pg.close()
   # Equipo: lo del local y lo suyo
   pg=abrir("{superadmin:false,tipo:'restaurante',accesos:[{restaurante_id:'r1',tipo:'restaurante',permisos:{pedidos:false,bitacora:true}}]}");entrar(pg,'Persona A')
-  pg.click('#bi-seguimiento .chip:has-text("Para mí")');w(pg,150);t=txt(pg);espera('Recibir al técnico' in t and 'Cambiar aceite' not in t and pg.locator('#bi-seguimiento .rojo').count()==0,'el equipo filtra lo suyo y no puede quitar')
-  pg.click('.bi-dos button:has-text("Cumplimiento")');w(pg,150);t=txt(pg);espera('Lo tuyo' in t and 'Persona A' in t and 'Persona B' not in t and '57 %' in t,'el equipo ve el general y solo su personal')
+  pg.click('#bi-mes .chip:has-text("Para mí")');w(pg,150);t=mes(pg);espera('Recibir al técnico' in t and 'Cambiar aceite' not in t and pg.locator('#bi-mes .rojo').count()==0,'el equipo filtra lo suyo y no puede quitar')
+  espera(not pg.locator('#bi-st-gerente').is_visible() and pg.locator('.bi-per').count()==0,'el equipo no ve el cumplimiento de nadie')
   espera(not pg.errs,'sin errores con cuenta de restaurante '+str(pg.errs[:2]));pg.close()
   b.close()
 print('\n'+('Todo correcto' if not fallos else f'{len(fallos)} fallos'));raise SystemExit(bool(fallos))
