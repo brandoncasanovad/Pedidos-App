@@ -71,7 +71,7 @@ with sync_playwright() as p:
   espera(pg.evaluate("(()=>{const L=__T.bitacora_eventos.filter(e=>e.serie);return L.length===13&&L.every(e=>e.ubicacion_id==='u-barra'&&e.area==='Fruta')})()"),'evento semanal ligado a su inventario')
   pg.screenshot(path=str(OUT/'v23_mes.png'),full_page=True)
   pg.set_viewport_size({'width':1280,'height':900});w(pg,200);pg.screenshot(path=str(OUT/'v23_mes_pc.png'))
-  espera(pg.locator('.bi-etqs em').first.is_visible(),'en ordenador el calendario enseña los nombres')
+  espera(pg.evaluate("document.querySelector('#bi-dia-sel').getBoundingClientRect().left>=document.querySelector('.bi-cal').getBoundingClientRect().right"),'en ordenador el día tocado sale al lado del calendario')
   # Otro restaurante: nada del anterior
   pg.evaluate("abrirRestaurante(UI.restaurantes[1])");w(pg,900);pg.evaluate("subBitacora('turno')");w(pg)
   espera('Temperaturas' not in pg.inner_text('#bi-turno') and pg.evaluate("R.id")=='r2','otro restaurante empieza con lo suyo')

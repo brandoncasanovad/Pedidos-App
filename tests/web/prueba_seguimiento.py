@@ -49,7 +49,7 @@ with sync_playwright() as p:
   d=dia(-2);espera(all(x in d for x in('1 de 2 hechas','Auditoría pasada','Limpiar campana','Sin hacer','Predeterminadas','Hecha por Persona B')) and 'Añadir una tarea' not in d,'día pasado: eventos, lo hecho, por quién y lo que faltó '+repr(d))
   pg.screenshot(path=str(OUT/'cal_pasado.png'))
   espera('No hay nada guardado' in dia(-6),'día pasado sin nada')
-  pg.set_viewport_size({'width':1280,'height':900});dia(1);espera(pg.locator('.bi-etqs em.tarea').first.is_visible(),'en ordenador salen los nombres de las tareas');pg.screenshot(path=str(OUT/'cal_pc.png'));pg.set_viewport_size({'width':390,'height':844})
+  pg.set_viewport_size({'width':1280,'height':900});dia(1);espera(pg.locator('.bi-dia.sel .bi-pt').first.is_visible() and pg.evaluate("document.querySelector('#bi-dia-sel').getBoundingClientRect().left>=document.querySelector('.bi-cal').getBoundingClientRect().right&&document.documentElement.scrollWidth<=innerWidth"),'en ordenador, puntos y el día tocado al lado');pg.screenshot(path=str(OUT/'cal_pc.png'));pg.set_viewport_size({'width':390,'height':844})
   dia(0);pg.click('#bi-mes .chip:has-text("Persona B")');w(pg,150);t=mes(pg);espera('Preparar auditoría' in t and 'Cambiar aceite' not in t and 'predeterminadas' not in t,'se filtra por persona')
   pg.click('#bi-mes .chip:text-is("Todas")');pg.click('#bi-st-gerente');w(pg,600);t=ger(pg)
   # 7 tareas pasadas sin contar la quitada ni lo de hoy; 4 hechas, una al día siguiente. Las 3 predeterminadas de hoy tampoco cuentan

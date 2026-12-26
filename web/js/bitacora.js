@@ -272,11 +272,10 @@ function pasosBit(e){const T=BIT.tareasEv.filter(t=>t.evento_id===e.id);return T
 function pintarMesBit(){
   const c=$('bi-mes');if(!c)return;
   const[a,m]=BIT.mes.split('-').map(Number),hueco=(new Date(a,m-1,1).getDay()+6)%7,nd=new Date(a,m,0).getDate(),hoy=hoyBit(),E=BIT.eventos;
-  const de=x=>BIT.todos?' · '+nombreLocalBit(x.restaurante_id):'',rest=e=>esc(de(e));
+  const rest=e=>BIT.todos?' · '+esc(nombreLocalBit(e.restaurante_id)):'';
   const celda=d=>{const f=BIT.mes+'-'+String(d).padStart(2,'0'),L=E.filter(e=>e.fecha===f),TT=BIT.tareasMes.filter(t=>t.fecha===f&&!t.plantilla_id),hechas=TT.every(t=>t.hecha_at);
     return `<button class="bi-dia${f===BIT.sel?' sel':''}${f===hoy?' hoy':''}" onclick="BIT.sel='${f}';pintarMesBit()" aria-label="${fechaBit(f)}, ${L.length} ${L.length===1?'evento':'eventos'}, ${TT.length} ${TT.length===1?'tarea':'tareas'}"><span>${d}</span>
-      <span class="bi-puntos">${L.slice(0,4).map(e=>`<i style="background:${e.hecha_at?'var(--verde)':TIPOS_EVENTO[e.tipo][1]}"></i>`).join('')}${TT.length?`<i class="bi-pt${hechas?' hecha':''}"></i>`:''}</span>
-      <span class="bi-etqs">${[...L.map(e=>[e.titulo+de(e),e.hecha_at,TIPOS_EVENTO[e.tipo][1],'']),...TT.map(t=>[t.texto+de(t),t.hecha_at,'','bi-pt'])].slice(0,L.length+TT.length>4?3:4).map(([x,h,c,k])=>`<em class="${h?'hecha':''}">${h?I('check'):`<i class="${k}"${c?` style="background:${c}"`:''}></i>`}<span>${esc(x)}</span></em>`).join('')}${L.length+TT.length>4?`<em class="mas">y ${L.length+TT.length-3} más</em>`:''}</span></button>`};
+      <span class="bi-puntos">${L.slice(0,4).map(e=>`<i style="background:${e.hecha_at?'var(--verde)':TIPOS_EVENTO[e.tipo][1]}"></i>`).join('')}${TT.length?`<i class="bi-pt${hechas?' hecha':''}"></i>`:''}</span></button>`};
   const S=E.filter(e=>e.fecha===BIT.sel),prox=E.filter(e=>e.fecha>=hoy&&!e.hecha_at&&e.fecha!==BIT.sel).slice(0,5);
   const fila=e=>filaCheckBit('evento',e,e.titulo,TIPOS_EVENTO[e.tipo][0]+(e.hora?' · '+e.hora.slice(0,5):'')+(pasosBit(e)?' · '+pasosBit(e):'')+rest(e),`<i class="bi-punto" style="background:${TIPOS_EVENTO[e.tipo][1]}"></i>`);
   c.innerHTML=`<div class="bi-cab"><button class="btn btn-borde btn-sm" aria-label="Mes anterior" onclick="mesBit(-1)">${I('chevron-left')}</button>
