@@ -275,7 +275,7 @@ function pintarMesBit(){
   const rest=e=>BIT.todos?' · '+esc(nombreLocalBit(e.restaurante_id)):'';
   const celda=d=>{const f=BIT.mes+'-'+String(d).padStart(2,'0'),L=E.filter(e=>e.fecha===f),TT=BIT.tareasMes.filter(t=>t.fecha===f&&!t.plantilla_id),hechas=TT.every(t=>t.hecha_at);
     return `<button class="bi-dia${f===BIT.sel?' sel':''}${f===hoy?' hoy':''}" onclick="BIT.sel='${f}';pintarMesBit()" aria-label="${fechaBit(f)}, ${L.length} ${L.length===1?'evento':'eventos'}, ${TT.length} ${TT.length===1?'tarea':'tareas'}"><span>${d}</span>
-      <span class="bi-puntos">${L.slice(0,4).map(e=>`<i style="background:${e.hecha_at?'var(--verde)':TIPOS_EVENTO[e.tipo][1]}"></i>`).join('')}${TT.length?`<i class="bi-pt${hechas?' hecha':''}"></i>`:''}</span></button>`};
+      <span class="bi-puntos">${L.slice(0,4).map(e=>`<i style="background:${e.hecha_at?'var(--verde)':TIPOS_EVENTO[e.tipo][1]}"></i>`).join('')}${TT.length?`<b class="bi-num${hechas?' hecha':''}">${TT.length}</b>`:''}</span></button>`};
   const S=E.filter(e=>e.fecha===BIT.sel),prox=E.filter(e=>e.fecha>=hoy&&!e.hecha_at&&e.fecha!==BIT.sel).slice(0,5);
   const fila=e=>filaCheckBit('evento',e,e.titulo,TIPOS_EVENTO[e.tipo][0]+(e.hora?' · '+e.hora.slice(0,5):'')+(pasosBit(e)?' · '+pasosBit(e):'')+rest(e),`<i class="bi-punto" style="background:${TIPOS_EVENTO[e.tipo][1]}"></i>`);
   c.innerHTML=`<div class="bi-cab"><button class="btn btn-borde btn-sm" aria-label="Mes anterior" onclick="mesBit(-1)">${I('chevron-left')}</button>
@@ -283,7 +283,7 @@ function pintarMesBit(){
       <button class="btn btn-borde btn-sm" aria-label="Mes siguiente" onclick="mesBit(1)">${I('chevron-right')}</button></div>
     ${BIT.locales.length>1?`<div class="chips"><button class="chip ${!BIT.todos?'active':''}" onclick="BIT.todos=false;cargarMesBit()">${esc(nombreLocalBit(idBit()))}</button><button class="chip ${BIT.todos?'active':''}" onclick="BIT.todos=true;cargarMesBit()">Todos mis locales</button></div>`:''}
     <div class="bi-mes-dos"><div class="card bi-cal"><div class="bi-sem">${DIAS_BIT.map(x=>`<span>${x}</span>`).join('')}</div><div class="bi-dias">${'<span></span>'.repeat(hueco)}${Array.from({length:nd},(_,i)=>celda(i+1)).join('')}</div>
-      <div class="bi-ley">${Object.values(TIPOS_EVENTO).map(([t,col])=>`<span><i style="background:${col}"></i>${t}</span>`).join('')}<span><i class="bi-pt"></i>Tarea</span><span><i style="background:var(--verde)"></i>Hecho</span></div></div>
+      <div class="bi-ley">${Object.values(TIPOS_EVENTO).map(([t,col])=>`<span><i style="background:${col}"></i>${t}</span>`).join('')}<span><b class="bi-num">2</b>Tareas puestas</span><span><i style="background:var(--verde)"></i>Hecho</span></div></div>
     ${htmlDiaMesBit(S.map(fila).join(''))}</div>
     ${prox.length?`<div class="card bi-lista"><h3>Lo que viene</h3>${prox.map(e=>`<div class="bi-fila"><button class="bi-txt" onclick="verEventoBit('${e.id}')"><b>${esc(e.titulo)}</b><small>${mayus(fechaBit(e.fecha,{weekday:'short',day:'numeric'}))}${e.hora?' · '+e.hora.slice(0,5):''}${pasosBit(e)?' · '+pasosBit(e):''}${rest(e)}</small></button><i class="bi-punto" style="background:${TIPOS_EVENTO[e.tipo][1]}"></i></div>`).join('')}</div>`:''}
     ${htmlProximasBit()}`;

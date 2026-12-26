@@ -42,14 +42,14 @@ with sync_playwright() as p:
   # El calendario: un día futuro, uno pasado y otro sin nada guardado
   def dia(n): pg.evaluate("n=>{const f=sumaDias(hoyBit(),n);BIT.sel=f;BIT.mes=f.slice(0,7);return cargarMesBit()}",n);w(pg,500);return pg.inner_text('#bi-dia-sel')
   d=dia(1);espera(all(x in d for x in('Tareas programadas','Recibir al técnico','Predeterminadas','Temperaturas','Encender hornos','Sacar la basura','Añadir una tarea')) and 'Cambiar aceite' not in d and pg.locator('#bi-dia-sel .bi-check').count()==0,'día futuro: lo programado y las predeterminadas que saldrán')
-  espera(pg.locator('.bi-dia.sel .bi-pt').count()==1,'el calendario marca el día con tareas puestas')
+  espera(pg.inner_text('.bi-dia.sel .bi-num')=='1','el calendario dice cuántas tareas hay puestas')
   pg.screenshot(path=str(OUT/'cal_futuro.png'));pg.click('#bi-dia-sel button:has-text("Añadir una tarea")');w(pg,200)
   espera(pg.evaluate("$('bt-fecha').value===sumaDias(hoyBit(),1)"),'la tarea nueva sale con el día tocado');pg.click('#dlg-botones button:has-text("Cancelar")');w(pg,200)
   pg.evaluate("__T.bitacora_eventos=[{id:'ev1',restaurante_id:'r1',fecha:sumaDias(hoyBit(),-2),tipo:'auditoria',titulo:'Auditoría pasada'}];__T.bitacora_tareas.filter(t=>t.restaurante_id==='r1'&&t.texto==='Temperaturas'&&t.fecha<hoyBit()).forEach(t=>t.plantilla_id='p0')")
   d=dia(-2);espera(all(x in d for x in('1 de 2 hechas','Auditoría pasada','Limpiar campana','Sin hacer','Predeterminadas','Hecha por Persona B')) and 'Añadir una tarea' not in d,'día pasado: eventos, lo hecho, por quién y lo que faltó '+repr(d))
   pg.screenshot(path=str(OUT/'cal_pasado.png'))
   espera('No hay nada guardado' in dia(-6),'día pasado sin nada')
-  pg.set_viewport_size({'width':1280,'height':900});dia(1);espera(pg.locator('.bi-dia.sel .bi-pt').first.is_visible() and pg.evaluate("document.querySelector('#bi-dia-sel').getBoundingClientRect().left>=document.querySelector('.bi-cal').getBoundingClientRect().right&&document.documentElement.scrollWidth<=innerWidth"),'en ordenador, puntos y el día tocado al lado');pg.screenshot(path=str(OUT/'cal_pc.png'));pg.set_viewport_size({'width':390,'height':844})
+  pg.set_viewport_size({'width':1280,'height':900});dia(1);espera(pg.locator('.bi-dia.sel .bi-num').first.is_visible() and pg.evaluate("document.querySelector('#bi-dia-sel').getBoundingClientRect().left>=document.querySelector('.bi-cal').getBoundingClientRect().right&&document.documentElement.scrollWidth<=innerWidth"),'en ordenador, el número y el día tocado al lado');pg.screenshot(path=str(OUT/'cal_pc.png'));pg.set_viewport_size({'width':390,'height':844})
   dia(0);pg.click('#bi-mes .chip:has-text("Persona B")');w(pg,150);t=mes(pg);espera('Preparar auditoría' in t and 'Cambiar aceite' not in t and 'predeterminadas' not in t,'se filtra por persona')
   pg.click('#bi-mes .chip:text-is("Todas")');pg.click('#bi-st-gerente');w(pg,600);t=ger(pg)
   # 7 tareas pasadas sin contar la quitada ni lo de hoy; 4 hechas, una al día siguiente. Las 3 predeterminadas de hoy tampoco cuentan
