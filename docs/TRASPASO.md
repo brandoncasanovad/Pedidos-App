@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 26/12/2026 (web v33, base v30, caché `pedidos-v67`).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 26/12/2026 (web v34, base v30, caché `pedidos-v68`).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -52,7 +52,7 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 ## 0. Empieza por aquí
 
 **Cómo está hoy**
-- Todo lo pedido está hecho, probado y publicado: web **v33** (caché `pedidos-v67`) y base de datos **v30**. No hay nada a medias. **Pausa el 22/12 por la noche:** Brandon lo deja aquí por el momento.
+- Todo lo pedido está hecho, probado y publicado: web **v34** (caché `pedidos-v68`) y base de datos **v30**. No hay nada a medias. **Pausa el 22/12 por la noche:** Brandon lo deja aquí por el momento.
 - **Lo último (v28, v29 y v30): refuerzo de seguridad, fases 1, 2 y 3.** Aplicado en la base y publicado. Faltan los pasos de Brandon (punto 1 de la sección 9). Protocolos: https://claude.ai/artifact/C7HX1oXW1H2Hvaqa4ePqgo (privado). La lista detallada de riesgos está en el chat de seguridad del 22/12, **no aquí: el repositorio es público** y no se describen fallos sin cerrar.
 - **v27 (`aba9b93`): contar áreas distintas a la vez** en Inventarios, cada persona en su parcial. Aplicado en la base y publicado. **Falta probarlo con dos dispositivos reales**; hasta ahora solo con datos de ejemplo. Todos los dispositivos tienen que cerrar y abrir la app: con la versión anterior da error si hay dos áreas abiertas en la misma ubicación.
 - También es de hoy la **pantalla de inicio** nueva (propuesta A), con la Bitácora como lo principal. Brandon la está probando con el equipo: puede pedir cambios o volver a la anterior (revertir `e8359bc` y subir la caché; no toca datos).
@@ -432,7 +432,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - **Mes:** calendario de eventos (inventario, auditoría, mantenimiento, formación, otro), con repetición semanal o mensual. **Crear un evento no crea tareas**: las pone el gerente desde la ficha del evento (decidido por Brandon). Un evento de inventario se marca solo al cerrar ese inventario (3 días antes o después).
 - **Gerente** (permiso «Bitácora: gerente», supervisor y maestro): tareas predeterminadas por turno y días, que salen solas; tareas sueltas; lo que quedó sin hacer; cumplimiento del mes.
 - **Seguimiento** (v31, solo web, sin cambios en la base; estado en `BIT.seg`). Brandon eligió ponerlo dentro de Mes y Gerente, sin pestaña nueva:
-  - **Mes → calendario** (v32): un cuadradito marca los días con tareas puestas (en ordenador, su nombre); las predeterminadas no se marcan porque salen casi todos los días. Al tocar un día, pasado o futuro, salen sus eventos, tareas programadas y predeterminadas (`htmlDiaMesBit`). Hasta hoy son las que salieron, con quién las hizo y lo que quedó sin hacer; después, las que saldrán. «Añadir una tarea» usa el día tocado.
+  - **Mes → calendario** (v32): un número dice cuántas tareas hay puestas ese día (verde si están todas hechas) y un punto de color, cada evento; en ordenador, el día tocado sale a la derecha del calendario y no debajo (v34: Brandon veía saturado el calendario con los nombres dentro); las predeterminadas no se marcan porque salen casi todos los días. Al tocar un día, pasado o futuro, salen sus eventos, tareas programadas y predeterminadas (`htmlDiaMesBit`). Hasta hoy son las que salieron, con quién las hizo y lo que quedó sin hacer; después, las que saldrán. «Añadir una tarea» usa el día tocado.
   - **Mes → Tareas próximas** (todo el equipo): desde mañana, por días, con filtro por persona. Los 7 días siguientes enseñan además las predeterminadas que saldrán; más allá, solo lo puesto a mano o desde un evento.
   - **Gerente → Cumplimiento:** 7 días, este mes, mes pasado o 3 meses. General, por turno, por local («Todos mis locales»), por persona y lo que más se queda sin hacer. Lo de hoy sin marcar no cuenta hasta que acaba el día.
   - **Personal:** el % sale solo de las tareas con nombre en «Para quién» (hechas las marque quien las marque); aparte, cuántas ha marcado cada persona. Las predeterminadas son de todo el turno y no tienen nombre.
@@ -641,6 +641,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 | Commit | Cambio |
 |---|---|
+| (este) | **v34:** calendario de la Bitácora más limpio en ordenador: el número de tareas puestas en cada día, un punto por evento y el día tocado al lado. Solo web. Caché `pedidos-v68`. |
 | (este) | **v33:** logo definitivo en la entrada y en «¿Quién eres?», e iconos nuevos de la web y de las apps (sin compilar). Solo web. Caché `pedidos-v67`. |
 | (este) | **v32:** las tareas salen en el calendario de Mes y, al tocar cualquier día, sus eventos, tareas programadas y predeterminadas. Solo web. Caché `pedidos-v66`. |
 | (este) | **v31:** Bitácora: tareas próximas en Mes y cumplimiento general y personal en Gerente. «Para quién» sugiere los nombres del local. Solo web. Caché `pedidos-v65`. Publicado con el OK de Brandon (PR 7). |
