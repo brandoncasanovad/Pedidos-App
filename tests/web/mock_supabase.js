@@ -28,7 +28,7 @@ window.__T=T;
 T.ubicacion_articulos.forEach(x=>{x.id=x.id||x.articulo_id;x.articulos=articulos.find(a=>a.id===x.articulo_id)});
 function q(t){const f=[];const b={select(){return b},order(){return b},limit(){return b},range(){return b},
  eq(c,v){f.push(r=>r[c]===v);return b},in(c,v){f.push(r=>v.includes(r[c]));return b},is(c,v){f.push(r=>(r[c]??null)===v);return b},
- neq(){return b},gte(){return b},lte(){return b},lt(){return b},gt(){return b},not(){return b},or(){return b},ilike(){return b},
+ neq(){return b},...Object.fromEntries(Object.entries({gte:(a,z)=>a>=z,lte:(a,z)=>a<=z,lt:(a,z)=>a<z,gt:(a,z)=>a>z}).map(([k,c])=>[k,(col,v)=>{if(t.startsWith('bitacora_'))f.push(r=>c(r[col],v));return b}])),not(){return b},or(){return b},ilike(){return b},
  maybeSingle(){b._one=1;return b},single(){b._one=1;return b},
  insert(x){(Array.isArray(x)?x:[x]).forEach(r=>(T[t]=T[t]||[]).push({id:'n'+Math.random(),activo:true,creado:new Date().toISOString(),...(t==='bitacora_tareas'?{quitada:false}:{}),...r}));return b},update(x){b._upd=x;return b},upsert(){return b},delete(){b._del=1;return b},
  then(res,rej){let d=(T[t]||[]).filter(r=>f.every(x=>x(r)));if(b._upd)d.forEach(r=>Object.assign(r,b._upd));if(b._del)T[t]=T[t].filter(r=>!d.includes(r));
