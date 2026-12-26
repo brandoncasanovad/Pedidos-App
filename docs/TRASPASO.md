@@ -19,7 +19,7 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 | 1d | Contraseña mínima de 10 en Supabase | 🟠 Brandon | Authentication → Sign In / Providers → Email |
 | 1e | Cambiar contraseñas cortas o compartidas | 🟠 Brandon | |
 | 1f | Revisar 6 actualizaciones de GitHub | 🔵 Claude | Al recompilar |
-| 1g | Firma de Android y cierre por inactividad | ⚪ Sin decidir | |
+| 1g | Cierre por inactividad en dispositivos compartidos | ⚪ Sin decidir | La firma de Android ya está lista (26/12) |
 | | **SIGUIENTE** | | |
 | 2 | Completar el catálogo maestro | 🟠 Brandon | Unidades por caja, 57 dudas del v4 y 230 artículos sin ID SAP |
 | 3 | Plantilla de SAP para traspasos | 🟠 Brandon | Un ejemplo o captura |
@@ -495,7 +495,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   - Personas: Reserva Ibérica tiene 5 (las que ya habían registrado algo; el supervisor debe revisarlas). Beercode y Natoo, ninguna.
 - **Usuarios:** dos maestros (Brandon y otra cuenta) · dos supervisores iguales (de Beercode y Reserva Ibérica, y además llevan AlmacenAero) · `5284` (restaurante, Reserva Ibérica, con todos los permisos menos personalizar y gerente de Bitácora) · `AlmacenAero` (almacén, enlazado con los tres restaurantes).
 - **Mermas:** Beercode por zonas, Reserva Ibérica todo junto, Natoo sin decidir. Ningún restaurante tiene **correo de mermas**. De los motivos 01–11, solo 2 tienen descripción.
-- **Apps:** 1.1.0 «Wareorders» (14/12), cargan app.wareorders.com. Quien tenga la antigua «Pedidos» 1.0.10 debe desinstalarla e instalar la 1.1.0 (sin firma fija de Android no se instala encima).
+- **Apps:** 1.1.0 «Wareorders» (14/12), cargan app.wareorders.com. Quien tenga la antigua «Pedidos» 1.0.10 debe desinstalarla e instalar la 1.1.0 (iba con clave temporal; la firma fija se estrena en la próxima versión).
 
 ## 8. Cómo se trabaja y se prueba
 
@@ -566,7 +566,8 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 - **Copia diaria cifrada:** funciona desde el 23/12 en `Wareorders-copias` (secretos `COPIA_BASE` y `COPIA_CLAVE`). Falta que Brandon descargue una y compruebe que se abre con la clave, y ensayar una restauración completa. Si se cambia la clave de la base, hay que cambiarla también en GitHub; Supabase puede tardar unos minutos en aceptarla y el proceso lo reintenta.
 - **Probar una app instalada** (Windows, Mac o Android) con la v30: la política de la web no se ha podido probar ahí.
 - **Claude:** revisar las 6 propuestas de Dependabot cuando toque recompilar (que Brandon no las acepte por su cuenta).
-- **Por decidir (Brandon):** firma fija de Android (obliga a recompilar) y cierre por inactividad en los dispositivos compartidos.
+- **Firma fija de Android:** lista desde el 26/12 (secretos `ANDROID_KEYSTORE_*`, alias `wareorders`). Comprobada en GitHub firmando un APK vacío; se estrena en la próxima compilación. La clave no se debe volver a crear: si se pierde o cambia, hay que desinstalar la app para actualizar.
+- **Por decidir (Brandon):** cierre por inactividad en los dispositivos compartidos.
 
 **2. Completar el catálogo maestro** · necesita a Brandon
 - **Cuántas unidades trae cada caja.** Unos 230 productos se cuentan en caja sin equivalencia: se pueden contar, pero el Excel no calcula la cantidad en unidad base.
@@ -603,7 +604,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 **9. Logo en el icono de las apps** · necesita el OK de Brandon para compilar
 - El logo ya está en la web y en los iconos de `src-tauri/icons`. Las apps instaladas de Windows, Mac y Android siguen con el icono antiguo hasta compilar una versión nueva (subir la versión y lanzar «Compilar apps»). El de Android sale de `app-icon.json`.
-- Antes conviene añadir la firma fija de Android (secretos `ANDROID_KEYSTORE_*`) para que se instale encima sin desinstalar.
+- La firma fija de Android ya está puesta. La primera versión firmada con ella obliga a desinstalar una última vez la 1.1.0 (iba con clave temporal); las siguientes se instalan encima.
 - Quien tenga la web añadida a la pantalla de inicio del iPhone tiene que quitarla y volver a añadirla para ver el icono nuevo.
 
 **10. Ajustes pequeños** · lo hace Claude (cuando Brandon lo pida)
@@ -641,6 +642,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 | Commit | Cambio |
 |---|---|
+| (este) | Firma fija de Android lista y comprobada sin compilar. Guía y README al día. |
 | (este) | **v33:** logo definitivo en la entrada y en «¿Quién eres?», e iconos nuevos de la web y de las apps (sin compilar). Solo web. Caché `pedidos-v67`. |
 | (este) | **v32:** las tareas salen en el calendario de Mes y, al tocar cualquier día, sus eventos, tareas programadas y predeterminadas. Solo web. Caché `pedidos-v66`. |
 | (este) | **v31:** Bitácora: tareas próximas en Mes y cumplimiento general y personal en Gerente. «Para quién» sugiere los nombres del local. Solo web. Caché `pedidos-v65`. Publicado con el OK de Brandon (PR 7). |

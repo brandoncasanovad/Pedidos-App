@@ -55,16 +55,11 @@ Dar de baja un restaurante y todos sus datos: Authentication → Users → borra
 
 Cambia `version` en `src-tauri/tauri.conf.json` y en `package.json` y vuelve a lanzar **Compilar apps**.
 
-## Firma de Android (recomendado)
+## Firma de Android
 
-Sin firma propia, cada compilación usa una clave temporal y para actualizar hay que desinstalar la app anterior. Para evitarlo, crea una clave una vez:
+Configurada desde el 26/12/2026 con los secretos `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` y `ANDROID_KEY_ALIAS` (`wareorders`), en GitHub → Settings → Secrets → Actions. «Compilar apps» los usa solo.
 
-```
-keytool -genkeypair -keystore pedidos.jks -alias pedidos -keyalg RSA -keysize 2048 -validity 10000
-base64 -w0 pedidos.jks
-```
-
-Después añade en GitHub → Settings → Secrets → Actions: `ANDROID_KEYSTORE_BASE64` (el texto en base64), `ANDROID_KEYSTORE_PASSWORD` y `ANDROID_KEY_ALIAS` (`pedidos`). Guarda `pedidos.jks` en lugar seguro y no lo subas al repositorio.
+La clave es `wareorders-firma.p12`. Guarda una copia en lugar seguro, nunca en el repositorio, y no la vuelvas a crear: con otra clave habría que desinstalar la app para actualizarla. Si faltan los secretos, la compilación usa una clave temporal.
 
 ## Probar en local
 
