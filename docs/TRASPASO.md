@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 26/12/2026 (web v32, base v30, caché `pedidos-v66`).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 26/12/2026 (web v33, base v30, caché `pedidos-v67`).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -37,7 +37,7 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 | | **MEJORAS** | | |
 | 7 | Inventario de Natoo | 🟠 Brandon | Excel |
 | 8 | Correo real para altas y contraseñas | 🟠 Brandon | |
-| 9 | Logo definitivo | 🟠 Brandon | Obliga a recompilar las apps |
+| 9 | Logo en el icono de las apps | 🟠 OK de Brandon para compilar | El logo ya está elegido y puesto en la web |
 | 10a | Traspasos activado en las altas nuevas | 🔵 Claude | Cuando lo pida |
 | 10b | Elegir si un producto sale en pedidos o mermas | 🔵 Claude | Cuando lo pida |
 | 11 | Ideas valoradas | ⚪ Sin decidir | Pedido sugerido, precio de coste, hora de corte, aprobar inusuales, lotes |
@@ -52,7 +52,7 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 ## 0. Empieza por aquí
 
 **Cómo está hoy**
-- Todo lo pedido está hecho, probado y publicado: web **v32** (caché `pedidos-v66`) y base de datos **v30**. No hay nada a medias. **Pausa el 22/12 por la noche:** Brandon lo deja aquí por el momento.
+- Todo lo pedido está hecho, probado y publicado: web **v33** (caché `pedidos-v67`) y base de datos **v30**. No hay nada a medias. **Pausa el 22/12 por la noche:** Brandon lo deja aquí por el momento.
 - **Lo último (v28, v29 y v30): refuerzo de seguridad, fases 1, 2 y 3.** Aplicado en la base y publicado. Faltan los pasos de Brandon (punto 1 de la sección 9). Protocolos: https://claude.ai/artifact/C7HX1oXW1H2Hvaqa4ePqgo (privado). La lista detallada de riesgos está en el chat de seguridad del 22/12, **no aquí: el repositorio es público** y no se describen fallos sin cerrar.
 - **v27 (`aba9b93`): contar áreas distintas a la vez** en Inventarios, cada persona en su parcial. Aplicado en la base y publicado. **Falta probarlo con dos dispositivos reales**; hasta ahora solo con datos de ejemplo. Todos los dispositivos tienen que cerrar y abrir la app: con la versión anterior da error si hay dos áreas abiertas en la misma ubicación.
 - También es de hoy la **pantalla de inicio** nueva (propuesta A), con la Bitácora como lo principal. Brandon la está probando con el equipo: puede pedir cambios o volver a la anterior (revertir `e8359bc` y subir la caché; no toca datos).
@@ -152,7 +152,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v64`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v67`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
 | Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.1.0** («Wareorders», compilada el 14/12 con OK de Brandon). **Desde la 1.1.0 cargan `https://app.wareorders.com/`** (`app.windows[0].url`; `capabilities/default.json` → `remote.urls`), así que se actualizan solas al publicar la web: solo hay que recompilar si cambia la propia app (icono, nombre, permisos). Necesitan conexión la primera vez; luego el `sw.js` sirve la caché sin red. El `identifier` no se toca. |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
@@ -310,8 +310,9 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
 **Entrada**
 - **Marca Wareorders:**
-  - Símbolo provisional: una «W» en un cuadrado redondeado.
-  - Texto «ware**orders**».
+  - **Logo definitivo (26/12, del boceto de Brandon):** «Wareorders» en letra redonda inclinada. La W hace de horquillas de una transpaleta y de ella sale el timón ámbar, con la rueda en el codo y el asa triangular. En el icono va solo la W con el timón.
+  - Archivos en `marca/` (SVG y PNG para fondo oscuro, fondo claro y una tinta). Se generan todos con `herramientas/marca/generar.py`; no se retocan a mano. En la web es el símbolo `#ware-logo` de `index.html` (`--simbolo` lo escribe) y se pinta con `marcaWare()`.
+  - Ámbar del logo `#FFB23E` (`#E08A00` sobre blanco). Propuestas: https://claude.ai/artifact/DhcyFnAoAVzpT4Wn4krKtb (elegida la 4A).
   - Color de marca: tinta `#1C2733`.
 - **Inicio de sesión:**
   - Franja oscura con rejilla y el texto «Gestión de producto · Pedidos, mermas e inventarios», sin nombres de restaurantes.
@@ -600,8 +601,10 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 **8. Correo real** (verificar el correo del alta y recuperar contraseñas) · necesita a Brandon
 - Resend (o similar) + registros DNS en DonDominio. El correo de Supabase de serie solo envía a las direcciones del equipo del proyecto.
 
-**9. Logo definitivo de Wareorders** · necesita el logo
-- Se cambia en `.ware-marca` (`index.html`) y `marcaWare()` (`js/modulos.js`), `web/icon-192.png`, `web/icon-512.png`, `app-icon.png` y el lienzo. **El icono de las apps sí necesita recompilar** (con OK de Brandon); antes conviene añadir la firma fija de Android (secretos `ANDROID_KEYSTORE_*`) para que se instale encima sin desinstalar.
+**9. Logo en el icono de las apps** · necesita el OK de Brandon para compilar
+- El logo ya está en la web y en los iconos de `src-tauri/icons`. Las apps instaladas de Windows, Mac y Android siguen con el icono antiguo hasta compilar una versión nueva (subir la versión y lanzar «Compilar apps»). El de Android sale de `app-icon.json`.
+- Antes conviene añadir la firma fija de Android (secretos `ANDROID_KEYSTORE_*`) para que se instale encima sin desinstalar.
+- Quien tenga la web añadida a la pantalla de inicio del iPhone tiene que quitarla y volver a añadirla para ver el icono nuevo.
 
 **10. Ajustes pequeños** · lo hace Claude (cuando Brandon lo pida)
 - Que los restaurantes aprobados por la solicitud de alta (v10) nazcan con el permiso «Traspasos».
@@ -638,6 +641,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 | Commit | Cambio |
 |---|---|
+| (este) | **v33:** logo definitivo en la entrada y en «¿Quién eres?», e iconos nuevos de la web y de las apps (sin compilar). Solo web. Caché `pedidos-v67`. |
 | (este) | **v32:** las tareas salen en el calendario de Mes y, al tocar cualquier día, sus eventos, tareas programadas y predeterminadas. Solo web. Caché `pedidos-v66`. |
 | (este) | **v31:** Bitácora: tareas próximas en Mes y cumplimiento general y personal en Gerente. «Para quién» sugiere los nombres del local. Solo web. Caché `pedidos-v65`. Publicado con el OK de Brandon (PR 7). |
 

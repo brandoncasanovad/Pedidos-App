@@ -157,13 +157,8 @@ input,select,textarea{max-width:100%}
    ¿Quién eres? → ¿Qué vas a hacer? y menú de cuenta como panel inferior
    ===================================================================== */
 :root{--tinta:#1C2733;--tinta-2:#B8C2CC}
-.ware-marca{display:inline-flex;width:44px;height:44px;flex-shrink:0}
-.ware-marca svg{width:100%;height:100%}
-.ware-marca rect{fill:#fff}.ware-marca path{fill:none;stroke:var(--tinta);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
-.ware-txt{font-family:var(--titulos);font-weight:600;letter-spacing:-.5px;color:#fff}
-.ware-txt span{color:#9AA7B4}
-.ware-logo{display:inline-flex;align-items:center;gap:8px}
-.ware-logo .ware-marca{width:26px;height:26px}.ware-logo .ware-txt{font-size:16px}
+/* Logo: símbolo #ware-logo de index.html (se genera con herramientas/marca/generar.py) */
+.ware-logo{display:block;width:139px;height:34px;flex-shrink:0}
 .btn-tinta{background:var(--tinta);color:#fff}.btn-tinta:disabled{background:#C5CCD3;cursor:not-allowed}
 .rejilla{background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:28px 28px}
 
@@ -172,7 +167,7 @@ input,select,textarea{max-width:100%}
 .auth-marca{background:var(--tinta);background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:28px 28px}
 .auth-marca::before,.auth-marca::after{display:none}
 .auth-logo{gap:12px;font-size:26px}
-.auth-logo .ware-txt{font-size:28px}
+.auth-logo .ware-logo{width:262px;height:64px;max-width:100%}
 .auth-marca h1{font-family:var(--titulos);font-weight:600;font-size:44px;letter-spacing:-1px;margin:56px 0 12px}
 .auth-sub{font-size:17px;color:var(--tinta-2);opacity:1}
 .auth-panel{background:var(--fondo)}
