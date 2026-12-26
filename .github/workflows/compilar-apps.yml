@@ -24,7 +24,7 @@ jobs:
     runs-on: ${{ matrix.plataforma }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 20
           cache: npm
@@ -35,7 +35,7 @@ jobs:
         with:
           workspaces: './src-tauri -> target'
       - run: npm ci
-      - uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
+      - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
@@ -44,7 +44,7 @@ jobs:
           releaseBody: |
             **Windows:** descarga el archivo `.msi` (o `-setup.exe`).
             **Mac:** descarga el `.dmg`. La primera vez, abre la app con clic derecho → Abrir.
-            **Android:** descarga el `.apk` y ábrelo en el móvil o la tablet. Desde la 1.1.0 la app carga https://app.wareorders.com y se actualiza sola al publicar la web: no hace falta instalar otro APK salvo que cambie la propia app (icono, nombre…). Si no deja instalarla encima de la anterior, desinstala la anterior primero.
+            **Android:** descarga el `.apk` y ábrelo en el móvil o la tablet. Desde la 1.1.0 la app carga https://app.wareorders.com y se actualiza sola al publicar la web: no hace falta instalar otro APK salvo que cambie la propia app (icono, nombre…). La 1.2.0 estrena la firma definitiva: si tienes la 1.1.0 o una anterior, desinstálala primero. Las siguientes versiones se instalarán encima.
             **iPhone/iPad:** usa la versión web y "Añadir a pantalla de inicio".
           releaseDraft: false
           prerelease: false
@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 20
           cache: npm
@@ -105,16 +105,16 @@ jobs:
           VERSION=$(jq -r .version src-tauri/tauri.conf.json)
           APK=$(find src-tauri/gen/android -name '*universal-release-unsigned.apk' | head -1)
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > firma.jks
-          else
-            echo "::warning::Sin clave de firma propia: se usa una temporal. Para poder actualizar la app sin desinstalarla, añade los secretos ANDROID_KEYSTORE_* (ver README)."
-            KEYSTORE_PASS=temporal123; KEY_ALIAS=pedidos
-            keytool -genkeypair -keystore firma.jks -storepass $KEYSTORE_PASS -keypass $KEYSTORE_PASS -alias $KEY_ALIAS -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Pedidos"
+          # Sin la firma definitiva no se publica: con otra clave habría que desinstalar la app para actualizarla
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::Faltan los secretos ANDROID_KEYSTORE_* (ver README)."
+            exit 1
           fi
+          echo "$KEYSTORE_B64" | base64 -d > firma.jks
           $BT/zipalign -f 4 "$APK" alineada.apk
           $BT/apksigner sign --ks firma.jks --ks-pass pass:$KEYSTORE_PASS --ks-key-alias $KEY_ALIAS --out "Wareorders_${VERSION}_android.apk" alineada.apk
           rm -f firma.jks
+          $BT/apksigner verify --print-certs "Wareorders_${VERSION}_android.apk"
           echo "VERSION=$VERSION" >> $GITHUB_ENV
       - name: Subir APK a Releases
         env:

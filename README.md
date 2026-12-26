@@ -59,7 +59,7 @@ Cambia `version` en `src-tauri/tauri.conf.json` y en `package.json` y vuelve a l
 
 Configurada desde el 26/12/2026 con los secretos `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` y `ANDROID_KEY_ALIAS` (`wareorders`), en GitHub → Settings → Secrets → Actions. «Compilar apps» los usa solo.
 
-La clave es `wareorders-firma.p12`. Guarda una copia en lugar seguro, nunca en el repositorio, y no la vuelvas a crear: con otra clave habría que desinstalar la app para actualizarla. Si faltan los secretos, la compilación usa una clave temporal.
+La clave es `wareorders-firma.p12`. Guarda una copia en lugar seguro, nunca en el repositorio, y no la vuelvas a crear: con otra clave habría que desinstalar la app para actualizarla. Si faltan los secretos, la compilación de Android se detiene.
 
 ## Probar en local
 
