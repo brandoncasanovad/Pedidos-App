@@ -65,7 +65,7 @@ with sync_playwright() as p:
   pg.screenshot(path=str(OUT/'v23_evento.png'))
   pg.click('#hoja .bi-check');w(pg,400);espera('1 de 1 tareas' in pg.inner_text('#bi-mes'),'y se marca desde la ficha')
   pg.click('#hoja button:has-text("Marcar como hecho")');w(pg,400);pg.click('#hoja button:has-text("Cerrar")');w(pg,150)
-  espera('1 de 1 eventos hechos' in pg.inner_text('#bi-mes') and pg.locator('#bi-mes .bi-fila.hecha').count()==1,'evento hecho en verde')
+  espera('1 de 1 eventos hechos' in pg.inner_text('#bi-mes') and pg.locator('#bi-mes .bi-fila.hecha:has-text("Auditoría de higiene")').count()==1,'evento hecho en verde')
   # Inventario ligado y repetición
   pg.click('text=Añadir un evento');w(pg,250);pg.fill('#be-tit','Inventario de Barra');pg.select_option('#be-tipo','inventario');pg.select_option('#be-ubi','u-barra|Fruta');pg.select_option('#be-rep','s');ok(pg,'Crear evento')
   espera(pg.evaluate("(()=>{const L=__T.bitacora_eventos.filter(e=>e.serie);return L.length===13&&L.every(e=>e.ubicacion_id==='u-barra'&&e.area==='Fruta')})()"),'evento semanal ligado a su inventario')
