@@ -566,7 +566,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 - **Copia diaria cifrada:** funciona desde el 23/12 en `Wareorders-copias` (secretos `COPIA_BASE` y `COPIA_CLAVE`). Falta que Brandon descargue una y compruebe que se abre con la clave, y ensayar una restauración completa. Si se cambia la clave de la base, hay que cambiarla también en GitHub; Supabase puede tardar unos minutos en aceptarla y el proceso lo reintenta.
 - **Probar una app instalada** (Windows, Mac o Android) con la v30: la política de la web no se ha podido probar ahí.
 - **Claude:** de las 6 propuestas de Dependabot, 5 van en la 1.2.0 (Tauri 2.13.1, `tauri-build`, `@tauri-apps/cli`, `setup-node` y `tauri-action`). Queda `deploy-pages` 5, que afecta a la publicación de la web: probarla con la próxima publicación (que Brandon no la acepte por su cuenta).
-- **Firma fija de Android:** lista desde el 26/12 (secretos `ANDROID_KEYSTORE_*`, alias `wareorders`). Se estrena en la 1.2.0 (comprobación del APK en curso). La clave no se debe volver a crear: si se pierde o cambia, hay que desinstalar la app para actualizar.
+- **Firma fija de Android:** lista desde el 26/12 (secretos `ANDROID_KEYSTORE_*`, alias `wareorders`). Estrenada y comprobada en la 1.2.0 (certificado `CN=Wareorders`, SHA-256 `06c17f30…7e77e07`). La clave no se debe volver a crear: si se pierde o cambia, hay que desinstalar la app para actualizar.
 - **Por decidir (Brandon):** cierre por inactividad en los dispositivos compartidos.
 
 **2. Completar el catálogo maestro** · necesita a Brandon
