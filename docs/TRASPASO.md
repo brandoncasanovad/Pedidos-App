@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 26/12/2026 (web v34, base v30, caché `pedidos-v68`).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 26/12/2026 (web v34, base v30, caché `pedidos-v68`, apps 1.2.0).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -13,21 +13,22 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 | | Tarea | Quién | Detalle |
 |---|---|---|---|
 | | **SEGURIDAD** | | |
-| 1a | Comprobar que una copia se abre con la clave | 🟠 Brandon | La copia diaria ya funciona (23/12) |
-| 1b | Código del móvil | 🟠 2 maestros y 2 supervisores | No lo tiene ninguna cuenta |
-| 1c | Abrir una app instalada y ver que entra | 🟠 Brandon | Windows, Mac o Android |
-| 1d | Contraseña mínima de 10 en Supabase | 🟠 Brandon | Authentication → Sign In / Providers → Email |
-| 1e | Cambiar contraseñas cortas o compartidas | 🟠 Brandon | |
-| 1f | Revisar 6 actualizaciones de GitHub | 🔵 Claude | Al recompilar |
-| 1g | Firma de Android y cierre por inactividad | ⚪ Sin decidir | |
+| 1a | Comprobar que una copia se abre con la clave | 🟠 Brandon | La copia diaria funciona desde el 23/12 |
+| 1b | Código del móvil en las cuentas de responsables | 🟠 Maestros y supervisores | Mi cuenta → Verificación en dos pasos |
+| 1c | Instalar la app 1.2.0 y ver que entra | 🟠 Brandon | Windows, Mac o Android. En Android, desinstalar antes la anterior (última vez) |
+| 1d | Revisar la política de contraseñas en Supabase | 🟠 Brandon | Authentication → Sign In / Providers → Email |
+| 1e | Renovar las contraseñas de las cuentas | 🟠 Brandon | |
+| 1f | Guardar la clave de firma de Android fuera del Mac | 🟠 Brandon | `wareorders-firma.p12` y su contraseña. Si se pierden, habrá que desinstalar la app para actualizarla |
+| 1g | Revisar la actualización de GitHub que queda | 🔵 Claude | `deploy-pages`, con la próxima publicación de la web |
+| 1h | Cierre por inactividad en dispositivos compartidos | ⚪ Sin decidir | |
 | | **SIGUIENTE** | | |
 | 2 | Completar el catálogo maestro | 🟠 Brandon | Unidades por caja, 57 dudas del v4 y 230 artículos sin ID SAP |
 | 3 | Plantilla de SAP para traspasos | 🟠 Brandon | Un ejemplo o captura |
 | | **PARA EMPEZAR A USARLO** | | |
 | 4a | Cuentas de equipo de Beercode y Natoo | 🟠 Brandon | |
-| 4b | Tareas de apertura y cierre | 🟠 Supervisor | 0 predeterminadas activas; Reserva Ibérica ya usa tareas sueltas |
-| 4c | Nombres del equipo | 🟠 Supervisor | 1 de 3 locales |
-| 4d | Activar los avisos en cada dispositivo | 🟠 Equipo | Hay 4 |
+| 4b | Tareas de apertura y cierre | 🟠 Supervisor | Reserva Ibérica ya tiene 5 predeterminadas. Faltan Beercode, Natoo y el almacén |
+| 4c | Nombres del equipo | 🟠 Supervisor | 1 de 3 locales (Reserva Ibérica, 5) |
+| 4d | Activar los avisos en cada dispositivo | 🟠 Equipo | Hay 6 |
 | 5a | Centro SAP de cada restaurante | 🟠 Brandon | 0 de 3 |
 | 5b | Correo de mermas | 🟠 Brandon | 0 de 3 |
 | 5c | Descripción de los motivos de merma | 🟠 Brandon | 2 de 11 |
@@ -37,7 +38,7 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 | | **MEJORAS** | | |
 | 7 | Inventario de Natoo | 🟠 Brandon | Excel |
 | 8 | Correo real para altas y contraseñas | 🟠 Brandon | |
-| 9 | Logo en el icono de las apps | 🟠 OK de Brandon para compilar | El logo ya está elegido y puesto en la web |
+| 9 | Retocar los iconos de las apps | ⚪ Opcional | Con la próxima compilación: la W queda pegada al borde en los Android de iconos redondos |
 | 10a | Traspasos activado en las altas nuevas | 🔵 Claude | Cuando lo pida |
 | 10b | Elegir si un producto sale en pedidos o mermas | 🔵 Claude | Cuando lo pida |
 | 11 | Ideas valoradas | ⚪ Sin decidir | Pedido sugerido, precio de coste, hora de corte, aprobar inusuales, lotes |
@@ -52,12 +53,16 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 ## 0. Empieza por aquí
 
 **Cómo está hoy**
-- Todo lo pedido está hecho, probado y publicado: web **v34** (caché `pedidos-v68`) y base de datos **v30**. No hay nada a medias. **Pausa el 22/12 por la noche:** Brandon lo deja aquí por el momento.
-- **Lo último (v28, v29 y v30): refuerzo de seguridad, fases 1, 2 y 3.** Aplicado en la base y publicado. Faltan los pasos de Brandon (punto 1 de la sección 9). Protocolos: https://claude.ai/artifact/C7HX1oXW1H2Hvaqa4ePqgo (privado). La lista detallada de riesgos está en el chat de seguridad del 22/12, **no aquí: el repositorio es público** y no se describen fallos sin cerrar.
-- **v27 (`aba9b93`): contar áreas distintas a la vez** en Inventarios, cada persona en su parcial. Aplicado en la base y publicado. **Falta probarlo con dos dispositivos reales**; hasta ahora solo con datos de ejemplo. Todos los dispositivos tienen que cerrar y abrir la app: con la versión anterior da error si hay dos áreas abiertas en la misma ubicación.
-- También es de hoy la **pantalla de inicio** nueva (propuesta A), con la Bitácora como lo principal. Brandon la está probando con el equipo: puede pedir cambios o volver a la anterior (revertir `e8359bc` y subir la caché; no toca datos).
-- **Copia diaria cifrada en marcha desde el 23/12**, en el repositorio privado `Wareorders-copias` (cada madrugada; se guardan 90 días).
-- La **Bitácora** la ha empezado a usar Reserva Ibérica (23/12: 2 tareas sueltas). No hay tareas predeterminadas activas en ningún local. Hasta que el gerente ponga las tareas de cada turno, el inicio dice «Sin tareas en este turno».
+- Todo lo pedido está hecho: web **v34** (caché `pedidos-v68`) y base de datos **v30** publicadas, y apps **1.2.0** compiladas. No hay nada a medias.
+- **Lo último (26/12):**
+  - **Bitácora (v31, v32 y v34):** tareas próximas y calendario en «Mes», y cumplimiento general y personal en «Gerente». Para que cuente el personal, cada tarea debe llevar relleno «Para quién»: en Reserva Ibérica, 17 de las 24 no lo llevan.
+  - **Logo definitivo (v33)** en la web y en las apps.
+  - **Apps 1.2.0** de Windows, Mac y Android, con firma fija de Android. Los archivos están comprobados, pero **falta abrirlas en dispositivos reales** (pendiente 1c).
+- **Seguridad (v28, v29 y v30, 22/12):** fases 1, 2 y 3 aplicadas y publicadas. Faltan los pasos de Brandon (punto 1 de la sección 9). Protocolos: https://claude.ai/artifact/C7HX1oXW1H2Hvaqa4ePqgo (privado). La lista de riesgos está en el chat de seguridad del 22/12, **no aquí: el repositorio es público** y no se describen fallos sin cerrar.
+- **Contar áreas distintas a la vez** en Inventarios (v27): **falta probarlo con dos dispositivos reales**. Todos los dispositivos tienen que cerrar y abrir la app.
+- **Pantalla de inicio** nueva (propuesta A, 22/12), con la Bitácora como lo principal. Si Brandon quiere volver a la anterior: revertir `e8359bc` y subir la caché; no toca datos.
+- **Copia diaria cifrada** desde el 23/12, en el repositorio privado `Wareorders-copias` (cada madrugada; se guardan 90 días).
+- **Uso real:** Reserva Ibérica usa la Bitácora (5 tareas predeterminadas, 24 tareas y 20 hechas) y las mermas a diario. Beercode apenas ha empezado (1 tarea y un inventario abierto) y Natoo todavía no.
 
 **Preguntas hechas a Brandon, sin respuesta todavía** (la 1, 2 y 3, al final de todo: no volver a preguntarlas hasta entonces, 23/12)
 1. El ID SAP **514488**, ¿es de SALCHICHON IB LONCH 100GR (lo tiene puesto) o de QUESO CUÑA CORTADA SEMICURADO 500 GR (sin ID)?
@@ -71,9 +76,11 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 
 **Lo que tiene que hacer Brandon**
 - Descargar una copia y comprobar que se abre con la clave (`COPIA_CLAVE`).
-- Activar el código del móvil (Mi cuenta → Verificación en dos pasos), empezando por los dos maestros.
+- Instalar la app 1.2.0 y ver que entra. En Android, desinstalar antes la anterior.
+- Guardar una copia de `wareorders-firma.p12` y de su contraseña fuera del Mac.
+- Activar el código del móvil (Mi cuenta → Verificación en dos pasos), empezando por los maestros.
 - No aceptar por su cuenta las propuestas «Bump…» de GitHub.
-- Que el supervisor ponga las tareas de cada turno y revise los nombres del equipo.
+- Que el supervisor ponga las tareas de cada turno en Beercode y el almacén, y los nombres del equipo.
 - Hacer una prueba rápida de inventario con dos dispositivos y dos áreas, y anularlos después.
 
 **Qué puede hacer Claude según conteste**
@@ -126,7 +133,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Supabase | proyecto `ugdarmnwhfpwoawxdqca` (https://ugdarmnwhfpwoawxdqca.supabase.co) |
 | Dominios | `wareorders.com` y `wareorders.es`, comprados en **DonDominio** |
 | Muestras de diseño | Lienzos en Claude (privados de Brandon): «Nuevo aspecto» https://claude.ai/artifact/R7aEGoKdy1Mz7kVwsZezX7 · «Bitácora» https://claude.ai/artifact/CqBELn5HmxUrShzhWgw7rt · «Pantalla de inicio» https://claude.ai/artifact/QJFopJGi74aYW52PMfifmc |
-| Apps compiladas (1.1.0, se actualizan solas) | https://github.com/brandoncasanovad/Pedidos-App/releases/tag/v1.1.0 |
+| Apps compiladas (1.2.0, se actualizan solas) | https://github.com/brandoncasanovad/Pedidos-App/releases/tag/v1.2.0 |
 | Proyecto de Claude | «WAREORDERS», creado por Brandon el 23/12 con sus instrucciones, esta guía, el Excel maestro y este repositorio |
 | Manual del equipo | https://claude.ai/artifact/SntHQSj1z9fxbkMqWfdN9n (privado de Brandon). Si cambia una pantalla, se actualiza también |
 | Versión antigua (sustituida) | https://brandoncasanovad.github.io/Pedidos/ |
@@ -152,11 +159,11 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | Frontend | HTML en `web/index.html` (sin framework) y estilos base dentro del propio `index.html`. **`web/css/aspecto.css`** se carga después y define el aspecto actual. El JS está en `web/js/` (ver la lista de abajo). |
 | Fuentes | Inter (texto) y Space Grotesk (títulos), en `web/vendor/fuentes/` con licencia OFL. Van incluidas para que funcionen sin conexión. |
 | Librerías | En `web/vendor/`: `supabase.js`, `xlsx` (SheetJS) y `zxing-browser` (escáner, se carga solo cuando hace falta). |
-| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v67`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
-| Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.1.0** («Wareorders», compilada el 14/12 con OK de Brandon). **Desde la 1.1.0 cargan `https://app.wareorders.com/`** (`app.windows[0].url`; `capabilities/default.json` → `remote.urls`), así que se actualizan solas al publicar la web: solo hay que recompilar si cambia la propia app (icono, nombre, permisos). Necesitan conexión la primera vez; luego el `sw.js` sirve la caché sin red. El `identifier` no se toca. |
+| PWA | `web/manifest.webmanifest` (nombre «Wareorders») y `web/sw.js` (network-first, con `cache:'no-cache'` para no servir versiones antiguas que el navegador guarda hasta 10 min; la instalación baja los archivos con `cache:'reload'`). **Hay que subir el nombre de caché en cada publicación** (ahora `pedidos-v68`). Si se añade un archivo, se añade también a la lista `BASE` de `sw.js`. |
+| Apps | Tauri 2 en `src-tauri/` (Windows, Mac y Android), versión **1.2.0** (logo nuevo, compilada el 26/12 con OK de Brandon). **Desde la 1.1.0 cargan `https://app.wareorders.com/`** (`app.windows[0].url`; `capabilities/default.json` → `remote.urls`), así que se actualizan solas al publicar la web: solo hay que recompilar si cambia la propia app (icono, nombre, permisos). Necesitan conexión la primera vez; luego el `sw.js` sirve la caché sin red. El `identifier` no se toca. |
 | Backend | Supabase: Postgres, Auth, RLS, Realtime, Storage (buckets `productos` y `mermas`), Edge Function `enviar-push` y Vault. |
 | Publicar web | Workflow `.github/workflows/web.yml`. Se lanza con cada push a `main` que toque `web/**` y tarda unos 20 s. |
-| Compilar apps | Workflow `.github/workflows/compilar-apps.yml`, a mano o con tags `v*`. **No lanzar sin OK.** |
+| Compilar apps | Workflow `.github/workflows/compilar-apps.yml`, a mano o con tags `v*`. **No lanzar sin OK.** Antes se sube la versión en `package.json`, `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml`. Si faltan los secretos de la firma, Android se detiene. |
 
 **Orden de los archivos JS.** Son scripts clásicos que comparten funciones y variables globales: **no se pueden repetir nombres de función entre archivos**, porque el último que carga pisa al anterior.
 
@@ -469,7 +476,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - Funcionamiento: triggers → `avisar_push()` con pg_net → Edge Function `enviar-push`.
 - Las claves VAPID y el secreto están en Vault. La clave pública está en `config.js`.
 
-## 7. Datos reales (22/12/2026, 13:50)
+## 7. Datos reales (catálogo del 22/12, uso del 26/12/2026)
 
 - **Formato oficial del catálogo:** un Excel con tres hojas. RESTAURANTE vacío = todos; ZONA vacía = Sala y Cocina; área vacía = no sale en esa función. El maestro importa todo; cada restaurante, solo su Surtido y su Inventario.
   - **Articulos:** ID_SAP · Producto · Unidad · Formatos «Caja=12 (CJ)» · Categoria · Codigo_barras · No_traspasable · Baja.
@@ -487,15 +494,16 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   | Reserva Ibérica | Almacen | 108 | Congelador, Frigorifico, Seco |
 
   **«Almacen» se cuenta desde la función Almacén** (cuenta de almacén o maestro), con sus áreas del Excel, y no sale en el restaurante (v20). Natoo no tiene ubicaciones en el Excel: en Almacén usa la automática con las áreas de pedidos.
-- **Uso real (22/12):**
-  - Inventarios: 4 cerrados (el último, Reserva Ibérica · Restaurant · Barra) y ninguno abierto. Ninguno está marcado como «Cargado en SAP».
-  - Mermas: Reserva Ibérica las anota a diario desde el 14/12 (8 jornadas cerradas, 7 ya marcadas como «Cargado en SAP»). Beercode y Natoo, todavía no.
-  - Pedidos: solo los 2 de prueba del 13/12. Traspasos: ninguno. Caducidades: 17.
-  - Bitácora: sin estrenar. Notificaciones activadas en 2 dispositivos.
-  - Personas: Reserva Ibérica tiene 5 (las que ya habían registrado algo; el supervisor debe revisarlas). Beercode y Natoo, ninguna.
-- **Usuarios:** dos maestros (Brandon y otra cuenta) · dos supervisores iguales (de Beercode y Reserva Ibérica, y además llevan AlmacenAero) · `5284` (restaurante, Reserva Ibérica, con todos los permisos menos personalizar y gerente de Bitácora) · `AlmacenAero` (almacén, enlazado con los tres restaurantes).
+- **Uso real (26/12):**
+  - Inventarios: 4 cerrados y 2 abiertos (uno en Beercode y otro en Reserva Ibérica).
+  - Mermas: Reserva Ibérica, 11 jornadas cerradas, todas marcadas como «Cargado en SAP». Beercode y Natoo, todavía no.
+  - Pedidos: 4. Traspasos: ninguno. Caducidades: 23.
+  - Bitácora: Reserva Ibérica, 5 tareas predeterminadas activas y 24 tareas (20 hechas y 3 para días futuros). Beercode, 1 tarea. Natoo, nada.
+  - Notificaciones activadas en 6 dispositivos.
+  - Personas: Reserva Ibérica tiene 5 (el supervisor debe revisarlas). Beercode y Natoo, ninguna.
+- **Usuarios:** dos maestros (Brandon y otra cuenta) · dos supervisores iguales (de Beercode y Reserva Ibérica, y además llevan AlmacenAero) · una cuenta de equipo (Reserva Ibérica, con todos los permisos menos personalizar y gerente de Bitácora) · `AlmacenAero` (almacén, enlazado con los tres restaurantes).
 - **Mermas:** Beercode por zonas, Reserva Ibérica todo junto, Natoo sin decidir. Ningún restaurante tiene **correo de mermas**. De los motivos 01–11, solo 2 tienen descripción.
-- **Apps:** 1.1.0 «Wareorders» (14/12), cargan app.wareorders.com. Quien tenga la antigua «Pedidos» 1.0.10 debe desinstalarla e instalar la 1.1.0 (sin firma fija de Android no se instala encima).
+- **Apps:** 1.2.0 (26/12), con el logo nuevo y la firma fija de Android; cargan app.wareorders.com. En Android hay que desinstalar la 1.1.0 o anterior una última vez; las siguientes se instalan encima.
 
 ## 8. Cómo se trabaja y se prueba
 
@@ -562,11 +570,14 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 ### Siguiente
 
 **1. Seguridad** · Brandon y Claude
-- **Brandon, pendiente:** activar el código del móvil en las cuentas de maestro y supervisor (primero los dos maestros), mínimo de contraseña 10 en Supabase y cambiar las contraseñas cortas o compartidas. Hecho el 22/12: segundo factor en GitHub, Supabase y DonDominio, y `main` protegida. El registro directo de Supabase ya está desactivado: **no volver a activarlo**.
+- **Brandon, pendiente:** código del móvil en las cuentas de responsables (primero los maestros), política de contraseñas en Supabase y renovar las contraseñas de las cuentas. Hecho el 22/12: segundo factor en GitHub, Supabase y DonDominio, y `main` protegida. El registro directo de Supabase ya está desactivado: **no volver a activarlo**.
 - **Copia diaria cifrada:** funciona desde el 23/12 en `Wareorders-copias` (secretos `COPIA_BASE` y `COPIA_CLAVE`). Falta que Brandon descargue una y compruebe que se abre con la clave, y ensayar una restauración completa. Si se cambia la clave de la base, hay que cambiarla también en GitHub; Supabase puede tardar unos minutos en aceptarla y el proceso lo reintenta.
-- **Probar una app instalada** (Windows, Mac o Android) con la v30: la política de la web no se ha podido probar ahí.
-- **Claude:** revisar las 6 propuestas de Dependabot cuando toque recompilar (que Brandon no las acepte por su cuenta).
-- **Por decidir (Brandon):** firma fija de Android (obliga a recompilar) y cierre por inactividad en los dispositivos compartidos.
+- **Instalar la app 1.2.0 y ver que entra** (Windows, Mac o Android): https://github.com/brandoncasanovad/Pedidos-App/releases/tag/v1.2.0. La política de la web (v30) no se ha podido probar en una app instalada.
+  - **Android:** desinstalar antes la versión que haya, porque iba con clave temporal. Es la última vez. **Windows y Mac:** sustituye a la anterior.
+  - Quien tenga la web en la pantalla de inicio del iPhone tiene que quitarla y volver a añadirla para ver el icono nuevo.
+- **Claude:** de las 6 propuestas de Dependabot, 5 van en la 1.2.0 (Tauri 2.13.1, `tauri-build`, `@tauri-apps/cli`, `setup-node` y `tauri-action`). Queda `deploy-pages` 5, que afecta a la publicación de la web: probarla con la próxima publicación (que Brandon no la acepte por su cuenta).
+- **Firma fija de Android:** en uso desde la 1.2.0 (secretos `ANDROID_KEYSTORE_*`, alias `wareorders`, certificado `CN=Wareorders`, SHA-256 `06c17f30…7e77e07`). **Falta que Brandon guarde `wareorders-firma.p12` y su contraseña fuera del Mac.** No se debe volver a crear: con otra clave habría que desinstalar la app para actualizarla.
+- **Por decidir (Brandon):** cierre por inactividad en los dispositivos compartidos.
 
 **2. Completar el catálogo maestro** · necesita a Brandon
 - **Cuántas unidades trae cada caja.** Unos 230 productos se cuentan en caja sin equivalencia: se pueden contar, pero el Excel no calcula la cantidad en unidad base.
@@ -581,7 +592,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 **4. Usuarios y puesta en marcha de la Bitácora** · necesita a Brandon y al supervisor
 - **Cuentas de equipo de Beercode y Natoo:** Administración → Usuarios → Crear, marcando Mermas, Inventarios, Traspasos y Bitácora si los usan. Natoo no tiene supervisor.
-- **Tareas de cada turno:** el supervisor las pone en Beercode, Reserva Ibérica y el almacén (inicio → «Poner las tareas de cada turno»). Hoy no hay ninguna.
+- **Tareas de cada turno:** Reserva Ibérica ya tiene 5 predeterminadas. Faltan Beercode, Natoo y el almacén (inicio → «Poner las tareas de cada turno»). Conviene rellenar «Para quién» para que salga el cumplimiento personal.
 - **Nombres del equipo:** revisar los 5 de Reserva Ibérica y poner los de Beercode y Natoo (Bitácora → Gerente → Personas).
 - **Notificaciones:** activarlas en cada dispositivo desde la tarjeta del inicio.
 
@@ -589,8 +600,8 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 - **Centro SAP:** ningún restaurante lo tiene puesto y sale vacío en los Excel (Ajustes, con Mermas o Inventarios abierto).
 - En Ajustes, con Mermas abierta: «Correo al que se envían las mermas» y, solo el maestro, la descripción de cada motivo (hay 2 de 11). Decidir si **Natoo** anota por zonas o todo junto (la app lo pregunta al abrir Mermas).
 
-**6. Prueba real completa** · necesita a Brandon y dispositivos reales (app 1.1.0 o web instalada)
-- **Circuito:** entrar y «¿Quién eres?» → pedido (sin cafés ni platos: son «solo mermas») → prepararlo en el almacén (tablet, colores, albarán) → el rojo entra en el 86 → recepción con incidencia → push con la app cerrada → escáner (cámara y lector) → pedido sin conexión → **mermas en Beercode por zonas y en Reserva Ibérica todo junto** (sin limpieza ni menaje), cerrar jornada, Excel, correo y **Ver tabla / Copiar columna en SAP** → almacén: merma de un restaurante (Excel por área) y un traspaso De → A → traspaso entre restaurantes con recepción con incidencia → buscador de traspasos con Beercode (fluido) → **borrar algo de prueba del histórico** → **Bitácora: un turno completo de apertura y cierre con su relevo** → **inventario con dos dispositivos en áreas distintas** → enlace por código → alta de restaurante y aprobarla → **publicar un cambio y ver que la app 1.1.0 lo recibe sola**.
+**6. Prueba real completa** · necesita a Brandon y dispositivos reales (app 1.2.0 o web instalada)
+- **Circuito:** entrar y «¿Quién eres?» → pedido (sin cafés ni platos: son «solo mermas») → prepararlo en el almacén (tablet, colores, albarán) → el rojo entra en el 86 → recepción con incidencia → push con la app cerrada → escáner (cámara y lector) → pedido sin conexión → **mermas en Beercode por zonas y en Reserva Ibérica todo junto** (sin limpieza ni menaje), cerrar jornada, Excel, correo y **Ver tabla / Copiar columna en SAP** → almacén: merma de un restaurante (Excel por área) y un traspaso De → A → traspaso entre restaurantes con recepción con incidencia → buscador de traspasos con Beercode (fluido) → **borrar algo de prueba del histórico** → **Bitácora: un turno completo de apertura y cierre con su relevo** → **inventario con dos dispositivos en áreas distintas** → enlace por código → alta de restaurante y aprobarla → **publicar un cambio y ver que la app 1.2.0 lo recibe sola**.
 - Al terminar se anotan los fallos como pendientes nuevos.
 
 ### Mejoras
@@ -601,10 +612,9 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 **8. Correo real** (verificar el correo del alta y recuperar contraseñas) · necesita a Brandon
 - Resend (o similar) + registros DNS en DonDominio. El correo de Supabase de serie solo envía a las direcciones del equipo del proyecto.
 
-**9. Logo en el icono de las apps** · necesita el OK de Brandon para compilar
-- El logo ya está en la web y en los iconos de `src-tauri/icons`. Las apps instaladas de Windows, Mac y Android siguen con el icono antiguo hasta compilar una versión nueva (subir la versión y lanzar «Compilar apps»). El de Android sale de `app-icon.json`.
-- Antes conviene añadir la firma fija de Android (secretos `ANDROID_KEYSTORE_*`) para que se instale encima sin desinstalar.
-- Quien tenga la web añadida a la pantalla de inicio del iPhone tiene que quitarla y volver a añadirla para ver el icono nuevo.
+**9. Retocar los iconos de las apps** · opcional, con la próxima compilación
+- En los Android con iconos redondos, la punta de la W queda pegada al borde: reducir un poco el dibujo de `marca/app-icon-frente.png` y `marca/app-icon-mono.png`.
+- El archivo instalador `-setup.exe` de Windows lleva el icono genérico; la app instalada, el nuevo. Se cambia con `bundle.windows.nsis.installerIcon`.
 
 **10. Ajustes pequeños** · lo hace Claude (cuando Brandon lo pida)
 - Que los restaurantes aprobados por la solicitud de alta (v10) nazcan con el permiso «Traspasos».
@@ -642,6 +652,9 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 | Commit | Cambio |
 |---|---|
 | (este) | **v34:** calendario de la Bitácora más limpio en ordenador: el número de tareas puestas en cada día, un punto por evento y el día tocado al lado. Solo web. Caché `pedidos-v68`. |
+| (este) | Guía preparada para la siguiente sesión: pendientes, sección 0 y datos de uso al día. |
+| (este) | **Apps 1.2.0** con el logo nuevo, compiladas con OK de Brandon. Firma fija de Android estrenada y obligatoria. Cinco actualizaciones de Dependabot incluidas. |
+| (este) | Firma fija de Android lista y comprobada sin compilar. Guía y README al día. |
 | (este) | **v33:** logo definitivo en la entrada y en «¿Quién eres?», e iconos nuevos de la web y de las apps (sin compilar). Solo web. Caché `pedidos-v67`. |
 | (este) | **v32:** las tareas salen en el calendario de Mes y, al tocar cualquier día, sus eventos, tareas programadas y predeterminadas. Solo web. Caché `pedidos-v66`. |
 | (este) | **v31:** Bitácora: tareas próximas en Mes y cumplimiento general y personal en Gerente. «Para quién» sugiere los nombres del local. Solo web. Caché `pedidos-v65`. Publicado con el OK de Brandon (PR 7). |
