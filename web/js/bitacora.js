@@ -272,20 +272,20 @@ function pasosBit(e){const T=BIT.tareasEv.filter(t=>t.evento_id===e.id);return T
 function pintarMesBit(){
   const c=$('bi-mes');if(!c)return;
   const[a,m]=BIT.mes.split('-').map(Number),hueco=(new Date(a,m-1,1).getDay()+6)%7,nd=new Date(a,m,0).getDate(),hoy=hoyBit(),E=BIT.eventos;
-  const rest=e=>BIT.todos?' · '+esc(nombreLocalBit(e.restaurante_id)):'';
+  const de=x=>BIT.todos?' · '+nombreLocalBit(x.restaurante_id):'',rest=e=>esc(de(e));
   const celda=d=>{const f=BIT.mes+'-'+String(d).padStart(2,'0'),L=E.filter(e=>e.fecha===f),TT=BIT.tareasMes.filter(t=>t.fecha===f&&!t.plantilla_id),hechas=TT.every(t=>t.hecha_at);
     return `<button class="bi-dia${f===BIT.sel?' sel':''}${f===hoy?' hoy':''}" onclick="BIT.sel='${f}';pintarMesBit()" aria-label="${fechaBit(f)}, ${L.length} ${L.length===1?'evento':'eventos'}, ${TT.length} ${TT.length===1?'tarea':'tareas'}"><span>${d}</span>
       <span class="bi-puntos">${L.slice(0,4).map(e=>`<i style="background:${e.hecha_at?'var(--verde)':TIPOS_EVENTO[e.tipo][1]}"></i>`).join('')}${TT.length?`<i class="bi-pt${hechas?' hecha':''}"></i>`:''}</span>
-      <span class="bi-etqs">${L.slice(0,3).map(e=>`<em class="${e.hecha_at?'hecha':''}" style="--c:${TIPOS_EVENTO[e.tipo][1]}">${e.hecha_at?'✓ ':''}${esc(e.titulo)}${rest(e)}</em>`).join('')}${TT.slice(0,Math.max(0,3-L.length)).map(t=>`<em class="${t.hecha_at?'hecha':'tarea'}">${t.hecha_at?'✓ ':''}${esc(t.texto)}${rest(t)}</em>`).join('')}${L.length+TT.length>3?`<em class="mas">y ${L.length+TT.length-3} más</em>`:''}</span></button>`};
+      <span class="bi-etqs">${[...L.map(e=>[e.titulo+de(e),e.hecha_at,TIPOS_EVENTO[e.tipo][1],'']),...TT.map(t=>[t.texto+de(t),t.hecha_at,'','bi-pt'])].slice(0,L.length+TT.length>4?3:4).map(([x,h,c,k])=>`<em class="${h?'hecha':''}">${h?I('check'):`<i class="${k}"${c?` style="background:${c}"`:''}></i>`}<span>${esc(x)}</span></em>`).join('')}${L.length+TT.length>4?`<em class="mas">y ${L.length+TT.length-3} más</em>`:''}</span></button>`};
   const S=E.filter(e=>e.fecha===BIT.sel),prox=E.filter(e=>e.fecha>=hoy&&!e.hecha_at&&e.fecha!==BIT.sel).slice(0,5);
   const fila=e=>filaCheckBit('evento',e,e.titulo,TIPOS_EVENTO[e.tipo][0]+(e.hora?' · '+e.hora.slice(0,5):'')+(pasosBit(e)?' · '+pasosBit(e):'')+rest(e),`<i class="bi-punto" style="background:${TIPOS_EVENTO[e.tipo][1]}"></i>`);
   c.innerHTML=`<div class="bi-cab"><button class="btn btn-borde btn-sm" aria-label="Mes anterior" onclick="mesBit(-1)">${I('chevron-left')}</button>
       <div><h2>${mayus(new Date(a,m-1,1).toLocaleDateString('es-ES',{month:'long',year:'numeric'}))}</h2><small>${E.length?E.filter(e=>e.hecha_at).length+' de '+E.length+' eventos hechos':'Sin eventos'}</small></div>
       <button class="btn btn-borde btn-sm" aria-label="Mes siguiente" onclick="mesBit(1)">${I('chevron-right')}</button></div>
     ${BIT.locales.length>1?`<div class="chips"><button class="chip ${!BIT.todos?'active':''}" onclick="BIT.todos=false;cargarMesBit()">${esc(nombreLocalBit(idBit()))}</button><button class="chip ${BIT.todos?'active':''}" onclick="BIT.todos=true;cargarMesBit()">Todos mis locales</button></div>`:''}
-    <div class="card bi-cal"><div class="bi-sem">${DIAS_BIT.map(x=>`<span>${x}</span>`).join('')}</div><div class="bi-dias">${'<span></span>'.repeat(hueco)}${Array.from({length:nd},(_,i)=>celda(i+1)).join('')}</div>
+    <div class="bi-mes-dos"><div class="card bi-cal"><div class="bi-sem">${DIAS_BIT.map(x=>`<span>${x}</span>`).join('')}</div><div class="bi-dias">${'<span></span>'.repeat(hueco)}${Array.from({length:nd},(_,i)=>celda(i+1)).join('')}</div>
       <div class="bi-ley">${Object.values(TIPOS_EVENTO).map(([t,col])=>`<span><i style="background:${col}"></i>${t}</span>`).join('')}<span><i class="bi-pt"></i>Tarea</span><span><i style="background:var(--verde)"></i>Hecho</span></div></div>
-    ${htmlDiaMesBit(S.map(fila).join(''))}
+    ${htmlDiaMesBit(S.map(fila).join(''))}</div>
     ${prox.length?`<div class="card bi-lista"><h3>Lo que viene</h3>${prox.map(e=>`<div class="bi-fila"><button class="bi-txt" onclick="verEventoBit('${e.id}')"><b>${esc(e.titulo)}</b><small>${mayus(fechaBit(e.fecha,{weekday:'short',day:'numeric'}))}${e.hora?' · '+e.hora.slice(0,5):''}${pasosBit(e)?' · '+pasosBit(e):''}${rest(e)}</small></button><i class="bi-punto" style="background:${TIPOS_EVENTO[e.tipo][1]}"></i></div>`).join('')}</div>`:''}
     ${htmlProximasBit()}`;
 }
