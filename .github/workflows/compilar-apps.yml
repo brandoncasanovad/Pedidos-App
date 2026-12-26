@@ -88,7 +88,7 @@ jobs:
         run: |
           export NDK_HOME="$ANDROID_HOME/ndk/27.0.12077973"
           npx tauri android init --ci
-          npx tauri icon app-icon.png
+          npx tauri icon app-icon.json
           # Reintenta si un servidor de descargas falla temporalmente
           for intento in 1 2 3; do
             npx tauri android build --apk && exit 0
