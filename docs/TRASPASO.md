@@ -430,6 +430,11 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 - **Turno:** relevo del turno anterior con «Leído», averías abiertas hasta resolverlas (con foto y fecha del técnico), eventos del día, tareas con check, notas y cierre de turno con mensaje.
 - **Mes:** calendario de eventos (inventario, auditoría, mantenimiento, formación, otro), con repetición semanal o mensual. **Crear un evento no crea tareas**: las pone el gerente desde la ficha del evento (decidido por Brandon). Un evento de inventario se marca solo al cerrar ese inventario (3 días antes o después).
 - **Gerente** (permiso «Bitácora: gerente», supervisor y maestro): tareas predeterminadas por turno y días, que salen solas; tareas sueltas; lo que quedó sin hacer; cumplimiento del mes.
+- **Seguimiento** (v31, solo web, sin cambios en la base; código en `bitacora.js`, estado en `BIT.seg`):
+  - **Próximas:** desde mañana, por días, con filtro por persona. Los 7 días siguientes enseñan además las predeterminadas que saldrán; más allá, solo lo puesto a mano o desde un evento.
+  - **Cumplimiento:** 7 días, este mes, mes pasado o 3 meses. General, por turno, por local («Todos mis locales»), por persona y lo que más se queda sin hacer. Lo de hoy sin marcar no cuenta hasta que acaba el día.
+  - **Personal:** el % sale solo de las tareas con nombre en «Para quién» (hechas las marque quien las marque); aparte, cuántas ha marcado cada persona. Las predeterminadas son de todo el turno y no tienen nombre.
+  - El equipo ve el general y solo lo suyo; el detalle de cada persona lo ve quien gestiona ese local. Es un filtro de pantalla: las tareas ya las podía leer todo el que usa la bitácora.
 - **Varios locales (v24):** quien gestiona más de uno (maestro, supervisor) elige en «Para qué locales» si crea el evento, la tarea o la predeterminada en uno, varios o todos; empieza en el local abierto. Al cambiar o borrar pregunta si solo ahí o en todos.
 - **Almacén (v24):** bitácora propia; la usa la cuenta del almacén y la gestionan el maestro y el supervisor que lleve ese almacén.
 - Avisos push: tarea nueva (al equipo), avería y turno cerrado con tareas sin hacer (al gerente, supervisor y maestro).
@@ -516,6 +521,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   | `tests/web/prueba_historico_sap.py` | Histórico y Excel sin lo que está a 0, unidades SAP y «Añadir áreas» |
   | `tests/web/prueba_cargado_sap.py` | «Cargado en SAP» en los cuatro históricos y sus filtros |
   | `tests/web/prueba_bitacora.py` | Bitácora completa: predeterminadas, turno, averías, relevo, eventos y permisos |
+  | `tests/web/prueba_seguimiento.py` | Bitácora → Seguimiento: próximas, cumplimiento general y personal, varios locales y lo que ve el equipo |
   | `tests/web/prueba_personas.py` | Personas del local, cambiar de restaurante desde el nombre, supervisor con almacén y «Crear otro igual» |
   | `tests/web/prueba_inicio.py` | Pantalla de inicio: turno de ahora, marcar tareas, relevo, próximo evento, sin permiso, sin conexión y tamaños |
   | `tests/web/prueba_uso.py` | Productos «solo mermas» y «solo pedidos»: dónde sale cada uno |
@@ -626,6 +632,12 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 ---
 
 ## 10. Cambios
+
+### 26/12/2026
+
+| Commit | Cambio |
+|---|---|
+| (este) | **v31:** Bitácora → «Seguimiento»: tareas próximas y cumplimiento general y personal. «Para quién» sugiere los nombres del local. Solo web. Caché `pedidos-v65`. **Sin publicar**: en la rama `claude/project-thread-y9toj8`, a la espera de que Brandon elija el diseño. |
 
 ### 23/12/2026
 
