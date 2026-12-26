@@ -1,0 +1,120 @@
+# Comprueba los secretos de la firma de Android sin compilar ni publicar nada.
+# Solo se lanza al subir cambios de este archivo a esta rama: un PR ajeno no puede lanzarlo.
+# Los registros son públicos: cada paso dice solo si va bien o mal, sin mostrar datos.
+name: Comprobar firma
+
+on:
+  push:
+    branches: ['claude/project-thread-br8u76']
+    paths: ['.github/workflows/comprobar-firma.yml']
+
+permissions: {}
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # La salida de las herramientas nunca se muestra
+      SALIDA: /dev/null
+    steps:
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Existe ANDROID_KEYSTORE_BASE64
+        if: ${{ !cancelled() }}
+        env:
+          V: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: test -n "$V"
+
+      - name: Existe ANDROID_KEYSTORE_PASSWORD
+        if: ${{ !cancelled() }}
+        env:
+          V: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: test -n "$V"
+
+      - name: Existe ANDROID_KEY_ALIAS
+        if: ${{ !cancelled() }}
+        env:
+          V: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: test -n "$V"
+
+      - name: El archivo de la clave está completo
+        if: ${{ !cancelled() }}
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          python3 - > "$SALIDA" 2>&1 <<'PY'
+          import base64, os, sys
+          d = base64.b64decode("".join(os.environ["KEYSTORE_B64"].split()), validate=True)
+          if len(d) < 100 or d[0] != 0x30:
+              sys.exit(1)
+          if d[1] & 0x80 and d[1] != 0x80:
+              n = d[1] & 0x7F
+              total = 2 + n + int.from_bytes(d[2:2 + n], "big")
+          else:
+              total = len(d) if d[1] == 0x80 else 2 + d[1]
+          sys.exit(0 if total == len(d) else 1)
+          PY
+
+      - name: La contraseña solo tiene letras y números
+        if: ${{ !cancelled() }}
+        env:
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: '[[ "$KEYSTORE_PASS" =~ ^[A-Za-z0-9]+$ ]]'
+
+      - name: La contraseña abre la clave
+        if: ${{ !cancelled() }}
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          cd "$(mktemp -d)"
+          trap 'rm -f firma.jks' EXIT
+          echo "$KEYSTORE_B64" | base64 -d > firma.jks 2> "$SALIDA"
+          keytool -list -keystore firma.jks -storepass:env KEYSTORE_PASS > "$SALIDA" 2>&1
+
+      - name: El alias está en la clave
+        if: ${{ !cancelled() }}
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          cd "$(mktemp -d)"
+          trap 'rm -f firma.jks' EXIT
+          echo "$KEYSTORE_B64" | base64 -d > firma.jks 2> "$SALIDA"
+          keytool -list -keystore firma.jks -storepass:env KEYSTORE_PASS -alias "$KEY_ALIAS" 2> "$SALIDA" | grep -q PrivateKeyEntry
+
+      - name: Preparar un APK vacío de prueba
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/prueba" && cd "$RUNNER_TEMP/prueba"
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          PLAT=$(ls -d $ANDROID_HOME/platforms/android-* | sort -V | tail -1)
+          cat > AndroidManifest.xml <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="prueba.firma">
+            <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/>
+            <application android:hasCode="false"/>
+          </manifest>
+          XML
+          $BT/aapt2 link --manifest AndroidManifest.xml -I "$PLAT/android.jar" -o sin-firmar.apk
+
+      # Las mismas órdenes que usa compilar-apps.yml
+      - name: Firmar y verificar el APK de prueba
+        if: ${{ !cancelled() }}
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          cd "$RUNNER_TEMP/prueba"
+          trap 'rm -f firma.jks firmada.apk' EXIT
+          test -n "$KEYSTORE_B64"
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          echo "$KEYSTORE_B64" | base64 -d > firma.jks 2> "$SALIDA"
+          $BT/zipalign -f 4 sin-firmar.apk alineada.apk > "$SALIDA" 2>&1
+          $BT/apksigner sign --ks firma.jks --ks-pass pass:$KEYSTORE_PASS --ks-key-alias $KEY_ALIAS --out firmada.apk alineada.apk > "$SALIDA" 2>&1
+          $BT/apksigner verify firmada.apk > "$SALIDA" 2>&1
