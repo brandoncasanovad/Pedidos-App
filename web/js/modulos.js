@@ -220,7 +220,7 @@ function personasDispositivo(){
 function bandaEntrada(arriba,cuerpo){
   return `<div class="lz-banda"><div class="lz-banda-in"><div class="lz-banda-sup">${arriba}</div>${cuerpo}</div></div>`;
 }
-function marcaWare(){return `<span class="ware-logo"><span class="ware-marca" aria-hidden="true"><svg viewBox="0 0 44 44"><rect width="44" height="44" rx="13"/><path d="M10 14 L16 31 L22 19 L28 31 L34 14"/></svg></span><span class="ware-txt">ware<span>orders</span></span></span>`}
+function marcaWare(){return `<svg class="ware-logo" role="img" aria-label="Wareorders"><use href="#ware-logo"/></svg>`}
 function logoLocal(){
   return R&&R.logo_url&&!vistaAlmacen()?`<span class="lz-logo"><img src="${esc(R.logo_url)}" alt="${esc(R.nombre)}"></span>`:`<span class="lz-logo lz-logo-ini">${esc((R?R.nombre:'?').charAt(0))}</span>`;
 }
