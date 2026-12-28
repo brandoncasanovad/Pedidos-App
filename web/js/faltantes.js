@@ -36,7 +36,7 @@ function renderFaltantes(){
   if(!$('lista-86'))return;
   const cuenta=e=>G.filter(g=>estado86(g)===e).length;
   const fs=[['todos','Todo',G.length],...ESTADOS86.map(([k,t])=>[k,t,cuenta(k)]).filter(x=>x[2]||filtro86()===x[0])];
-  $('f-86').innerHTML=fs.map(([k,t,n])=>`<button class="chip ${filtro86()===k?'active':''}" onclick="UI.f86='${k}';renderFaltantes()">${t} · ${n}</button>`).join('');
+  $('f-86').innerHTML=fs.map(([k,t,n])=>`<button class="chip ${filtro86()===k?'active':''}" data-click="filtrarFaltantes('${k}')">${t} · ${n}</button>`).join('');
   const ver=filtro86()==='todos'?G:G.filter(g=>estado86(g)===filtro86());
   $('lista-86').innerHTML=ver.length?`<table class="t86"><thead><tr><th class="c-prod">Producto</th><th class="c-desde">Falta desde</th><th class="c-est">Estado</th></tr></thead>
     <tbody>${ver.map(fila86).join('')}</tbody></table>`
@@ -55,17 +55,17 @@ function fila86(g){
   return `<tr>
     <td class="c-prod"><b>${esc(f.nombre)}</b>${f.zona?`<small>${esc(f.zona)}</small>`:''}${rests}${notas.length?`<small>${I('note')} ${esc(notas.join(' · '))}</small>`:''}</td>
     <td class="c-desde">${haceCuanto(masAntiguo.creado).replace(/^hace /,'')}<small>${fechaCorta(masAntiguo.creado)}</small>${origenes}${f.creado_por?`<small>${esc(corto86(f.creado_por))}</small>`:''}</td>
-    <td class="c-est"><select class="est86 est-${esc(est)}" onchange='cambiarEstado86(${esc(ids)},this.value)' aria-label="Estado de ${esc(f.nombre)}">
+    <td class="c-est"><select class="est86 est-${esc(est)}" data-change='cambiarEstado86(${esc(ids)},this.value)' aria-label="Estado de ${esc(f.nombre)}">
         ${ESTADOS86.map(([k,t])=>`<option value="${k}" ${k===est?'selected':''}>${t}</option>`).join('')}</select>
       ${f.estado_por&&est!=='pendiente'?`<small>${esc(corto86(f.estado_por))} · ${haceCuanto(f.estado_at)}</small>`:''}
-      <button class="btn-repuesto" onclick='resolverFaltante(${esc(ids)},${jsTxt(f.nombre)})'>${I('check')} Repuesto</button></td></tr>`;
+      <button class="btn-repuesto" data-click='resolverFaltante(${esc(ids)},${jsTxt(f.nombre)})'>${I('check')} Repuesto</button></td></tr>`;
 }
 function fila86hist(g){
   const f=g[0],rests=verTodos()?`<div>${g.map(x=>chipRest(x.restaurante_id)).join('')}</div>`:'';
   return `<tr><td class="c-prod"><b>${esc(f.nombre)}</b>${rests}</td>
     <td class="c-desde">${haceCuanto(f.resuelto_at).replace(/^hace /,'')}<small>${fechaCorta(f.resuelto_at)}</small></td>
     <td class="c-est">${f.resuelto_como==='albaran'?'Servido en albarán':'Repuesto'}${f.resuelto_por?`<small>${esc(corto86(f.resuelto_por))}</small>`:''}
-      ${g.length===1?`<button class="btn-link" style="margin-top:4px" onclick="reabrirFaltante('${f.id}')">Volver al 86</button>`:''}</td></tr>`;
+      ${g.length===1?`<button class="btn-link" style="margin-top:4px" data-click="reabrirFaltante('${f.id}')">Volver al 86</button>`:''}</td></tr>`;
 }
 function corto86(n){return String(n||'').replace(/@.*$/,'')}
 function fechaCorta(iso){const d=new Date(iso);return d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})+' · '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}

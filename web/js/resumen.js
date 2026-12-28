@@ -61,7 +61,7 @@ function renderResumenPanel(){
 }
 async function cargarConsumo(){
   UI.periodo=UI.periodo||'30';
-  $('cons-periodo').innerHTML=PERIODOS.map(([k,t])=>`<button class="chip ${UI.periodo===k?'active':''}" onclick="UI.periodo='${k}';cargarConsumo()">${t}</button>`).join('');
+  $('cons-periodo').innerHTML=PERIODOS.map(([k,t])=>`<button class="chip ${UI.periodo===k?'active':''}" data-click="periodoConsumo('${k}')">${t}</button>`).join('');
   const[d,h]=rangoPeriodo(UI.periodo);UI.consRango=[d,h];
   $('cons-tabla').innerHTML='<div class="empty">Cargando…</div>';
   const{data,error}=await sb.rpc('consumo',{p_restaurantes:idsInformes(),p_desde:d.toISOString(),p_hasta:h.toISOString()});
@@ -84,7 +84,7 @@ function renderConsumo(){
   $('cons-tot').innerHTML=F.length?`<b>${F.length}</b> productos · <b>${fmtNum(F.reduce((s,x)=>s+x.cantidad,0))}</b> unidades pedidas · <b class="${faltas?'rojo':''}">${faltas}</b> veces sin stock`:'';
   $('cons-tabla').innerHTML=F.length?`<div class="tabla-wrap"><table class="tabla-cons"><thead><tr><th>Producto</th><th>Formato</th><th class="n">Pedidos</th><th class="n">Cantidad</th><th class="n">Sin stock</th></tr></thead><tbody>
     ${ver.map(x=>`<tr><td><b>${esc(x.producto)}</b><small class="muted">${esc(x.zona?x.zona+' › ':'')}${esc(x.area)}</small></td><td>${esc(x.formato)}</td><td class="n">${x.pedidos}</td><td class="n"><b>${fmtNum(x.cantidad)}</b></td><td class="n ${x.sin_stock?'rojo':''}">${x.sin_stock||''}</td></tr>`).join('')}</tbody></table></div>
-    ${F.length>ver.length?`<div class="mas"><button class="btn-link" onclick="UI.consTodo=true;renderConsumo()">Ver los ${F.length} productos</button></div>`:''}`
+    ${F.length>ver.length?`<div class="mas"><button class="btn-link" data-click="verTodoConsumo()">Ver los ${F.length} productos</button></div>`:''}`
     :'<div class="empty">No hay pedidos en este periodo</div>';
 }
 function exportarConsumo(){

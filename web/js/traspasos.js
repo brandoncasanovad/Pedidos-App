@@ -91,7 +91,7 @@ function pasosTr(n){
   return `<ol class="tr-pasos" aria-label="Paso ${n} de ${t.length}">${t.map((x,i)=>`<li class="${i+1<n?'hecho':i+1===n?'on':''}"><span>${i+1<n?I('check'):i+1}</span>${x}</li>`).join('')}</ol>`;
 }
 function tarjetaRest(r,fn,extra,des){
-  return `<button class="tr-rest" style="--rc:${esc(r.color||'#334155')}" onclick="${fn}('${r.id}')" ${des?'disabled':''}>
+  return `<button class="tr-rest" style="--rc:${esc(r.color||'#334155')}" data-click="${fn}('${r.id}')" ${des?'disabled':''}>
     <span class="tr-logo">${r.logo_url?`<img src="${esc(r.logo_url)}" alt="">`:esc((r.nombre||'?').charAt(0))}</span>
     <span class="tr-rest-txt"><b>${esc(r.nombre)}</b>${extra?`<small>${extra}</small>`:''}</span>${I('chevron-right')}</button>`;
 }
@@ -100,7 +100,7 @@ function pintarTraspaso(){
   if(!enAlm()&&R)TRA.de=R.id;
   const L=enAlm()?(UI.restaurantes||[]):(TRA.destinos||[]),de=restPorId(TRA.de),a=restPorId(TRA.a),n=pasoTr();
   const pend=pendientesTr();
-  const avisoPend=pend.length?`<button class="tr-pend" onclick="subTraspasos('historico')">${I('inbox')}<span><b>${pend.length} ${pend.length===1?'traspaso por recibir':'traspasos por recibir'}</b><small>Confírmalo cuando llegue la mercancía</small></span>${I('chevron-right')}</button>`:'';
+  const avisoPend=pend.length?`<button class="tr-pend" data-click="subTraspasos('historico')">${I('inbox')}<span><b>${pend.length} ${pend.length===1?'traspaso por recibir':'traspasos por recibir'}</b><small>Confírmalo cuando llegue la mercancía</small></span>${I('chevron-right')}</button>`:'';
   if(n===1){
     c.innerHTML=pasosTr(1)+cabeceraDeA(null,null)+`<h3 class="tr-pregunta">¿De qué restaurante sale la mercancía?</h3>
       <div class="tr-rests">${L.map(r=>tarjetaRest(r,'eligeDe',surtidoTr(r.id).length+' productos en su surtido')).join('')}</div>`;
@@ -113,7 +113,7 @@ function pintarTraspaso(){
     c.innerHTML=avisoPend+pasosTr(2)+cabeceraDeA(de,null)+`<h3 class="tr-pregunta">¿A qué restaurante va?</h3>
       <div class="tr-rests">${dests.map(r=>{const k=comun(r);return tarjetaRest(r,'eligeA',k+(k===1?' artículo':' artículos')+' en común con '+esc(de.nombre))}).join('')
         ||`<div class="empty">${esc(de.nombre)} no comparte almacén con ningún otro restaurante. Los traspasos se pueden hacer entre restaurantes enlazados con el mismo almacén.</div>`}</div>
-      ${enAlm()?`<button class="btn-link tr-atras" onclick="atrasTr()">${I('chevron-left')} Cambiar el restaurante de origen</button>`:''}`;
+      ${enAlm()?`<button class="btn-link tr-atras" data-click="atrasTr()">${I('chevron-left')} Cambiar el restaurante de origen</button>`:''}`;
     return;
   }
   // Paso 3: dirección fija. El marco se pinta una vez; la lista va aparte (pintarArtsTr) para que
@@ -128,16 +128,16 @@ function pintarTraspaso(){
   if(TRA.sec==='__frec__'&&!d.frec.length)TRA.sec='';
   if(!TRA.sec||(!TRA.secElegida&&d.frec.length&&TRA.sec==='__todo__'))TRA.sec=d.frec.length?'__frec__':'__todo__';
   c.innerHTML=avisoPend+pasosTr(3)+cabeceraDeA(de,a,`<span class="tr-fijo">${I('lock')} Dirección fija</span>`)+
-    (enAlm()?`<label class="tr-todos"><input type="checkbox" ${TRA.todos?'checked':''} onchange="TRA.todos=this.checked;TRA.cache=null;pintarTraspaso()">
+    (enAlm()?`<label class="tr-todos"><input type="checkbox" ${TRA.todos?'checked':''} data-change="todosTr(this.checked)">
         <span>Ver todos los de ${esc(de.nombre)}<small>${fuera?fuera+' que '+esc(a.nombre)+' no tiene en su surtido':'Todo lo de '+esc(de.nombre)+' lo tiene también '+esc(a.nombre)}</small></span></label>`
       :`<p class="tr-comunes muted">${I('swap')} Productos que tienen ${esc(de.nombre)} y ${esc(a.nombre)}. Busca por nombre para ver el resto.</p>`)+`
-<div class="me-busca"><input type="search" class="buscar" id="tr-busca" placeholder="Nombre, ID SAP o código" value="${esc(TRA.busca)}" oninput="buscarTr(this.value)" onkeydown="if(event.key==='Enter')sumarPorCodigoTr(this.value)">
-        <button class="btn btn-borde me-esc" onclick="escanearTraspaso()" aria-label="Escanear código de barras">${I('scan')}</button></div>
-      ${zonas.length>1?`<div class="tr-zonas" role="group" aria-label="Zona">${['',...zonas].map(z=>`<button class="${(TRA.zona||'')===z?'on':''}" data-z="${esc(z)}" onclick="elegirZonaTr(this.dataset.z)">${z?I('pin')+' '+esc(z):'Todas las zonas'}</button>`).join('')}</div>`:''}
+<div class="me-busca"><input type="search" class="buscar" id="tr-busca" placeholder="Nombre, ID SAP o código" value="${esc(TRA.busca)}" data-input="buscarTr(this.value)" data-enter="sumarPorCodigoTr(this.value)">
+        <button class="btn btn-borde me-esc" data-click="escanearTraspaso()" aria-label="Escanear código de barras">${I('scan')}</button></div>
+      ${zonas.length>1?`<div class="tr-zonas" role="group" aria-label="Zona">${['',...zonas].map(z=>`<button class="${(TRA.zona||'')===z?'on':''}" data-z="${esc(z)}" data-click="elegirZonaTr(this.dataset.z)">${z?I('pin')+' '+esc(z):'Todas las zonas'}</button>`).join('')}</div>`:''}
       <div class="chips me-chips" id="tr-chips"></div>
       <div id="tr-arts" class="me-arts"></div>
       <div class="me-barra" id="tr-barra"></div>
-      <button class="btn-link rojo tr-cancelar" onclick="cancelarTr()">${I('x')} Cancelar este traspaso</button>`;
+      <button class="btn-link rojo tr-cancelar" data-click="cancelarTr()">${I('x')} Cancelar este traspaso</button>`;
   pintarArtsTr();pintarBarraTr();
 }
 // Datos de la lista, calculados una vez por De / A / zona / «ver todos»
@@ -163,10 +163,10 @@ function pintarArtsTr(){
   const marcadas=d.todo.filter(x=>(TRA.marca[x.a.id]||{}).cant>0&&!V.includes(x));
   V=[...marcadas,...V];
   const total=V.length,lim=TRA.limite||LIMITE_TR;V=V.slice(0,lim);
-  const chip=(k,t)=>`<button class="chip ${TRA.sec===k&&!q?'active':''}" data-s="${esc(k)}" onclick="TRA.sec=this.dataset.s;TRA.secElegida=true;TRA.busca='';TRA.limite=0;$('tr-busca').value='';pintarArtsTr()">${esc(t)}</button>`;
-  const ch=$('tr-chips');if(ch)ch.innerHTML=(d.frec.length?`<button class="chip frec ${TRA.sec==='__frec__'&&!q?'active':''}" onclick="TRA.sec='__frec__';TRA.secElegida=true;TRA.busca='';TRA.limite=0;$('tr-busca').value='';pintarArtsTr()">${I('star')} Frecuentes</button>`:'')+chip('__todo__','Todo')+d.secs.map(s=>chip(s,s)).join('');
+  const chip=(k,t)=>`<button class="chip ${TRA.sec===k&&!q?'active':''}" data-s="${esc(k)}" data-click="seccionTr(this.dataset.s)">${esc(t)}</button>`;
+  const ch=$('tr-chips');if(ch)ch.innerHTML=(d.frec.length?`<button class="chip frec ${TRA.sec==='__frec__'&&!q?'active':''}" data-click="seccionTr('__frec__')">${I('star')} Frecuentes</button>`:'')+chip('__todo__','Todo')+d.secs.map(s=>chip(s,s)).join('');
   L.innerHTML=V.map(x=>filaTraspaso(x.a,x.sec,d.enA.has(x.a.id),a)).join('')
-    +(total>V.length?`<button class="btn btn-borde" onclick="TRA.limite=(TRA.limite||${LIMITE_TR})+${LIMITE_TR};pintarArtsTr()">Ver más (${total-V.length})</button>`:'')
+    +(total>V.length?`<button class="btn btn-borde" data-click="verMasTr()">Ver más (${total-V.length})</button>`:'')
     ||`<div class="empty">${q?'Nada con «'+esc(TRA.busca)+'» en '+esc(de.nombre)+'.':TRA.todos?esc(de.nombre)+' no tiene productos en su surtido.':esc(de.nombre)+' y '+esc(a.nombre)+' no tienen artículos en común. Activa «Ver todos».'}</div>`;
 }
 // Buscar: espera a que se deje de teclear un momento y solo repinta la lista
@@ -180,11 +180,11 @@ function filaTraspaso(a,sec,enA,destino){
     <div class="me-fila-top">
       <div class="me-fila-txt"><b>${esc(a.nombre)}</b>
         <span class="me-fila-sub"><small class="muted">${a.id_sap?'SAP '+esc(a.id_sap)+' · ':''}${esc(sec)}</small>
-        ${blo?'':fs.length>1?`<button class="me-fmt-b" onclick="cambiaFmtTr('${a.id}')" aria-label="Cambiar formato (${esc(m.fmt)})">${fTxt} ${I('chevron-right')}</button>`:`<span class="me-fmt-b">${fTxt}</span>`}
+        ${blo?'':fs.length>1?`<button class="me-fmt-b" data-click="cambiaFmtTr('${a.id}')" aria-label="Cambiar formato (${esc(m.fmt)})">${fTxt} ${I('chevron-right')}</button>`:`<span class="me-fmt-b">${fTxt}</span>`}
         ${blo?`<span class="badge b-r">${blo}</span>`:''}${!enA&&!blo?`<span class="badge b-am">${I('alert')} ${esc(destino.nombre)} no lo tiene</span>`:''}</span></div>
-      ${blo?'':`<div class="qty"><button class="qbtn" aria-label="Quitar uno" onclick="cantTr('${a.id}',-1)">−</button>
-        <input class="qval" inputmode="decimal" aria-label="Cantidad de ${esc(a.nombre)}" value="${on?fmtNum(m.cant).replace('.',','):''}" placeholder="0" onchange="cantTrTxt('${a.id}',this.value)">
-        <button class="qbtn" aria-label="Añadir uno" onclick="cantTr('${a.id}',1)">+</button></div>`}
+      ${blo?'':`<div class="qty"><button class="qbtn" aria-label="Quitar uno" data-click="cantTr('${a.id}',-1)">−</button>
+        <input class="qval" inputmode="decimal" aria-label="Cantidad de ${esc(a.nombre)}" value="${on?fmtNum(m.cant).replace('.',','):''}" placeholder="0" data-change="cantTrTxt('${a.id}',this.value)">
+        <button class="qbtn" aria-label="Añadir uno" data-click="cantTr('${a.id}',1)">+</button></div>`}
     </div></div>`;
 }
 function marcaTr(id){
@@ -210,7 +210,7 @@ function pintarBarraTr(){
   const fuera=L.filter(([id])=>!enA.has(id)).length;
   b.innerHTML=`<div class="me-barra-top"><span class="me-barra-res"><b>${L.length?L.length+(L.length===1?' artículo':' artículos'):'Nada marcado'}</b>
       <small class="${fuera?'rojo':''}">${!L.length?'Pon la cantidad con − / +':fuera?fuera+' que '+esc(a.nombre)+' no tiene':esc(de.nombre)+' → '+esc(a.nombre)}</small></span></div>
-    <button class="btn me-anotar-b" id="tr-ok" onclick="hacerTraspaso()" ${L.length&&!TRA.enviando?'':'disabled'}>${I('swap')} ${L.length?'Traspasar '+L.length+(L.length===1?' artículo':' artículos'):'Traspasar'}</button>`;
+    <button class="btn me-anotar-b" id="tr-ok" data-click="hacerTraspaso()" ${L.length&&!TRA.enviando?'':'disabled'}>${I('swap')} ${L.length?'Traspasar '+L.length+(L.length===1?' artículo':' artículos'):'Traspasar'}</button>`;
 }
 // Escáner: cada lectura suma 1 (solo artículos de De)
 function sumarPorCodigoTr(code){
@@ -309,7 +309,7 @@ function tarjetaHistTr(t){
   const lin=l=>{const falta=l.recibido!=null&&Number(l.recibido)<Number(l.cantidad);
     return `<div class="me-linea"><span class="me-linea-txt"><b>${esc(l.nombre)}</b><small>SAP ${esc(l.id_sap||'')} · ${esc(l.area||'')}${l.en_destino?'':' · <span class="rojo">'+esc(t.destino_nombre||'')+' no lo tenía</span>'}${falta?' · <span class="rojo">llegaron '+fmtNum(l.recibido)+'</span>':''}</small></span><span class="me-linea-cant"><b>${fmtNum(l.cantidad)}</b><small>${esc(l.formato||'')}</small></span></div>`};
   return `<div class="card tr-hist${claseSap(t)} ${t.anulado_at?'anulado':''} ${recibir?'tr-hist-pend':''}">
-    <button class="tr-hist-cab" onclick="TRA.abiertos.has('${t.id}')?TRA.abiertos.delete('${t.id}'):TRA.abiertos.add('${t.id}');pintarHistTraspasos()" aria-expanded="${open}">
+    <button class="tr-hist-cab" data-click="abrirHistTr('${t.id}')" aria-expanded="${open}">
       <span class="tr-hist-dea"><span class="tr-n" style="--rc:${esc(de?.color||'#334155')}">${esc(t.origen_nombre||'')}</span>${I('chevron-right')}<span class="tr-n" style="--rc:${esc(a?.color||'#334155')}">${esc(t.destino_nombre||'')}</span></span>
       <small>${fechaCorta(t.creado)} · ${L.length} ${L.length===1?'artículo':'artículos'} · ${quien}${t.nota?' · '+esc(t.nota):''}</small>
       ${t.recibido_at?`<small>Recibido ${fechaCorta(t.recibido_at)} por ${esc(corto86(t.recibido_por||''))}${t.nota_recepcion?' · '+esc(t.nota_recepcion):''}</small>`:''}
@@ -317,8 +317,8 @@ function tarjetaHistTr(t){
     ${recibir?'':pieSap('traspaso',t,puedeExcel)}
     ${open?`<div class="me-lineas">${L.map(lin).join('')}</div>
       ${t.anulado_at?`<p class="muted" style="padding:0 14px 12px">Anulado por ${esc(corto86(t.anulado_por||''))}${t.anulado_motivo?': '+esc(t.anulado_motivo):''}</p>`:''}
-      ${recibir?`<div class="me-pie-g"><button class="btn me-anotar-b" onclick="recibirTraspaso('${t.id}')">${I('package-check')} Confirmar recepción</button></div>`
-        :`<div class="me-pie-g"><button class="btn btn-borde btn-sm" onclick="tablaTraspaso('${t.id}')">${I('grid')} Ver tabla</button>${puedeAnular?`<button class="btn btn-borde btn-sm" onclick="anularTraspaso('${t.id}')">${I('x')} Anular</button>`:''}${puedeExcel?`<button class="btn btn-azul btn-sm" onclick="excelTraspaso('${t.id}')">${I('download')} Excel SAP</button>`:''}${puedeBorrarHist()?`<button class="btn-link rojo" onclick="borrarHistorico('traspaso','${t.id}',${jsTxt('el traspaso '+(t.origen_nombre||'')+' → '+(t.destino_nombre||'')+' del '+fechaCorta(t.creado))},cargarHistTraspasos)">${I('trash')} Borrar</button>`:''}</div>`}`:''}
+      ${recibir?`<div class="me-pie-g"><button class="btn me-anotar-b" data-click="recibirTraspaso('${t.id}')">${I('package-check')} Confirmar recepción</button></div>`
+        :`<div class="me-pie-g"><button class="btn btn-borde btn-sm" data-click="tablaTraspaso('${t.id}')">${I('grid')} Ver tabla</button>${puedeAnular?`<button class="btn btn-borde btn-sm" data-click="anularTraspaso('${t.id}')">${I('x')} Anular</button>`:''}${puedeExcel?`<button class="btn btn-azul btn-sm" data-click="excelTraspaso('${t.id}')">${I('download')} Excel SAP</button>`:''}${puedeBorrarHist()?`<button class="btn-link rojo" data-click="borrarHistTr('${t.id}',${jsTxt('el traspaso '+(t.origen_nombre||'')+' → '+(t.destino_nombre||'')+' del '+fechaCorta(t.creado))})">${I('trash')} Borrar</button>`:''}</div>`}`:''}
   </div>`;
 }
 function pintarHistTraspasos(){

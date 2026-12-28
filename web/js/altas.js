@@ -65,8 +65,8 @@ function leerLogo(file){
 const ALTA={logo:null,colores:[],color:'#185FA5'};
 function pintarAlta(){
   const sw=[...ALTA.colores,...PALETA.filter(c=>!ALTA.colores.includes(c.toUpperCase())).slice(0,ALTA.colores.length?3:6)];
-  $('alta-colores').innerHTML=sw.map((c,i)=>`<button type="button" class="alta-color ${c.toLowerCase()===ALTA.color.toLowerCase()?'sel':''}" style="background:${c}" aria-label="Color ${c}${i<ALTA.colores.length?' (de tu logo)':''}" onclick="ALTA.color='${c}';pintarAlta()"></button>`).join('')+
-    `<label class="alta-color otro" title="Otro color"><input type="color" value="${ALTA.color}" onchange="ALTA.color=this.value.toUpperCase();pintarAlta()" aria-label="Otro color">${I('plus')}</label>`;
+  $('alta-colores').innerHTML=sw.map((c,i)=>`<button type="button" class="alta-color ${c.toLowerCase()===ALTA.color.toLowerCase()?'sel':''}" style="background:${c}" aria-label="Color ${c}${i<ALTA.colores.length?' (de tu logo)':''}" data-click="colorAlta('${c}')"></button>`).join('')+
+    `<label class="alta-color otro" title="Otro color"><input type="color" value="${ALTA.color}" data-change="colorAlta(this.value)" aria-label="Otro color">${I('plus')}</label>`;
   $('alta-colores-txt').textContent=ALTA.colores.length?'Los primeros salen de tu logo. Elige el que quieras como color principal.':'Sube el logo y te propondremos colores sacados de él.';
   const nom=($('g-nombre').value||'').trim()||'Tu restaurante';
   $('alta-muestra').style.background=ALTA.color;
@@ -83,6 +83,7 @@ async function registrar(){
   if(!nombre||!correo||!p1)return toast('Completa nombre, correo y contraseña',true);
   if(p1.length<10)return toast('La contraseña debe tener al menos 10 caracteres',true);
   if(p1!==p2)return toast('Las contraseñas no coinciden',true);
+  if(await claveFiltrada(p1))return toast(CLAVE_FILTRADA,true);
   await conBoton('b-registro','Enviando…',async()=>{
     const{error}=await sb.rpc('alta_solicitar',{p_nombre:nombre,p_correo:correo,p_clave:p1,p_logo:ALTA.logo,p_color:ALTA.color});
     if(error)return toast(error.message,true);
@@ -112,7 +113,7 @@ async function cargarAltasAdmin(){
       <span class="alta-logo" style="background:${esc(a.color||'#185FA5')}">${a.logo?`<img src="${esc(a.logo)}" alt="">`:esc((a.nombre||'?').slice(0,1))}</span>
       <span class="nom"><b>${esc(a.nombre)}</b> ${a.estado==='pendiente'?'<span class="badge b-am">Pendiente</span>':a.estado==='aprobada'?'<span class="badge b-v">Aprobada</span>':'<span class="badge b-r">Rechazada</span>'}<br>
         <small class="muted">${esc(a.correo)} · ${fechaES(a.creado)}${a.resuelto_por?' · '+(a.estado==='aprobada'?'aprobada':'rechazada')+' por '+esc(a.resuelto_por):''}${a.motivo?' · '+esc(a.motivo):''}</small></span>
-      ${a.estado==='pendiente'?`<span class="usr-acc"><button class="btn btn-borde btn-sm" onclick="resolverAlta(${i},false)">Rechazar</button><button class="btn btn-verde btn-sm" onclick="resolverAlta(${i},true)">${I('check')} Aprobar</button></span>`:''}
+      ${a.estado==='pendiente'?`<span class="usr-acc"><button class="btn btn-borde btn-sm" data-click="resolverAlta(${i},false)">Rechazar</button><button class="btn btn-verde btn-sm" data-click="resolverAlta(${i},true)">${I('check')} Aprobar</button></span>`:''}
     </div>`).join('')||'<div class="lrow muted">No hay solicitudes de alta.</div>';
 }
 async function resolverAlta(i,aprobar){
@@ -141,15 +142,16 @@ async function pintarUsuariosSup(){
       <span class="nom"><b>${I('user')} ${esc(u.usuario)}</b>${u.bloqueado?' <span class="badge b-r">bloqueado</span>':''}<br>
         <small class="muted">${esc(PERMISOS.filter(([k])=>(u.permisos||{})[k]).map(([,t])=>t.toLowerCase()).join(', ')||'sin permisos')}</small><br>
         <small class="muted">${u.ultimo_acceso?'Último acceso '+haceCuanto(u.ultimo_acceso):'Nunca ha entrado'}</small></span>
-      <span class="usr-acc"><button class="btn-link" onclick="supEditar(${i})">Permisos</button>
-        <button class="btn-link" onclick="supClave(${i})">Cambiar contraseña</button>
-        <button class="btn-link" onclick="supBloquear(${i})">${u.bloqueado?'Desbloquear':'Bloquear'}</button></span></div>`).join('')
+      <span class="usr-acc"><button class="btn-link" data-click="supEditar(${i})">Permisos</button>
+        <button class="btn-link" data-click="supClave(${i})">Cambiar contraseña</button>
+        <button class="btn-link" data-click="supBloquear(${i})">${u.bloqueado?'Desbloquear':'Bloquear'}</button></span></div>`).join('')
     ||'<div class="lrow muted">Este restaurante aún no tiene usuarios.</div>';
 }
 async function supCrear(){
   const usuario=$('sup-usuario').value.trim(),clave=$('sup-clave').value;
   if(!usuario||!clave)return toast('Escribe usuario y contraseña',true);
   if(usuario.includes('@'))return toast('El usuario no lleva @ (es un nombre, no un email)',true);
+  if(await claveFiltrada(clave))return toast(CLAVE_FILTRADA,true);
   const permisos=Object.fromEntries(PERMISOS.map(([k])=>[k,!!document.querySelector(`input[name="sup-p"][value="${k}"]:checked`)]));
   const{error}=await sb.rpc('sup_crear_usuario',{p_restaurante:R.id,p_usuario:usuario,p_clave:clave,p_permisos:permisos});
   if(error)return toast(error.message,true);

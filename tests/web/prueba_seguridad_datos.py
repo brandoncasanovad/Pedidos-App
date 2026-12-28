@@ -35,7 +35,7 @@ with sync_playwright() as p:
   # Lista 86: cada fila con su botón
   r=pg.evaluate("""()=>{const d=document.createElement('table');document.body.append(d);window.resolverFaltante=(i,n)=>{window.__f=[i,n]};window.cambiarEstado86=i=>{window.__e=i};
     d.innerHTML=fila86([{id:'f1',restaurante_id:'r1',nombre:__M,zona:__M,nota:__M,origen:__M,creado_por:__M,creado:new Date().toISOString()}]);
-    d.querySelector('.btn-repuesto').click();d.querySelector('select').dispatchEvent(new Event('change'));return [__f[0][0]==='f1',__f[1]===__M,__e[0]==='f1']}""")
+    d.querySelector('.btn-repuesto').click();d.querySelector('select').dispatchEvent(new Event('change',{bubbles:true}));return [__f[0][0]==='f1',__f[1]===__M,__e[0]==='f1']}""")
   pg.wait_for_timeout(200);espera(r==[True,True,True] and not pwn(pg),'lista 86: «Repuesto» funciona y no ejecuta nada')
   # Código de barras malicioso
   pg.evaluate("""()=>{dialogo({html:'<div id="esc-res"></div>',botones:[{texto:'x',valor:1}]});window.mensajeEscaner=h=>{const d=document.createElement('div');d.id='zz';d.innerHTML=h;document.body.append(d)};window.ESC=window.ESC||{}}""")
@@ -44,7 +44,7 @@ with sync_playwright() as p:
   espera(pg.evaluate("urlSegura('javascript:alert(1)')===''&&urlSegura('https://x/y.jpg')==='https://x/y.jpg'"),'fotos: solo se enlazan direcciones https')
   espera(pg.evaluate("!notaBit({id:'n',creado:new Date().toISOString(),tipo:'otro',texto:__M,foto_url:'javascript:window.__pwn=1'}).includes('javascript:')"),'bitácora: una foto con javascript: no sale')
   # Atributo con comillas en todas las formas de uso
-  espera(pg.evaluate("""()=>{const d=document.createElement('div');for(const q of ['"',"'"]){d.innerHTML='<a onclick='+q+'window.__z='+jsTxt(__M+'\\\\ \\n</script>&#39;')+q+'></a>';d.firstChild.click();if(window.__z!==__M+'\\\\ \\n</script>&#39;')return false}return true}""") and not pwn(pg),'jsTxt: el texto llega igual en los dos tipos de comillas')
+  espera(pg.evaluate("""()=>{window.__guarda=v=>{window.__z=v};const d=document.createElement('div');document.body.append(d);for(const q of ['"',"'"]){d.innerHTML='<a data-click='+q+'__guarda('+jsTxt(__M+'\\\\ \\n</script>&#39;')+')'+q+'></a>';d.firstChild.click();if(window.__z!==__M+'\\\\ \\n</script>&#39;')return false}return true}""") and not pwn(pg),'jsTxt: el texto llega igual en los dos tipos de comillas')
   # Mis pedidos
   pg.evaluate("abrirRestaurante(UI.restaurantes[0])");pg.wait_for_timeout(500);pg.evaluate("elegirModulo('pedidos');goTab(0);subPedidos('mis')");pg.wait_for_timeout(600)
   espera(pg.locator('#lista-mis').inner_text()!='' and not pwn(pg),'mis pedidos: no ejecuta nada')

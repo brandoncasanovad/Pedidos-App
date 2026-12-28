@@ -2,10 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<!-- Solo se carga código de la propia app y solo se habla con su base. Si se añade un servicio externo, hay que ponerlo aquí. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://app.wareorders.com https://ugdarmnwhfpwoawxdqca.supabase.co; font-src 'self'; connect-src 'self' https://ugdarmnwhfpwoawxdqca.supabase.co wss://ugdarmnwhfpwoawxdqca.supabase.co ipc: http://ipc.localhost; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<!-- Solo se carga código de la propia app, nunca escrito dentro del HTML (ver js/acciones.js), y solo se habla con su base y con la comprobación de contraseñas filtradas. Si se añade un servicio externo, hay que ponerlo aquí. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://app.wareorders.com https://ugdarmnwhfpwoawxdqca.supabase.co; font-src 'self'; connect-src 'self' https://api.pwnedpasswords.com https://ugdarmnwhfpwoawxdqca.supabase.co wss://ugdarmnwhfpwoawxdqca.supabase.co ipc: http://ipc.localhost; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
-<script>if(self!==top){document.documentElement.style.display='none';try{top.location=self.location.href}catch(e){}}</script>
+<script src="js/marco.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -30,6 +30,7 @@
   --txt:#1c2733;--blanco:#fff;--r:12px;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+[data-click]{cursor:pointer} /* sin esto, el iPhone no avisa de los toques en lo que no es un botón */
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--fondo);color:var(--txt);min-height:100vh;padding-top:env(safe-area-inset-top)}
 .topbar{background:var(--blanco);border-bottom:1px solid var(--borde);position:sticky;top:0;z-index:50}
 .topbar-inner{max-width:900px;margin:0 auto;display:flex;align-items:center;padding:0 12px;gap:6px}
@@ -532,23 +533,23 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="ware-logo" viewBox="0 -3 336 82"><path d="M80 34 L57 66 L31 31" fill="none" stroke="#FFB23E" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="57" cy="66" r="12.5" fill="#1C2733"/><path d="M31 31 L28.3 5.6 L7.4 21.1 Z" fill="none" stroke="#FFB23E" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="57" cy="66" r="6.35" fill="none" stroke="#FFB23E" stroke-width="6.3"/><path d="M71 5 L61 33 C58 43 65 46 70 39 L77 29.5 C80 26 82 26 82.5 30 L83.5 38 C84.5 46 91 45 95 38 L112 5" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(113 43) skewX(-14)"><path d="M20 -10 C20 -23 1 -23 1 -10 C1 3 20 3 20 -10 M20 -20 L20 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 0)"/><path d="M1 -20 L1 0 M1 -10 C2 -17 7 -21 13 -19.5" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" transform="translate(28 0)"/><path d="M1.5 -10.5 L19.5 -10.5 C19.5 -23.5 1 -23.5 1 -10 C1 3 14 2.5 18.5 -4.5" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" transform="translate(47 0)"/><path d="M20.5 -10 C20.5 3.3 1 3.3 1 -10 C1 -23.3 20.5 -23.3 20.5 -10 Z" fill="none" stroke="#A9B5C1" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" transform="translate(74 0)"/><path d="M1 -20 L1 0 M1 -10 C2 -17 7 -21 13 -19.5" fill="none" stroke="#A9B5C1" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" transform="translate(102 0)"/><path d="M20 -10 C20 -23 1 -23 1 -10 C1 3 20 3 20 -10 M20 -35 L20 0" fill="none" stroke="#A9B5C1" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" transform="translate(121 0)"/><path d="M1.5 -10.5 L19.5 -10.5 C19.5 -23.5 1 -23.5 1 -10 C1 3 14 2.5 18.5 -4.5" fill="none" stroke="#A9B5C1" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" transform="translate(150 0)"/><path d="M1 -20 L1 0 M1 -10 C2 -17 7 -21 13 -19.5" fill="none" stroke="#A9B5C1" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" transform="translate(177 0)"/><path d="M14 -16.5 C10 -22 1 -20.5 1.5 -15 C2 -9 14.5 -11.5 14.5 -5 C14.5 1.5 4 1.5 .5 -3.5" fill="none" stroke="#A9B5C1" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" transform="translate(196 0)"/></g></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol><symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="m7.5 4.27 9 5.15"/></symbol><symbol id="i-package-check" viewBox="0 0 24 24"><path d="m16 16 2 2 4-4"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="m7.5 4.27 9 5.15"/><path d="M3.29 7 12 12l8.71-5"/><path d="M12 22V12"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></symbol><symbol id="i-sliders" viewBox="0 0 24 24"><path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M11.53 2.3a.53.53 0 0 1 .94 0l2.31 4.68a2.12 2.12 0 0 0 1.6 1.16l5.16.76a.53.53 0 0 1 .3.9l-3.74 3.64a2.12 2.12 0 0 0-.61 1.88l.88 5.14a.53.53 0 0 1-.77.56l-4.62-2.43a2.12 2.12 0 0 0-1.97 0L6.4 21.01a.53.53 0 0 1-.77-.56l.88-5.14a2.12 2.12 0 0 0-.61-1.88L2.16 9.8a.53.53 0 0 1 .3-.9l5.16-.76a2.12 2.12 0 0 0 1.6-1.16z"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.79a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 8H7"/><path d="M17 12H7"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="M14.54 21.69a.5.5 0 0 0 .94-.03l6.5-19a.5.5 0 0 0-.64-.64l-19 6.5a.5.5 0 0 0-.03.94l7.93 3.18a2 2 0 0 1 1.11 1.11z"/><path d="m21.85 2.15-10.94 10.94"/></symbol><symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r="1"/></symbol><symbol id="i-palette" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.55-2.5 5.55-5.55C21.97 6.01 17.46 2 12 2z"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/></symbol><symbol id="i-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/></symbol><symbol id="i-store" viewBox="0 0 24 24"><path d="M3 9.5 5 4h14l2 5.5"/><path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7.5"/><path d="M10 21v-5h4v5"/></symbol><symbol id="i-warehouse" viewBox="0 0 24 24"><path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 18h12"/><path d="M6 14h12"/><rect width="12" height="12" x="6" y="10"/></symbol><symbol id="i-utensils" viewBox="0 0 24 24"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></symbol><symbol id="i-crown" viewBox="0 0 24 24"><path d="M11.56 3.27a.5.5 0 0 1 .88 0l2.95 5.6a1 1 0 0 0 1.52.3l4.27-3.67a.5.5 0 0 1 .8.52l-2.83 10.25a1 1 0 0 1-.96.73H5.81a1 1 0 0 1-.96-.73L2.02 6.02a.5.5 0 0 1 .8-.52l4.27 3.67a1 1 0 0 0 1.52-.3z"/><path d="M5 21h14"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol><symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></symbol><symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></symbol><symbol id="i-merma" viewBox="0 0 24 24"><path d="M16 16h6"/><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="m7.5 4.27 9 5.15"/><path d="M3.29 7 12 12l8.71-5"/><path d="M12 22V12"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.73 5.08a10.74 10.74 0 0 1 11.2 6.57 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-1.44 2.49"/><path d="M14.08 14.16a3 3 0 0 1-4.24-4.24"/><path d="M17.48 17.5a10.75 10.75 0 0 1-15.42-5.15 1 1 0 0 1 0-.7 10.75 10.75 0 0 1 4.45-5.14"/><path d="m2 2 20 20"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/></symbol><symbol id="i-bell-off" viewBox="0 0 24 24"><path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M17 17H4a1 1 0 0 1-.74-1.67C4.59 13.96 6 12.5 6 8a6 6 0 0 1 .26-1.74"/><path d="m2 2 20 20"/><path d="M8.67 3.01A6 6 0 0 1 18 8c0 2.69.77 4.65 1.71 6.05"/></symbol><symbol id="i-truck" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol><symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></symbol><symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol><symbol id="i-ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol><symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M16 7v10"/></symbol><symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol><symbol id="i-maximize" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol><symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol><symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><path d="M16.85 11.25a10 10 0 0 1 2.22 1.68"/><path d="M5 13a10 10 0 0 1 5.24-2.76"/><path d="m2 2 20 20"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol><symbol id="i-trend-up" viewBox="0 0 24 24"><path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/></symbol><symbol id="i-box-off" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="m4 4 16 16"/></symbol></defs></svg>
 
 <div class="topbar"><div class="topbar-inner">
-  <div class="brand" onclick="clicMarca()" title="Cambiar de restaurante"><span class="live" id="live" title="Tiempo real"></span><img id="brand-logo" alt="" style="display:none"><span id="brand-nombre">Pedidos</span><span class="brand-flecha" id="brand-flecha">▾</span></div>
-  <button class="tab-modulo" id="btn-modulo" onclick="mostrarLanzador()" style="display:none" title="Cambiar de función"><svg class="ic"><use href="#i-grid"/></svg><span id="btn-modulo-txt">Inicio</span></button>
+  <div class="brand" data-click="clicMarca()" title="Cambiar de restaurante"><span class="live" id="live" title="Tiempo real"></span><img id="brand-logo" alt="" style="display:none"><span id="brand-nombre">Pedidos</span><span class="brand-flecha" id="brand-flecha">▾</span></div>
+  <button class="tab-modulo" id="btn-modulo" data-click="mostrarLanzador()" style="display:none" title="Cambiar de función"><svg class="ic"><use href="#i-grid"/></svg><span id="btn-modulo-txt">Inicio</span></button>
   <div class="tabs">
-    <button class="tab oculto" data-t="8" id="tab-mermas" onclick="goTab(8)"><svg class="ic"><use href="#i-merma"/></svg><span class="tl"> Mermas</span></button>
-    <button class="tab oculto" data-t="9" id="tab-inv" onclick="goTab(9)"><svg class="ic"><use href="#i-clipboard"/></svg><span class="tl"> Inventario</span> <span class="dot" id="dot-inv" style="display:none">0</span></button>
-    <button class="tab oculto" data-t="10" id="tab-tras" onclick="goTab(10)"><svg class="ic"><use href="#i-swap"/></svg><span class="tl"> Traspasos</span> <span class="dot" id="dot-tras" style="display:none">0</span></button>
-    <button class="tab oculto" data-t="11" id="tab-bit" onclick="goTab(11)"><svg class="ic"><use href="#i-note"/></svg><span class="tl"> Bitácora</span></button>
-    <button class="tab oculto" data-t="6" id="tab-res" onclick="goTab(6)"><svg class="ic"><use href="#i-chart"/></svg><span class="tl"> Resumen</span> <span class="dot" id="dot-res" style="display:none">0</span></button>
-    <button class="tab active" data-t="0" onclick="goTab(0)"><svg class="ic"><use href="#i-cart"/></svg><span class="tl"> Pedidos</span></button>
-    <button class="tab" data-t="7" id="tab-86" onclick="goTab(7)" title="Lista 86 (faltantes)"><svg class="ic"><use href="#i-box-off"/></svg><span class="tl"> 86</span> <span class="dot" id="dot-86" style="display:none">0</span></button>
-    <button class="tab" data-t="1" id="tab-almacen" onclick="goTab(1)"><svg class="ic"><use href="#i-package"/></svg><span class="tl"> Almacén</span> <span class="dot" id="dot-alm" style="display:none">0</span></button>
-    <button class="tab" data-t="2" id="tab-albaranes" onclick="goTab(2)"><svg class="ic"><use href="#i-file"/></svg><span class="tl"> Albaranes</span></button>
-    <button class="tab" data-t="5" id="tab-cad" onclick="goTab(5)"><svg class="ic"><use href="#i-calendar"/></svg><span class="tl"> Caducidades</span> <span class="dot" id="dot-cad" style="display:none">0</span></button>
-    <button class="tab" data-t="3" onclick="goTab(3)" title="Ajustes"><svg class="ic"><use href="#i-sliders"/></svg><span class="tl-movil">Ajustes</span></button>
-    <button class="tab oculto" data-t="4" id="tab-admin" onclick="goTab(4)" title="Administración"><svg class="ic"><use href="#i-shield"/></svg><span class="tl-movil">Admin</span></button>
+    <button class="tab oculto" data-t="8" id="tab-mermas" data-click="goTab(8)"><svg class="ic"><use href="#i-merma"/></svg><span class="tl"> Mermas</span></button>
+    <button class="tab oculto" data-t="9" id="tab-inv" data-click="goTab(9)"><svg class="ic"><use href="#i-clipboard"/></svg><span class="tl"> Inventario</span> <span class="dot" id="dot-inv" style="display:none">0</span></button>
+    <button class="tab oculto" data-t="10" id="tab-tras" data-click="goTab(10)"><svg class="ic"><use href="#i-swap"/></svg><span class="tl"> Traspasos</span> <span class="dot" id="dot-tras" style="display:none">0</span></button>
+    <button class="tab oculto" data-t="11" id="tab-bit" data-click="goTab(11)"><svg class="ic"><use href="#i-note"/></svg><span class="tl"> Bitácora</span></button>
+    <button class="tab oculto" data-t="6" id="tab-res" data-click="goTab(6)"><svg class="ic"><use href="#i-chart"/></svg><span class="tl"> Resumen</span> <span class="dot" id="dot-res" style="display:none">0</span></button>
+    <button class="tab active" data-t="0" data-click="goTab(0)"><svg class="ic"><use href="#i-cart"/></svg><span class="tl"> Pedidos</span></button>
+    <button class="tab" data-t="7" id="tab-86" data-click="goTab(7)" title="Lista 86 (faltantes)"><svg class="ic"><use href="#i-box-off"/></svg><span class="tl"> 86</span> <span class="dot" id="dot-86" style="display:none">0</span></button>
+    <button class="tab" data-t="1" id="tab-almacen" data-click="goTab(1)"><svg class="ic"><use href="#i-package"/></svg><span class="tl"> Almacén</span> <span class="dot" id="dot-alm" style="display:none">0</span></button>
+    <button class="tab" data-t="2" id="tab-albaranes" data-click="goTab(2)"><svg class="ic"><use href="#i-file"/></svg><span class="tl"> Albaranes</span></button>
+    <button class="tab" data-t="5" id="tab-cad" data-click="goTab(5)"><svg class="ic"><use href="#i-calendar"/></svg><span class="tl"> Caducidades</span> <span class="dot" id="dot-cad" style="display:none">0</span></button>
+    <button class="tab" data-t="3" data-click="goTab(3)" title="Ajustes"><svg class="ic"><use href="#i-sliders"/></svg><span class="tl-movil">Ajustes</span></button>
+    <button class="tab oculto" data-t="4" id="tab-admin" data-click="goTab(4)" title="Administración"><svg class="ic"><use href="#i-shield"/></svg><span class="tl-movil">Admin</span></button>
   </div>
-  <button class="tab-cuenta" id="btn-cuenta" onclick="menuCuenta()" title="Mi cuenta"><svg class="ic"><use href="#i-user"/></svg></button>
+  <button class="tab-cuenta" id="btn-cuenta" data-click="menuCuenta()" title="Mi cuenta"><svg class="ic"><use href="#i-user"/></svg></button>
 </div></div>
 
 <div class="container">
@@ -557,51 +558,51 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <!-- ============ PEDIDOS ============ -->
 <div class="screen active" id="s0">
   <div class="subtabs">
-    <button id="st-inicio" onclick="subPedidos('inicio')"><svg class="ic"><use href="#i-home"/></svg> Inicio</button>
-    <button id="st-nuevo" class="on" onclick="subPedidos('nuevo')"><svg class="ic"><use href="#i-cart"/></svg> Nuevo pedido</button>
-    <button id="st-mis" onclick="subPedidos('mis')"><svg class="ic"><use href="#i-list"/></svg> Mis pedidos <span class="dot" id="dot-mis" style="display:none">0</span></button>
+    <button id="st-inicio" data-click="subPedidos('inicio')"><svg class="ic"><use href="#i-home"/></svg> Inicio</button>
+    <button id="st-nuevo" class="on" data-click="subPedidos('nuevo')"><svg class="ic"><use href="#i-cart"/></svg> Nuevo pedido</button>
+    <button id="st-mis" data-click="subPedidos('mis')"><svg class="ic"><use href="#i-list"/></svg> Mis pedidos <span class="dot" id="dot-mis" style="display:none">0</span></button>
   </div>
   <div id="ped-inicio" class="inicio" style="display:none">
     <h1 class="ini-hola" id="ini-hola">Hola</h1>
     <label class="ini-buscar"><svg class="ic"><use href="#i-search"/></svg><span class="sr">Buscar producto</span>
-      <input type="search" id="ini-buscar" placeholder="Buscar producto o código" autocomplete="off" oninput="iniBuscar(this.value)"></label>
-    <button class="ini-nuevo" onclick="subPedidos('nuevo')"><span class="ini-nuevo-txt"><b>Nuevo pedido</b><small id="ini-desde">Pedir al almacén</small></span><span class="ini-mas"><svg class="ic"><use href="#i-plus"/></svg></span></button>
+      <input type="search" id="ini-buscar" placeholder="Buscar producto o código" autocomplete="off" data-input="iniBuscar(this.value)"></label>
+    <button class="ini-nuevo" data-click="subPedidos('nuevo')"><span class="ini-nuevo-txt"><b>Nuevo pedido</b><small id="ini-desde">Pedir al almacén</small></span><span class="ini-mas"><svg class="ic"><use href="#i-plus"/></svg></span></button>
     <div class="ini-dos">
-      <button class="btn btn-borde" onclick="subPedidos('nuevo');repetirUltimo()"><svg class="ic"><use href="#i-repeat"/></svg> Repetir último</button>
-      <button class="btn btn-borde" onclick="subPedidos('nuevo');cargarHabitual()"><svg class="ic"><use href="#i-star"/></svg> Habituales</button>
+      <button class="btn btn-borde" data-click="subPedidos('nuevo');repetirUltimo()"><svg class="ic"><use href="#i-repeat"/></svg> Repetir último</button>
+      <button class="btn btn-borde" data-click="subPedidos('nuevo');cargarHabitual()"><svg class="ic"><use href="#i-star"/></svg> Habituales</button>
     </div>
-    <div class="ini-sec"><span>Último pedido</span><button class="btn-link" onclick="subPedidos('mis')">Ver todos</button></div>
+    <div class="ini-sec"><span>Último pedido</span><button class="btn-link" data-click="subPedidos('mis')">Ver todos</button></div>
     <div id="ini-ultimo"></div>
-    <button class="ini-86" id="ini-86" onclick="goTab(7)" style="display:none"></button>
+    <button class="ini-86" id="ini-86" data-click="goTab(7)" style="display:none"></button>
   </div>
   <div id="ped-mis" style="display:none">
-    <div class="refresh-bar"><h2 style="margin:0">Mis pedidos</h2><button class="btn-refresh" onclick="cargarMisPedidos(true)"><svg class="ic"><use href="#i-refresh"/></svg> Actualizar</button></div>
+    <div class="refresh-bar"><h2 style="margin:0">Mis pedidos</h2><button class="btn-refresh" data-click="cargarMisPedidos(true)"><svg class="ic"><use href="#i-refresh"/></svg> Actualizar</button></div>
     <div class="chips" id="f-mis"></div>
     <div id="lista-mis"></div>
   </div>
   <div id="ped-nuevo">
-  <div class="editando" id="aviso-editando" style="display:none"><svg class="ic"><use href="#i-pencil"/></svg> Estás corrigiendo un pedido enviado. <button class="btn-link" onclick="salirEdicion()">Descartar cambios</button></div>
-  <div class="cola-aviso" id="cola-aviso" style="display:none"><svg class="ic"><use href="#i-wifi-off"/></svg><span><b>0 pedidos</b> guardados sin conexión: se enviarán solos al volver la red.</span><button class="btn-link" onclick="enviarCola()">Reintentar</button></div>
+  <div class="editando" id="aviso-editando" style="display:none"><svg class="ic"><use href="#i-pencil"/></svg> Estás corrigiendo un pedido enviado. <button class="btn-link" data-click="salirEdicion()">Descartar cambios</button></div>
+  <div class="cola-aviso" id="cola-aviso" style="display:none"><svg class="ic"><use href="#i-wifi-off"/></svg><span><b>0 pedidos</b> guardados sin conexión: se enviarán solos al volver la red.</span><button class="btn-link" data-click="enviarCola()">Reintentar</button></div>
   <div class="habituales">
-    <button class="btn btn-borde btn-sm" onclick="repetirUltimo()"><svg class="ic"><use href="#i-repeat"/></svg> Repetir último</button>
-    <button class="btn btn-borde btn-sm" onclick="cargarHabitual()"><svg class="ic"><use href="#i-list"/></svg> Pedidos habituales</button>
-    <button class="btn btn-borde btn-sm" id="btn-guardar-hab" onclick="guardarHabitual()" disabled><svg class="ic"><use href="#i-star"/></svg> Guardar como habitual</button>
+    <button class="btn btn-borde btn-sm" data-click="repetirUltimo()"><svg class="ic"><use href="#i-repeat"/></svg> Repetir último</button>
+    <button class="btn btn-borde btn-sm" data-click="cargarHabitual()"><svg class="ic"><use href="#i-list"/></svg> Pedidos habituales</button>
+    <button class="btn btn-borde btn-sm" id="btn-guardar-hab" data-click="guardarHabitual()" disabled><svg class="ic"><use href="#i-star"/></svg> Guardar como habitual</button>
   </div>
-  <div class="quien" onclick="abrirOrigen()">
+  <div class="quien" data-click="abrirOrigen()">
     <span><svg class="ic"><use href="#i-pin"/></svg> Pides desde</span><b id="quien-txt">—</b><span class="cambiar">Cambiar</span>
   </div>
   <div id="pv-bloque"><h2>Punto de venta</h2>
   <div class="chips" id="pv-chips"></div></div>
   <h2>Sección</h2>
   <div class="chips" id="area-chips"></div>
-  <input type="search" class="buscar" id="buscar-prod" placeholder="Buscar producto…" oninput="UI.busca=this.value;UI.limite=150;renderPedidoUI()">
+  <input type="search" class="buscar" id="buscar-prod" placeholder="Buscar producto…" data-input="buscarProducto(this.value)">
   <div class="card" id="prod-card">
     <div class="empty" id="prod-empty">Cargando…</div>
     <div id="prod-list"></div>
   </div>
   <div class="resumen" id="resumen" style="display:none"></div>
   <textarea id="nota-pedido" class="nota-pedido" rows="2" placeholder="Nota para el almacén (opcional): urgente, para el turno de tarde…"></textarea>
-  <button class="btn btn-azul" id="btn-enviar" onclick="enviarPedido()" disabled><svg class="ic"><use href="#i-send"/></svg> Enviar pedido a almacén</button>
+  <button class="btn btn-azul" id="btn-enviar" data-click="enviarPedido()" disabled><svg class="ic"><use href="#i-send"/></svg> Enviar pedido a almacén</button>
   </div>
 </div>
 
@@ -609,13 +610,13 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <div class="screen" id="s1">
   <div class="refresh-bar">
     <h2 style="margin:0">Pedidos pendientes</h2>
-    <button class="btn-refresh" onclick="cargarPedidos(true)"><svg class="ic"><use href="#i-refresh"/></svg> Actualizar</button>
+    <button class="btn-refresh" data-click="cargarPedidos(true)"><svg class="ic"><use href="#i-refresh"/></svg> Actualizar</button>
   </div>
   <div id="vista-alm"></div>
   <div class="alm-tools">
-    <div class="vista-sw" id="modo-alm"><button class="on" data-m="ped" onclick="modoAlm('ped')"><svg class="ic"><use href="#i-list"/></svg> Por pedido</button><button data-m="ubic" onclick="modoAlm('ubic')"><svg class="ic"><use href="#i-pin"/></svg> Por ubicación</button></div>
-    <button class="btn btn-borde btn-sm" onclick="abrirEscaner()"><svg class="ic"><use href="#i-scan"/></svg> Escanear</button>
-    <button class="btn btn-borde btn-sm" onclick="goTab(7)"><svg class="ic"><use href="#i-box-off"/></svg> Lista 86 <span class="dot" id="dot-ss" style="display:none">0</span></button>
+    <div class="vista-sw" id="modo-alm"><button class="on" data-m="ped" data-click="modoAlm('ped')"><svg class="ic"><use href="#i-list"/></svg> Por pedido</button><button data-m="ubic" data-click="modoAlm('ubic')"><svg class="ic"><use href="#i-pin"/></svg> Por ubicación</button></div>
+    <button class="btn btn-borde btn-sm" data-click="abrirEscaner()"><svg class="ic"><use href="#i-scan"/></svg> Escanear</button>
+    <button class="btn btn-borde btn-sm" data-click="goTab(7)"><svg class="ic"><use href="#i-box-off"/></svg> Lista 86 <span class="dot" id="dot-ss" style="display:none">0</span></button>
   </div>
   <div class="chips" id="f-origen-alm"></div>
   <div class="leyenda">
@@ -630,13 +631,13 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <div class="screen" id="s2">
   <div class="refresh-bar">
     <h2 style="margin:0">Histórico de albaranes</h2>
-    <button class="btn-refresh" onclick="cargarAlbaranes(true)"><svg class="ic"><use href="#i-refresh"/></svg> Actualizar</button>
+    <button class="btn-refresh" data-click="cargarAlbaranes(true)"><svg class="ic"><use href="#i-refresh"/></svg> Actualizar</button>
   </div>
   <div id="vista-alb"></div>
   <div class="filtros">
-    <select id="f-pv" onchange="renderAlbaranes()"><option value="">Todos los puntos de venta</option></select>
-    <select id="f-org" onchange="renderAlbaranes()"><option value="">Todos los orígenes</option></select>
-    <select id="f-est" onchange="renderAlbaranes()">
+    <select id="f-pv" data-change="renderAlbaranes()"><option value="">Todos los puntos de venta</option></select>
+    <select id="f-org" data-change="renderAlbaranes()"><option value="">Todos los orígenes</option></select>
+    <select id="f-est" data-change="renderAlbaranes()">
       <option value="">Todos los estados</option>
       <option value="completo">Completo</option>
       <option value="parcial">Parcial</option>
@@ -648,27 +649,16 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 
 <!-- ============ AJUSTES ============ -->
 <div class="screen" id="s3">
-  <div id="ajustes-bloqueo" style="display:none">
-    <div class="card card-pad">
-      <h2><svg class="ic"><use href="#i-lock"/></svg> Ajustes protegidos</h2>
-      <p class="muted" style="margin-bottom:12px">Introduce el PIN de administración del restaurante.</p>
-      <div class="cfg-row"><input type="password" id="pin-entrada" inputmode="numeric" placeholder="PIN" onkeydown="if(event.key==='Enter')desbloquear()"></div>
-      <button class="btn btn-azul" onclick="desbloquear()">Desbloquear</button>
-    </div>
-    <h2>Este dispositivo</h2>
-    <div class="card card-pad" id="dispositivo-card-bloq"></div>
-  </div>
-
   <div id="ajustes-contenido">
     <div id="ajustes-usuarios" style="display:none">
       <h2 id="sup-titulo">Usuarios</h2>
       <div class="card card-pad">
         <div class="usr-form">
           <input type="text" id="sup-usuario" autocapitalize="none" spellcheck="false" placeholder="Usuario (p. ej. barra.manana)">
-          <div class="input-clave"><input type="text" id="sup-clave" autocomplete="new-password" placeholder="Contraseña (mín. 6)"><button class="btn-link" onclick="$('sup-clave').value=claveAleatoria()">Generar</button></div>
+          <div class="input-clave"><input type="text" id="sup-clave" autocomplete="new-password" placeholder="Contraseña (mín. 10)"><button class="btn-link" data-click="ponerClaveAleatoria('sup-clave')">Generar</button></div>
         </div>
         <div id="sup-permisos" class="usr-rests"></div>
-        <button class="btn btn-azul" style="margin-top:10px" onclick="supCrear()">＋ Crear usuario</button>
+        <button class="btn btn-azul" style="margin-top:10px" data-click="supCrear()">＋ Crear usuario</button>
       </div>
       <div class="card" id="sup-lista"></div>
     </div>
@@ -682,9 +672,9 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
       <div class="cfg-row"><label>Logo</label>
         <div class="logo-prev">
           <img id="aj-logo-img" alt="" style="display:none">
-          <input type="file" id="aj-logo-file" accept="image/*" style="display:none" onchange="cargarLogo(event)">
-          <button class="btn btn-borde btn-sm" onclick="$('aj-logo-file').click()"><svg class="ic"><use href="#i-image"/></svg> Subir logo</button>
-          <button class="btn-link" onclick="AJ.logo=null;pintarAjustes()">Quitar</button>
+          <input type="file" id="aj-logo-file" accept="image/*" style="display:none" data-change="cargarLogo(event)">
+          <button class="btn btn-borde btn-sm" data-click="pulsar('aj-logo-file')"><svg class="ic"><use href="#i-image"/></svg> Subir logo</button>
+          <button class="btn-link" data-click="quitarLogo()">Quitar</button>
         </div>
       </div>
       <div class="cfg-row"><label>Módulos activos</label>
@@ -693,8 +683,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
           <label class="switch"><svg class="ic"><use href="#i-file"/></svg> Albaranes (histórico e impresión) <input type="checkbox" id="aj-mod-albaranes"></label>
         </div>
       </div>
-      <div class="cfg-row"><label>PIN de ajustes (déjalo vacío para no cambiarlo)</label><input type="password" id="aj-pin-nuevo" inputmode="numeric" placeholder="Nuevo PIN"></div>
-      <button class="btn btn-azul" onclick="guardarAjustes()"><svg class="ic"><use href="#i-save"/></svg> Guardar personalización</button>
+      <button class="btn btn-azul" data-click="guardarAjustes()"><svg class="ic"><use href="#i-save"/></svg> Guardar personalización</button>
       <p class="muted" style="margin-top:10px">Cuenta del restaurante: <b id="aj-codigo"></b> · con ella se inicia sesión en todos los dispositivos.</p>
     </div>
 
@@ -708,34 +697,34 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
       <div class="lista-admin" id="admin-pvs"></div>
       <div class="add-row">
         <input type="text" id="nuevo-pv" placeholder="Nombre del nuevo punto de venta">
-        <button class="btn btn-azul btn-sm" onclick="agregarPV()">+ Añadir</button>
+        <button class="btn btn-azul btn-sm" data-click="agregarPV()">+ Añadir</button>
       </div>
     </div>
     <h2>Zonas y secciones</h2>
     <p class="muted" style="margin:-4px 0 10px">Cada dispositivo pide desde una zona (Cocina, Sala…) y solo ve las secciones y productos de esa zona.</p>
     <div id="admin-zonas"></div>
     <div class="card"><div class="add-row">
-      <input type="text" id="nueva-zona" placeholder="Nueva zona (p. ej. Terraza)" onkeydown="if(event.key==='Enter')agregarZona()">
-      <button class="btn btn-azul btn-sm" onclick="agregarZona()">+ Añadir zona</button>
+      <input type="text" id="nueva-zona" placeholder="Nueva zona (p. ej. Terraza)" data-enter="agregarZona()">
+      <button class="btn btn-azul btn-sm" data-click="agregarZona()">+ Añadir zona</button>
     </div></div>
     <h2>Catálogo de productos</h2>
     <div class="card card-pad">
       <p class="muted" style="margin-bottom:12px">Descarga tu surtido, rellénalo en Excel y súbelo. En la hoja <b>Surtido</b>, cada fila dice en qué <b>zona</b> y <b>área</b> sale un producto, en pedidos y en mermas. Los productos se copian de la hoja <b>Articulos</b>. Antes de aplicar verás qué cambia.</p>
-      <input type="file" id="excel-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarExcel(event)">
+      <input type="file" id="excel-input" accept=".xlsx,.xls,.csv" style="display:none" data-change="importarExcel(event)">
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn btn-borde btn-sm" onclick="descargarCatalogoOficial(R)"><svg class="ic"><use href="#i-download"/></svg> Descargar mi surtido</button>
-        <button class="btn btn-azul btn-sm" onclick="$('excel-input').click()"><svg class="ic"><use href="#i-upload"/></svg> Importar Excel</button>
+        <button class="btn btn-borde btn-sm" data-click="descargarCatalogoAqui()"><svg class="ic"><use href="#i-download"/></svg> Descargar mi surtido</button>
+        <button class="btn btn-azul btn-sm" data-click="pulsar('excel-input')"><svg class="ic"><use href="#i-upload"/></svg> Importar Excel</button>
       </div>
       <p class="muted" style="margin-top:10px" id="prod-count"></p>
     </div>
-    <input type="search" class="buscar" id="buscar-admin" placeholder="Buscar en el catálogo…" oninput="UI.buscaAdmin=this.value;renderAdmin()">
+    <input type="search" class="buscar" id="buscar-admin" placeholder="Buscar en el catálogo…" data-input="buscarEnAjustes(this.value)">
     <div class="card">
       <div class="lista-admin" id="admin-prods"></div>
       <div class="add-row">
         <input type="text" id="np-nombre" placeholder="Producto" style="flex:2">
         <input type="text" id="np-unidad" placeholder="Ud. base" style="flex:0.8;min-width:70px">
         <select id="np-area" style="flex:1.4;min-width:140px"></select>
-        <button class="btn btn-azul btn-sm" onclick="agregarProducto()">+</button>
+        <button class="btn btn-azul btn-sm" data-click="agregarProducto()">+</button>
       </div>
     </div>
     </div>
@@ -746,7 +735,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <div class="screen" id="s4">
   <div class="refresh-bar">
     <div><h2 style="margin:0"><svg class="ic"><use href="#i-shield"/></svg> Administración</h2><p class="muted" id="admin-resumen"></p></div>
-    <button class="btn-refresh" onclick="cargarAdmin()"><svg class="ic"><use href="#i-refresh"/></svg> Actualizar</button>
+    <button class="btn-refresh" data-click="cargarAdmin()"><svg class="ic"><use href="#i-refresh"/></svg> Actualizar</button>
   </div>
   <h2 id="altas-titulo"><svg class="ic"><use href="#i-store"/></svg> Solicitudes de alta</h2>
   <div class="card" id="altas-lista"></div>
@@ -755,8 +744,8 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
   <div class="card card-pad">
     <div class="usr-form">
       <input type="text" id="nu-usuario" autocapitalize="none" spellcheck="false" placeholder="Usuario (p. ej. almacen.aeropuerto)">
-      <div class="input-clave"><input type="text" id="nu-clave" autocomplete="new-password" placeholder="Contraseña (mín. 6)"><button class="btn-link" onclick="$('nu-clave').value=claveAleatoria()">Generar</button></div>
-      <select id="nu-tipo" onchange="pintarFormUsuario()">
+      <div class="input-clave"><input type="text" id="nu-clave" autocomplete="new-password" placeholder="Contraseña (mín. 10)"><button class="btn-link" data-click="ponerClaveAleatoria('nu-clave')">Generar</button></div>
+      <select id="nu-tipo" data-change="pintarFormUsuario()">
         <option value="restaurante">Restaurante: hace pedidos</option>
         <option value="almacen">Almacén: prepara los pedidos de sus restaurantes</option>
         <option value="supervisor">Supervisor: managers y area managers</option>
@@ -764,7 +753,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
     </div>
     <div id="nu-rests" class="usr-rests"></div>
     <div id="nu-permisos" class="usr-rests"></div>
-    <button class="btn btn-azul" style="margin-top:10px" onclick="crearUsuario()">＋ Crear usuario</button>
+    <button class="btn btn-azul" style="margin-top:10px" data-click="crearUsuario()">＋ Crear usuario</button>
   </div>
   <div class="card" id="usuarios-lista"></div>
 
@@ -774,7 +763,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 
   <h2><svg class="ic"><use href="#i-store"/></svg> Restaurantes</h2>
   <p class="muted" style="margin-bottom:12px">Los usuarios de cada restaurante se crean y editan arriba, en Usuarios.</p>
-  <input type="search" class="buscar" placeholder="Buscar restaurante o email…" oninput="UI.buscaPlat=this.value;renderAdminPlataforma()">
+  <input type="search" class="buscar" placeholder="Buscar restaurante o email…" data-input="buscarEnPlataforma(this.value)">
   <div id="admin-lista"></div>
 
   <h2><svg class="ic"><use href="#i-database"/></svg> Catálogo maestro</h2>
@@ -785,21 +774,21 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <div class="screen" id="s5">
   <div class="refresh-bar">
     <h2 style="margin:0"><svg class="ic"><use href="#i-calendar"/></svg> Caducidades</h2>
-    <button class="btn btn-azul btn-sm" onclick="editarCaducidad()">＋ Registrar</button>
+    <button class="btn btn-azul btn-sm" data-click="editarCaducidad()">＋ Registrar</button>
   </div>
   <div class="cad-resumen" id="cad-resumen"></div>
   <div class="card cal">
     <div class="cal-head">
-      <button class="btn-refresh" onclick="mesCal(-1)">‹</button>
+      <button class="btn-refresh" data-click="mesCal(-1)">‹</button>
       <b id="cal-titulo"></b>
-      <button class="btn-refresh" onclick="mesCal(1)">›</button>
+      <button class="btn-refresh" data-click="mesCal(1)">›</button>
     </div>
     <div class="cal-grid" id="cal-dias"></div>
     <div class="cal-ley"><span><i style="background:#7f1d1d"></i>Caducado</span><span><i style="background:var(--rojo)"></i>0–2 días</span><span><i style="background:var(--ambar)"></i>3–7 días</span><span><i style="background:#639922"></i>Más de 7</span><span><i style="background:#b0bec5"></i>Resuelto</span></div>
   </div>
   <div class="refresh-bar" style="margin-top:14px">
     <h2 style="margin:0" id="cad-lista-titulo">Próximas caducidades</h2>
-    <label class="muted" style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="cad-resueltos" onchange="renderCaducidades()"> Ver resueltos</label>
+    <label class="muted" style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="cad-resueltos" data-change="renderCaducidades()"> Ver resueltos</label>
   </div>
   <div id="cad-lista"></div>
 </div>
@@ -808,7 +797,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <div class="screen" id="s6">
   <div class="refresh-bar">
     <h2 style="margin:0"><svg class="ic"><use href="#i-chart"/></svg> Resumen</h2>
-    <button class="btn-refresh" onclick="cargarResumen(true)"><svg class="ic"><use href="#i-refresh"/></svg> Actualizar</button>
+    <button class="btn-refresh" data-click="cargarResumen(true)"><svg class="ic"><use href="#i-refresh"/></svg> Actualizar</button>
   </div>
   <h3 class="sec-t">Avisos</h3>
   <div id="res-avisos"><div class="empty">Cargando…</div></div>
@@ -818,12 +807,12 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
   <div class="card card-pad">
     <div class="chips" id="cons-periodo"></div>
     <div class="filtros">
-      <select id="cons-rest" onchange="renderConsumo()"></select>
-      <input type="search" class="buscar" id="cons-busca" placeholder="Buscar producto…" oninput="renderConsumo()" style="flex:1;min-width:160px;margin:0">
+      <select id="cons-rest" data-change="renderConsumo()"></select>
+      <input type="search" class="buscar" id="cons-busca" placeholder="Buscar producto…" data-input="renderConsumo()" style="flex:1;min-width:160px;margin:0">
     </div>
     <div class="cons-tot" id="cons-tot"></div>
     <div id="cons-tabla"></div>
-    <button class="btn btn-borde btn-sm" style="margin-top:12px" onclick="exportarConsumo()"><svg class="ic"><use href="#i-download"/></svg> Exportar a Excel</button>
+    <button class="btn btn-borde btn-sm" style="margin-top:12px" data-click="exportarConsumo()"><svg class="ic"><use href="#i-download"/></svg> Exportar a Excel</button>
   </div>
   <h3 class="sec-t">En la lista 86</h3>
   <div id="res-sinstock"></div>
@@ -833,7 +822,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <div class="screen" id="s7">
   <div class="refresh-bar">
     <h2 style="margin:0"><svg class="ic"><use href="#i-box-off"/></svg> Lista 86</h2>
-    <button class="btn btn-azul btn-sm" onclick="anadirFaltante()">＋ Apuntar</button>
+    <button class="btn btn-azul btn-sm" data-click="anadirFaltante()">＋ Apuntar</button>
   </div>
   <p class="muted f86-ayuda">Lo que falta. Se apunta a mano desde el restaurante o el almacén, y entra solo cuando el almacén marca un artículo en rojo en un albarán. Sale con «Repuesto» o cuando un albarán lo sirve completo.</p>
   <div class="chips" id="f-86"></div>
@@ -846,21 +835,21 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <div class="screen" id="s8">
   <div class="alm-rests" id="me-rests" style="display:none"></div>
   <div class="subtabs">
-    <button id="me-st-anotar" class="on" onclick="subMermas('anotar')"><svg class="ic"><use href="#i-plus"/></svg> Anotar</button>
-    <button id="me-st-libreta" onclick="subMermas('libreta')"><svg class="ic"><use href="#i-note"/></svg> Libreta <span class="dot" id="dot-libreta" style="display:none">0</span></button>
-    <button id="me-st-historico" onclick="subMermas('historico')"><svg class="ic"><use href="#i-clock"/></svg> Histórico</button>
+    <button id="me-st-anotar" class="on" data-click="subMermas('anotar')"><svg class="ic"><use href="#i-plus"/></svg> Anotar</button>
+    <button id="me-st-libreta" data-click="subMermas('libreta')"><svg class="ic"><use href="#i-note"/></svg> Libreta <span class="dot" id="dot-libreta" style="display:none">0</span></button>
+    <button id="me-st-historico" data-click="subMermas('historico')"><svg class="ic"><use href="#i-clock"/></svg> Histórico</button>
   </div>
   <div id="me-anotar">
     <div class="me-cab"><span class="me-zona muted"></span><span class="me-cab-n" hidden></span></div>
-    <div class="me-busca"><input type="search" class="buscar" id="me-busca" placeholder="Nombre, ID SAP o código" oninput="MER.busca=this.value;clearTimeout(MER.tb);MER.tb=setTimeout(pintarAnotar,140)" onkeydown="if(event.key==='Enter'){const a=sumarPorCodigoMerma(this.value);if(a){this.value='';MER.busca='';pintarAnotar();toast(a.nombre+': +1')}}">
-      <button class="btn btn-borde me-esc" onclick="escanearMerma()" aria-label="Escanear código de barras"><svg class="ic"><use href="#i-scan"/></svg></button></div>
+    <div class="me-busca"><input type="search" class="buscar" id="me-busca" placeholder="Nombre, ID SAP o código" data-input="buscarMer(this.value)" data-enter="codigoMer(this)">
+      <button class="btn btn-borde me-esc" data-click="escanearMerma()" aria-label="Escanear código de barras"><svg class="ic"><use href="#i-scan"/></svg></button></div>
     <div class="tr-zonas" id="me-zonas" role="group" aria-label="Zona" style="display:none"></div>
     <div class="chips me-chips" id="me-chips"></div>
     <div id="me-arts" class="me-arts"></div>
     <div class="me-barra" id="me-barra">
       <div class="me-barra-top"><span class="me-barra-res"></span>
-        <button class="btn btn-borde btn-sm" id="me-nf" onclick="notaFotoMermas()" disabled><svg class="ic"><use href="#i-camera"/></svg> Nota o foto</button></div>
-      <button class="btn me-anotar-b" id="me-ok" onclick="registrarMerma()" disabled>Anotar mermas</button>
+        <button class="btn btn-borde btn-sm" id="me-nf" data-click="notaFotoMermas()" disabled><svg class="ic"><use href="#i-camera"/></svg> Nota o foto</button></div>
+      <button class="btn me-anotar-b" id="me-ok" data-click="registrarMerma()" disabled>Anotar mermas</button>
     </div>
   </div>
   <div id="me-libreta" style="display:none"></div>
@@ -871,8 +860,8 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <div class="screen" id="s9">
   <div class="alm-rests" id="iv-rests" style="display:none"></div>
   <div class="subtabs">
-    <button id="iv-st-rec" class="on" onclick="subInventario('recuento')"><svg class="ic"><use href="#i-clipboard"/></svg> Recuento</button>
-    <button id="iv-st-hist" onclick="subInventario('historico')"><svg class="ic"><use href="#i-list"/></svg> Histórico</button>
+    <button id="iv-st-rec" class="on" data-click="subInventario('recuento')"><svg class="ic"><use href="#i-clipboard"/></svg> Recuento</button>
+    <button id="iv-st-hist" data-click="subInventario('historico')"><svg class="ic"><use href="#i-list"/></svg> Histórico</button>
   </div>
   <div id="iv-recuento"></div>
   <div id="iv-historico" style="display:none"></div>
@@ -881,8 +870,8 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <!-- ============ TRASPASOS (almacén) ============ -->
 <div class="screen" id="s10">
   <div class="subtabs">
-    <button id="tr-st-nuevo" class="on" onclick="subTraspasos('nuevo')"><svg class="ic"><use href="#i-swap"/></svg> Nuevo traspaso</button>
-    <button id="tr-st-hist" onclick="subTraspasos('historico')"><svg class="ic"><use href="#i-clock"/></svg> Histórico</button>
+    <button id="tr-st-nuevo" class="on" data-click="subTraspasos('nuevo')"><svg class="ic"><use href="#i-swap"/></svg> Nuevo traspaso</button>
+    <button id="tr-st-hist" data-click="subTraspasos('historico')"><svg class="ic"><use href="#i-clock"/></svg> Histórico</button>
   </div>
   <div id="tr-nuevo"></div>
   <div id="tr-historico" style="display:none"></div>
@@ -891,9 +880,9 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <!-- ============ BITÁCORA ============ -->
 <div class="screen" id="s11">
   <div class="subtabs">
-    <button id="bi-st-turno" class="on" onclick="subBitacora('turno')"><svg class="ic"><use href="#i-clipboard"/></svg> Turno</button>
-    <button id="bi-st-mes" onclick="subBitacora('mes')"><svg class="ic"><use href="#i-calendar"/></svg> Mes</button>
-    <button id="bi-st-gerente" onclick="subBitacora('gerente')"><svg class="ic"><use href="#i-sliders"/></svg> Gerente</button>
+    <button id="bi-st-turno" class="on" data-click="subBitacora('turno')"><svg class="ic"><use href="#i-clipboard"/></svg> Turno</button>
+    <button id="bi-st-mes" data-click="subBitacora('mes')"><svg class="ic"><use href="#i-calendar"/></svg> Mes</button>
+    <button id="bi-st-gerente" data-click="subBitacora('gerente')"><svg class="ic"><use href="#i-sliders"/></svg> Gerente</button>
   </div>
   <div id="bi-turno"></div>
   <div id="bi-mes" style="display:none"></div>
@@ -908,7 +897,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
     <p class="muted" style="margin-bottom:14px">Esta copia de la app no trae la conexión configurada. Introduce los datos de Supabase.</p>
     <div class="cfg-row"><label>URL del proyecto</label><input type="url" id="m-url" placeholder="https://xxxxx.supabase.co"></div>
     <div class="cfg-row"><label>Clave anon (public)</label><input type="text" id="m-key" placeholder="eyJhbGciOi..."></div>
-    <button class="btn btn-azul" onclick="conectarManual()">Conectar</button>
+    <button class="btn btn-azul" data-click="conectarManual()">Conectar</button>
   </div>
 </div>
 
@@ -931,56 +920,56 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
       </div>
 
       <div class="auth-tabs" id="auth-tabs" style="display:none">
-        <button data-v="entrar" onclick="vistaAuth('entrar')">Iniciar sesión</button>
-        <button data-v="registro" onclick="vistaAuth('registro')">Alta de restaurante</button>
+        <button data-v="entrar" data-click="vistaAuth('entrar')">Iniciar sesión</button>
+        <button data-v="registro" data-click="vistaAuth('registro')">Alta de restaurante</button>
       </div>
 
-      <form class="vista-auth" id="v-entrar" style="display:none" onsubmit="event.preventDefault();entrar()">
+      <form class="vista-auth" id="v-entrar" style="display:none" data-submit="entrar()">
         <h2>Entrar</h2>
         <p class="auth-txt">Con tu usuario y contraseña.</p>
         <label class="campo"><span>Usuario o email</span>
           <div class="input"><i><svg class="ic"><use href="#i-user"/></svg></i><input type="text" id="l-email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Tu usuario" required></div></label>
-        <label class="campo"><span>Contraseña <button type="button" class="link-mini" onclick="vistaAuth('olvide')">¿La has olvidado?</button></span>
-          <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="l-pass" autocomplete="current-password" placeholder="Tu contraseña" required><button type="button" class="ojo" onclick="verPass('l-pass',this)" aria-label="Mostrar contraseña"><svg class="ic"><use href="#i-eye"/></svg></button></div></label>
+        <label class="campo"><span>Contraseña <button type="button" class="link-mini" data-click="vistaAuth('olvide')">¿La has olvidado?</button></span>
+          <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="l-pass" autocomplete="current-password" placeholder="Tu contraseña" required><button type="button" class="ojo" data-click="verPass('l-pass',this)" aria-label="Mostrar contraseña"><svg class="ic"><use href="#i-eye"/></svg></button></div></label>
         <button class="btn btn-azul auth-btn" id="b-entrar" type="submit">Entrar</button>
         <p class="auth-pie">¿No puedes entrar? Pide a tu responsable que te cambie la contraseña.</p>
-        <p class="auth-pie auth-pie-mini"><button type="button" class="btn-link" onclick="vistaAuth('registro')">Dar de alta un restaurante</button></p>
+        <p class="auth-pie auth-pie-mini"><button type="button" class="btn-link" data-click="vistaAuth('registro')">Dar de alta un restaurante</button></p>
       </form>
 
-      <form class="vista-auth" id="v-codigo" style="display:none" onsubmit="event.preventDefault();ponerCodigo()">
+      <form class="vista-auth" id="v-codigo" style="display:none" data-submit="ponerCodigo()">
         <h2>Código de verificación</h2>
         <p class="auth-txt">Abre tu app de códigos en el móvil y escribe los 6 números de Wareorders.</p>
         <label class="campo"><span>Código</span>
           <div class="input"><i><svg class="ic"><use href="#i-shield"/></svg></i><input type="text" id="c-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" required></div></label>
         <button class="btn btn-azul auth-btn" id="b-codigo" type="submit">Entrar</button>
         <p class="auth-pie">¿Has perdido el móvil? Pide a otro maestro que te quite la verificación.</p>
-        <p class="auth-pie auth-pie-mini"><button type="button" class="btn-link" onclick="salir()">Entrar con otra cuenta</button></p>
+        <p class="auth-pie auth-pie-mini"><button type="button" class="btn-link" data-click="salir()">Entrar con otra cuenta</button></p>
       </form>
 
-      <form class="vista-auth" id="v-registro" style="display:none" onsubmit="event.preventDefault();registrar()">
+      <form class="vista-auth" id="v-registro" style="display:none" data-submit="registrar()">
         <h2>Da de alta tu restaurante</h2>
         <p class="auth-txt">Rellena los datos y sube tu logo. El administrador revisará la solicitud y, cuando la apruebe, entrarás con tu correo y tu contraseña.</p>
         <label class="campo"><span>Nombre del restaurante</span>
-          <div class="input"><i><svg class="ic"><use href="#i-store"/></svg></i><input type="text" id="g-nombre" maxlength="80" placeholder="Ej. Natoo Aeropuerto" oninput="pintarAlta()" required></div></label>
+          <div class="input"><i><svg class="ic"><use href="#i-store"/></svg></i><input type="text" id="g-nombre" maxlength="80" placeholder="Ej. Natoo Aeropuerto" data-input="pintarAlta()" required></div></label>
         <label class="campo"><span>Correo de la cuenta</span>
           <div class="input"><i><svg class="ic"><use href="#i-mail"/></svg></i><input type="email" id="g-email" autocomplete="username" placeholder="restaurante@ejemplo.com" required></div></label>
         <label class="campo"><span>Contraseña</span>
-          <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="g-pass" autocomplete="new-password" placeholder="Mínimo 10 caracteres" oninput="fuerza(this.value)" required><button type="button" class="ojo" onclick="verPass('g-pass',this)" aria-label="Mostrar contraseña"><svg class="ic"><use href="#i-eye"/></svg></button></div>
+          <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="g-pass" autocomplete="new-password" placeholder="Mínimo 10 caracteres" data-input="fuerza(this.value)" required><button type="button" class="ojo" data-click="verPass('g-pass',this)" aria-label="Mostrar contraseña"><svg class="ic"><use href="#i-eye"/></svg></button></div>
           <div class="fuerza"><div id="fuerza-barra"></div></div><small class="fuerza-txt" id="fuerza-txt"></small></label>
         <label class="campo"><span>Repite la contraseña</span>
           <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="g-pass2" autocomplete="new-password" placeholder="Repite la contraseña" required></div></label>
         <div class="campo"><span>Logo</span>
           <label class="alta-logo-sub"><span class="alta-logo-prev" id="alta-logo-prev"></span><span><b>Subir logo</b><small>PNG, JPG o WebP. Mejor con fondo transparente.</small></span>
-            <input type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" onchange="altaLogo(event)"></label></div>
+            <input type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" data-change="altaLogo(event)"></label></div>
         <div class="campo"><span>Color principal</span>
           <div class="alta-colores" id="alta-colores"></div><small class="fuerza-txt" id="alta-colores-txt"></small>
           <div class="alta-muestra" id="alta-muestra" aria-label="Así se verá tu restaurante"></div></div>
         <button class="btn btn-azul auth-btn" id="b-registro" type="submit">Enviar solicitud de alta</button>
-        <p class="auth-pie">¿Ya tienes cuenta? <button type="button" class="btn-link" onclick="vistaAuth('entrar')">Inicia sesión</button></p>
+        <p class="auth-pie">¿Ya tienes cuenta? <button type="button" class="btn-link" data-click="vistaAuth('entrar')">Inicia sesión</button></p>
       </form>
 
-      <form class="vista-auth" id="v-olvide" style="display:none" onsubmit="event.preventDefault();olvide()">
-        <button type="button" class="volver" onclick="vistaAuth('entrar')"><svg class="ic"><use href="#i-chevron-left"/></svg> Volver</button>
+      <form class="vista-auth" id="v-olvide" style="display:none" data-submit="olvide()">
+        <button type="button" class="volver" data-click="vistaAuth('entrar')"><svg class="ic"><use href="#i-chevron-left"/></svg> Volver</button>
         <h2>Recuperar contraseña</h2>
         <p class="auth-txt">Escribe el email de la cuenta y te enviaremos un enlace para crear una contraseña nueva.</p>
         <label class="campo"><span>Email</span>
@@ -988,11 +977,11 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
         <button class="btn btn-azul auth-btn" type="submit">Enviar enlace</button>
       </form>
 
-      <form class="vista-auth" id="v-nueva" style="display:none" onsubmit="event.preventDefault();nuevaPass()">
+      <form class="vista-auth" id="v-nueva" style="display:none" data-submit="nuevaPass()">
         <h2>Contraseña nueva</h2>
         <p class="auth-txt">Elige la nueva contraseña de la cuenta.</p>
         <label class="campo"><span>Contraseña nueva</span>
-          <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="n-pass" autocomplete="new-password" placeholder="Mínimo 10 caracteres" required><button type="button" class="ojo" onclick="verPass('n-pass',this)" aria-label="Mostrar contraseña"><svg class="ic"><use href="#i-eye"/></svg></button></div></label>
+          <div class="input"><i><svg class="ic"><use href="#i-lock"/></svg></i><input type="password" id="n-pass" autocomplete="new-password" placeholder="Mínimo 10 caracteres" required><button type="button" class="ojo" data-click="verPass('n-pass',this)" aria-label="Mostrar contraseña"><svg class="ic"><use href="#i-eye"/></svg></button></div></label>
         <button class="btn btn-azul auth-btn" type="submit">Guardar contraseña</button>
       </form>
 
@@ -1000,16 +989,16 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
         <h2>Elige restaurante</h2>
         <p class="auth-txt">Tu cuenta tiene acceso a varios restaurantes.</p>
         <div id="selector-lista" class="selector-lista"></div>
-        <button class="btn btn-borde auth-btn" id="selector-admin" style="display:none" onclick="$('overlay-rest').classList.remove('show');ocultarLanzador();goTab(4)"><svg class="ic"><use href="#i-shield"/></svg> Panel de administración</button>
-        <p class="auth-pie"><button type="button" class="btn-link" id="selector-cerrar" onclick="$('overlay-rest').classList.remove('show')"><svg class="ic"><use href="#i-chevron-left"/></svg> Volver</button> · <button type="button" class="btn-link" onclick="cerrarSesion()">Cerrar sesión</button></p>
+        <button class="btn btn-borde auth-btn" id="selector-admin" style="display:none" data-click="selectorAdmin()"><svg class="ic"><use href="#i-shield"/></svg> Panel de administración</button>
+        <p class="auth-pie"><button type="button" class="btn-link" id="selector-cerrar" data-click="cerrarSelector()"><svg class="ic"><use href="#i-chevron-left"/></svg> Volver</button> · <button type="button" class="btn-link" data-click="cerrarSesion()">Cerrar sesión</button></p>
       </div>
 
       <div class="vista-auth" id="v-sinacceso" style="display:none">
         <div class="auth-aviso-ico"><svg class="ic"><use href="#i-lock"/></svg></div>
         <h2>Sin restaurantes asignados</h2>
         <p class="auth-txt">Tu cuenta de maestro aún no tiene acceso a ningún restaurante. Pide al administrador que te lo asigne con el email <b id="sinacceso-email"></b>.</p>
-        <button class="btn btn-azul auth-btn" onclick="UI.sesionLista=false;abrirMiRestaurante()">Comprobar de nuevo</button>
-        <p class="auth-pie"><button type="button" class="btn-link" onclick="salir()">Cerrar sesión</button></p>
+        <button class="btn btn-azul auth-btn" data-click="reintentarSesion()">Comprobar de nuevo</button>
+        <p class="auth-pie"><button type="button" class="btn-link" data-click="salir()">Cerrar sesión</button></p>
       </div>
 
       <div class="vista-auth" id="v-enlazar" style="display:none">
@@ -1018,15 +1007,15 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
         <p class="auth-txt">Tu cuenta de <span id="enlazar-tipo">almacén</span> todavía no tiene restaurantes. Escribe el código que te dé el responsable del restaurante; en cuanto acepte, lo verás aquí.</p>
         <div id="enlazar-form" class="enlazar-form"></div>
         <div id="enlazar-pend" class="enlazar-form"></div>
-        <p class="auth-pie"><button type="button" class="btn-link" onclick="UI.sesionLista=false;abrirMiRestaurante()">Comprobar si ya me han aceptado</button> · <button type="button" class="btn-link" onclick="salir()">Cerrar sesión</button></p>
+        <p class="auth-pie"><button type="button" class="btn-link" data-click="reintentarSesion()">Comprobar si ya me han aceptado</button> · <button type="button" class="btn-link" data-click="salir()">Cerrar sesión</button></p>
       </div>
 
       <div class="vista-auth" id="v-aviso" style="display:none">
         <div class="auth-aviso-ico"><svg class="ic"><use href="#i-mail"/></svg></div>
         <h2 id="aviso-titulo">Revisa tu correo</h2>
         <p class="auth-txt" id="aviso-texto"></p>
-        <button class="btn btn-azul auth-btn" id="aviso-btn" onclick="vistaAuth('entrar')">Ir a iniciar sesión</button>
-        <p class="auth-pie"><button type="button" class="btn-link" onclick="salir()">Cerrar sesión</button></p>
+        <button class="btn btn-azul auth-btn" id="aviso-btn" data-click="vistaAuth('entrar')">Ir a iniciar sesión</button>
+        <p class="auth-pie"><button type="button" class="btn-link" data-click="salir()">Cerrar sesión</button></p>
       </div>
     </div>
     <p class="auth-legal">Wareorders · cada restaurante solo ve sus propios datos</p>
@@ -1040,7 +1029,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
     <p class="muted" style="margin-bottom:14px">Así el almacén sabe de quién es cada pedido aunque se hagan a la vez.</p>
     <div class="chips" id="origen-chips"></div>
     <div class="cfg-row"><label>Tu nombre (opcional)</label><input type="text" id="o-persona" placeholder="Ej. Laura"></div>
-    <button class="btn btn-azul" onclick="guardarOrigen()">Guardar</button>
+    <button class="btn btn-azul" data-click="guardarOrigen()">Guardar</button>
   </div>
 </div>
 
@@ -1054,6 +1043,7 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <div class="toast" id="toast"></div>
 <div id="print-area"></div>
 
+<script src="js/acciones.js"></script>
 <script src="js/modulos.js"></script>
 <script src="js/inventarios.js"></script>
 <script src="js/mermas.js"></script>
@@ -1071,15 +1061,6 @@ body.grande .btn-sm{padding:13px 18px;font-size:16px}
 <script src="js/bitacora.js"></script>
 <script src="js/catalogo.js"></script>
 <script src="js/dospasos.js"></script>
-<script>
-// Arranque
-if(lsGet('vista_grande',false))document.body.classList.add('grande');
-UI.modoAlm=lsGet('modo_alm','ped');
-
-// Web instalable en iPhone/Android (sin conexión muestra la última versión)
-if('serviceWorker' in navigator&&!ES_TAURI&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
-
-iniciar();
-</script>
+<script src="js/arranque.js"></script>
 </body>
 </html>

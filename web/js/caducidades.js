@@ -28,7 +28,7 @@ function renderCaducidades(){
   const cad=pend.filter(c=>diasHasta(c.fecha)<0).length,urg=pend.filter(c=>{const d=diasHasta(c.fecha);return d>=0&&d<=2}).length,sem=pend.filter(c=>{const d=diasHasta(c.fecha);return d>=3&&d<=7}).length;
   const dot=$('dot-cad');dot.style.display=(cad+urg)?'inline-flex':'none';dot.textContent=cad+urg;
   $('cad-resumen').innerHTML=[['cad','Caducados',cad,'#7f1d1d'],['urg','0–2 días',urg,'var(--rojo)'],['sem','3–7 días',sem,'var(--ambar)'],['todo','Pendientes',pend.length,'var(--txt)']]
-    .map(([k,t,n,c])=>`<button onclick="UI.calDia=null;UI.cadFiltro='${k}';renderCaducidades()" style="${UI.cadFiltro===k?'border-color:var(--azul)':''}"><b style="color:${c}">${n}</b><span>${t}</span></button>`).join('');
+    .map(([k,t,n,c])=>`<button data-click="filtrarCad('${k}')" style="${UI.cadFiltro===k?'border-color:var(--azul)':''}"><b style="color:${c}">${n}</b><span>${t}</span></button>`).join('');
   // Calendario del mes
   const m=UI.calMes||(UI.calMes=new Date(new Date().getFullYear(),new Date().getMonth(),1));
   const tit=m.toLocaleDateString('es-ES',{month:'long',year:'numeric'});$('cal-titulo').textContent=tit.charAt(0).toUpperCase()+tit.slice(1);
@@ -41,7 +41,7 @@ function renderCaducidades(){
     const d=new Date(inicio);d.setDate(inicio.getDate()+i);const iso=isoDe(d);
     if(i>=35&&d.getMonth()!==m.getMonth())break;
     const items=(porDia[iso]||[]).filter(c=>$('cad-resueltos').checked||c.estado==='pendiente');
-    html+=`<button class="cal-dia ${d.getMonth()!==m.getMonth()?'fuera':''} ${iso===hoy?'hoy':''} ${UI.calDia===iso?'sel':''}" onclick="UI.calDia=UI.calDia==='${iso}'?null:'${iso}';UI.cadFiltro=null;renderCaducidades()">
+    html+=`<button class="cal-dia ${d.getMonth()!==m.getMonth()?'fuera':''} ${iso===hoy?'hoy':''} ${UI.calDia===iso?'sel':''}" data-click="diaCad('${iso}')">
       ${d.getDate()}<span class="cal-puntos">${items.slice(0,6).map(c=>`<i style="background:${colorCad(c)}"></i>`).join('')}</span>${items.length>6?`<span class="cal-num">+${items.length-6}</span>`:''}</button>`;
   }
   $('cal-dias').innerHTML=html;
@@ -64,8 +64,8 @@ function renderCaducidades(){
         <div class="m"><svg class="ic"><use href="#i-calendar"/></svg> ${new Date(c.fecha+'T12:00').toLocaleDateString('es-ES')} · <b>${esc(ACCIONES_CAD[c.accion]||c.accion)}</b>${c.lote?' · Lote '+esc(c.lote):''}${c.ubicacion?' · <svg class="ic"><use href="#i-pin"/></svg> '+esc(c.ubicacion):''}
         ${c.nota?'<br><svg class="ic"><use href="#i-note"/></svg> '+esc(c.nota):''}<br>Registrado por ${esc(c.creado_por_nombre||'—')}${c.estado==='resuelto'?` · resuelto por ${esc(c.resuelto_por_nombre||'—')}`:''}</div></div>
       <div class="cad-acc">
-        ${c.estado==='pendiente'?`<button class="btn btn-verde btn-sm" onclick="resolverCad('${c.id}',true)"><svg class="ic"><use href="#i-check"/></svg> Resuelto</button>`:`<button class="btn btn-borde btn-sm" onclick="resolverCad('${c.id}',false)"><svg class="ic"><use href="#i-undo"/></svg> Reabrir</button>`}
-        <span><button class="btn-link" onclick="editarCaducidad('${c.id}')">Editar</button> · <button class="btn-link" style="color:var(--rojo)" onclick="borrarCad('${c.id}')">Borrar</button></span>
+        ${c.estado==='pendiente'?`<button class="btn btn-verde btn-sm" data-click="resolverCad('${c.id}',true)"><svg class="ic"><use href="#i-check"/></svg> Resuelto</button>`:`<button class="btn btn-borde btn-sm" data-click="resolverCad('${c.id}',false)"><svg class="ic"><use href="#i-undo"/></svg> Reabrir</button>`}
+        <span><button class="btn-link" data-click="editarCaducidad('${c.id}')">Editar</button> · <button class="btn-link" style="color:var(--rojo)" data-click="borrarCad('${c.id}')">Borrar</button></span>
       </div></div>`}).join('')}</div>`:'<div class="empty"><span class="ico"><svg class="ic"><use href="#i-calendar"/></svg></span>No hay caducidades aquí</div>';
 }
 async function editarCaducidad(id){
