@@ -13,7 +13,7 @@ function abrirOrigen(){
   const ops=DB.zonas.map(z=>z.nombre);
   if(!ops.length){toast('Este restaurante no tiene zonas: créalas en Ajustes',true);return}
   UI._origenSel=DEV.origen||'';
-  $('origen-chips').innerHTML=ops.map((o,i)=>`<button class="chip ${o===UI._origenSel?'active':''}" data-o="${esc(o)}" onclick="selOrigen(this)">${esc(o)}</button>`).join('');
+  $('origen-chips').innerHTML=ops.map((o,i)=>`<button class="chip ${o===UI._origenSel?'active':''}" data-o="${esc(o)}" data-click="selOrigen(this)">${esc(o)}</button>`).join('');
   $('o-persona').value=DEV.persona||'';
   $('overlay-origen').classList.add('show');
 }
@@ -47,12 +47,12 @@ function selArea(i){UI.area=seccionesZona()[i].nombre;UI.areaElegida=true;UI.lim
 function renderPedidoUI(){
   $('pv-bloque').style.display=DB.pvs.length===1?'none':'block';
   $('pv-chips').innerHTML=DB.pvs.map((pv,i)=>
-    `<button class="chip ${pv.id===UI.pv?'active':''}" onclick="selPV(${i})">${esc(pv.nombre)}</button>`
+    `<button class="chip ${pv.id===UI.pv?'active':''}" data-click="selPV(${i})">${esc(pv.nombre)}</button>`
   ).join('')||'<p class="muted">Añade un punto de venta en Ajustes</p>';
   const frec=frecuentes(),habMap=habitualMap();
   if(UI.area==='__frec__'&&!frec.length)UI.area=seccionesZona()[0]?.nombre||null;
-  $('area-chips').innerHTML=(frec.length?`<button class="chip area frec ${UI.area==='__frec__'?'active':''}" onclick="UI.area='__frec__';UI.areaElegida=true;UI.limite=150;renderPedidoUI()">${I('star')} Frecuentes</button>`:'')+(seccionesZona().map((a,i)=>
-    `<button class="chip area ${a.nombre===UI.area?'active':''}" onclick="selArea(${i})">${esc(a.nombre)}</button>`
+  $('area-chips').innerHTML=(frec.length?`<button class="chip area frec ${UI.area==='__frec__'?'active':''}" data-click="verFrecuentes()">${I('star')} Frecuentes</button>`:'')+(seccionesZona().map((a,i)=>
+    `<button class="chip area ${a.nombre===UI.area?'active':''}" data-click="selArea(${i})">${esc(a.nombre)}</button>`
   ).join('')||`<p class="muted">${!DB.zonas.length?'<svg class="ic"><use href="#i-alert"/></svg> Este restaurante no tiene zonas: créalas en Ajustes → Zonas y secciones':DEV.origen?'Esta zona no tiene secciones: añádelas en Ajustes':'Elige desde qué zona pides'}</p>`);
   const q=norm(UI.busca);
   // Con búsqueda, se busca en todo el catálogo; sin ella, solo en el área elegida
@@ -70,23 +70,23 @@ function renderPedidoUI(){
     const options=fmts.map(f=>`<option value="${esc(f)}" ${fmtActual===f?'selected':''}>${esc(f)}</option>`).join('');
     const st=colorStyle(normColor(p.color));
     return `<div class="prow${cant?' con-cant':''}" style="${st}">
-      <span class="pname">${p.foto_url?`<img class="pfoto" src="${esc(p.foto_url)}" loading="lazy" alt="" onclick="verFoto('${p.id}')">`:''}<span class="pn-txt">${esc(p.nombre)}${q||UI.area==='__frec__'?` <span class="muted">· ${esc(p.area)}</span>`:''}${UI.area==='__frec__'&&habMap.get(p.id)?`<span class="suele">suele pedir ${fmtNum(habMap.get(p.id).media)}</span>`:''}${p.sin_stock?`<span class="ss-badge">${I('box-off')} Sin stock en almacén</span>`:''}</span></span>
+      <span class="pname">${p.foto_url?`<img class="pfoto" src="${esc(p.foto_url)}" loading="lazy" alt="" data-click="verFoto('${p.id}')">`:''}<span class="pn-txt">${esc(p.nombre)}${q||UI.area==='__frec__'?` <span class="muted">· ${esc(p.area)}</span>`:''}${UI.area==='__frec__'&&habMap.get(p.id)?`<span class="suele">suele pedir ${fmtNum(habMap.get(p.id).media)}</span>`:''}${p.sin_stock?`<span class="ss-badge">${I('box-off')} Sin stock en almacén</span>`:''}</span></span>
       <div class="prow-ctrl">
         <div class="fmt-wrap">
-          <select class="fmt-select" onchange="cambFmt('${k}',this.value)" style="${st?'background:rgba(255,255,255,0.5)':''}">
+          <select class="fmt-select" data-change="cambFmt('${k}',this.value)" style="${st?'background:rgba(255,255,255,0.5)':''}">
             ${options}
             <option value="__libre__" ${isLibre?'selected':''}>Otro…</option>
           </select>
-          <input class="fmt-libre ${isLibre?'show':''}" id="fl_${k}" type="text" placeholder="Escribe formato" value="${isLibre?esc(UI.fmtLibre[k]||''):''}" oninput="UI.fmtLibre['${k}']=this.value;renderResumen()">
+          <input class="fmt-libre ${isLibre?'show':''}" id="fl_${k}" type="text" placeholder="Escribe formato" value="${isLibre?esc(UI.fmtLibre[k]||''):''}" data-input="ponerFormatoLibre('${k}',this.value)">
         </div>
         <div class="qty">
-          <button class="qbtn" onclick="camb('${k}',-1)">−</button>
+          <button class="qbtn" data-click="camb('${k}',-1)">−</button>
           <span class="qval" id="q_${k}">${cant}</span>
-          <button class="qbtn" onclick="camb('${k}',1)">+</button>
+          <button class="qbtn" data-click="camb('${k}',1)">+</button>
         </div>
       </div>
     </div>`;
-  }).join('')+(total>prods.length?`<div class="mas"><button class="btn-link" onclick="UI.limite+=300;renderPedidoUI()">Mostrar más (${total-prods.length} restantes)</button></div>`:'');
+  }).join('')+(total>prods.length?`<div class="mas"><button class="btn-link" data-click="verMasProductos()">Mostrar más (${total-prods.length} restantes)</button></div>`:'');
   renderResumen();
 }
 function cambFmt(k,val){UI.fmt[k]=val;const l=$('fl_'+k);if(l)l.classList.toggle('show',val==='__libre__');renderResumen()}
@@ -117,7 +117,7 @@ function renderResumen(){
   const porArea={};items.forEach(i=>{(porArea[i.area]=porArea[i.area]||[]).push(i)});
   r.innerHTML=Object.entries(porArea).map(([a,its])=>
     `<div class="rarea">${esc(a)}</div>`+its.map(i=>`<div class="rrow"><span>${esc(i.nombre)}${DB.productos.find(x=>x.id===i.producto_id)?.sin_stock?' <span class="badge b-r">86</span>':''}${i.nota?`<span class="inota"><svg class="ic"><use href="#i-note"/></svg> ${esc(i.nota)}</span>`:''}</span>
-      <b>${esc(i.cantidad)} × ${esc(i.formato)} <button class="bnota" title="Nota para este artículo" onclick="notaArticulo('${UI.pv}|${i.producto_id}')"><svg class="ic"><use href="#i-pencil"/></svg></button></b></div>`).join('')
+      <b>${esc(i.cantidad)} × ${esc(i.formato)} <button class="bnota" title="Nota para este artículo" data-click="notaArticulo('${UI.pv}|${i.producto_id}')"><svg class="ic"><use href="#i-pencil"/></svg></button></b></div>`).join('')
   ).join('');
 }
 async function notaArticulo(k){
@@ -234,7 +234,7 @@ function pintarInicio(){
     const e=estadoPedido(p),n=(p.items||[]).length;
     const chip={enviado:'b-az',prep:'b-am',servido:'b-v',recibido:e.t==='Recibido'?'b-v':'b-r'}[e.k]||'b-az';
     const pasos=['Enviado','En preparación','Servido','Recibido'];
-    $('ini-ultimo').innerHTML=`<button class="card ini-ultimo" onclick="subPedidos('mis')">
+    $('ini-ultimo').innerHTML=`<button class="card ini-ultimo" data-click="subPedidos('mis')">
       <span class="ini-ult-cab"><span><b>${n} ${n===1?'artículo':'artículos'}${p.origen?' · '+esc(p.origen):''}</b><small>Enviado ${haceCuanto(p.creado)}</small></span><span class="badge ${chip}">${esc(e.k==='servido'?'Servido':e.t)}</span></span>
       <span class="ini-pasos">${pasos.map((t,i)=>`<span class="${i<e.paso?'hecho':''}${i===e.paso-1?' actual':''}"><i></i>${t}</span>`).join('')}</span></button>`;
   }
@@ -268,7 +268,7 @@ function renderMisPedidos(){
   const d=$('dot-mis');d.style.display=pendRecep?'inline-flex':'none';d.textContent=pendRecep;
   const filtros=[['activos','En curso'],['todos','Todos']];
   UI.fMis=UI.fMis||'activos';
-  $('f-mis').innerHTML=filtros.map(([k,t])=>`<button class="chip ${UI.fMis===k?'active':''}" onclick="UI.fMis='${k}';renderMisPedidos()">${t}</button>`).join('');
+  $('f-mis').innerHTML=filtros.map(([k,t])=>`<button class="chip ${UI.fMis===k?'active':''}" data-click="filtrarMisPedidos('${k}')">${t}</button>`).join('');
   const L=UI.fMis==='activos'?L0.filter(p=>['enviado','prep','servido'].includes(estadoPedido(p).k)):L0;
   if(!L.length){$('lista-mis').innerHTML=`<div class="empty"><span class="ico"><svg class="ic"><use href="#i-inbox"/></svg></span>${UI.fMis==='activos'?'No tienes pedidos en curso':'Aún no hay pedidos'}</div>`;return}
   $('lista-mis').innerHTML=L.map(p=>{
@@ -287,13 +287,13 @@ function renderMisPedidos(){
       a&&a.recibido_at?`Recibido por <b>${esc(a.recibido_por_nombre||'—')}</b> · ${fechaES(a.recibido_at)}${a.recepcion_nota?' — '+esc(a.recepcion_nota):''}`:'',
       p.cancelado_at?`Cancelado por <b>${esc(p.cancelado_por_nombre||'—')}</b> · ${fechaES(p.cancelado_at)}`:''].filter(Boolean).join('<br>');
     const enCurso=['enviado','prep','servido'].includes(e.k);
-    const verArt=`<button class="btn btn-borde btn-sm" onclick="toggleMis('${p.id}')">${I('list')} ${open?'Ocultar':'Artículos'}</button>`;
-    const acciones=e.k==='servido'?`<button class="btn btn-verde mp-recibir" onclick="confirmarRecepcion('${p.id}')">${I('package-check')} Confirmar recepción</button><div class="mp-botones">${verArt}</div>`
-      :e.k==='enviado'?`<div class="mp-botones">${verArt}<button class="btn btn-borde btn-sm" onclick="corregirPedido('${p.id}')">${I('pencil')} Corregir</button><button class="btn btn-rojo-b btn-sm" onclick="cancelarPedido('${p.id}')">Cancelar</button></div>`
+    const verArt=`<button class="btn btn-borde btn-sm" data-click="toggleMis('${p.id}')">${I('list')} ${open?'Ocultar':'Artículos'}</button>`;
+    const acciones=e.k==='servido'?`<button class="btn btn-verde mp-recibir" data-click="confirmarRecepcion('${p.id}')">${I('package-check')} Confirmar recepción</button><div class="mp-botones">${verArt}</div>`
+      :e.k==='enviado'?`<div class="mp-botones">${verArt}<button class="btn btn-borde btn-sm" data-click="corregirPedido('${p.id}')">${I('pencil')} Corregir</button><button class="btn btn-rojo-b btn-sm" data-click="cancelarPedido('${p.id}')">Cancelar</button></div>`
       :e.k==='prep'?`<div class="mp-botones">${verArt}</div>`:'';
     const quien=p.creado_por_nombre||p.persona;
     return `<div class="card mp mp-${e.k}">
-      <div class="mp-cab" onclick="toggleMis('${p.id}')">
+      <div class="mp-cab" data-click="toggleMis('${p.id}')">
         <div class="mp-tit"><b>${diaHora(p.creado)}</b>
           <span class="muted">${p.items.length} artículo${p.items.length>1?'s':''}${quien?' · '+esc(quien):''}${p.origen?' · '+esc(p.origen):''}${falt.length?` · <span class="falta">${falt.length} con falta</span>`:''}</span></div>
         <span class="estado ${e.c}">${e.k==='servido'?'Servido':e.t==='Recibido con incidencias'?'Con incidencias':e.t}</span>
@@ -347,7 +347,7 @@ async function confirmarRecepcion(id){
   const html=`<b><svg class="ic"><use href="#i-package-check"/></svg> Confirmar recepción · ${esc(a.numero)}</b><br><span class="muted">Desmarca lo que no haya llegado bien y explica qué pasó.</span>
     <div style="margin-top:10px;max-height:45vh;overflow:auto">${a.items.map((it,ix)=>{
       const nada=it.color==='red';
-      return `<div class="recep-row"><label><input type="checkbox" id="rc_${ix}" ${nada?'':'checked'} onchange="document.getElementById('rn_${ix}').style.display=this.checked?'none':'block'"> ${esc(it.nombre)} <span class="muted">· ${esc(it.cantidad)} × ${esc(it.formato||'ud')}${nada?' · el almacén lo marcó sin stock':''}</span></label>
+      return `<div class="recep-row"><label><input type="checkbox" id="rc_${ix}" ${nada?'':'checked'} data-change="recibidoCompleto(${ix},this.checked)"> ${esc(it.nombre)} <span class="muted">· ${esc(it.cantidad)} × ${esc(it.formato||'ud')}${nada?' · el almacén lo marcó sin stock':''}</span></label>
         <input type="text" id="rn_${ix}" placeholder="¿Qué pasó?" style="display:${nada?'block':'none'}" value="${nada?'No servido (sin stock)':''}"></div>`}).join('')}</div>`;
   const v=await dialogo({html,input:'',botones:[{texto:'Cancelar',valor:null},{texto:'<svg class="ic"><use href="#i-check"/></svg> Confirmar recepción',valor:'__input__',clase:'btn-verde'}]});
   if(v===null)return;

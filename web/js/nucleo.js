@@ -9,7 +9,7 @@
 let sb=null, canal=null, R=null;            // R = restaurante actual
 let DB={pvs:[],zonas:[],areas:[],productos:[],pedidos:[],albaranes:[],caducidades:[],faltantes:[]};
 let UI={tab:0,pv:null,area:null,cant:{},fmt:{},fmtLibre:{},abiertos:new Set(),albAbiertos:new Set(),
-        busca:'',buscaAdmin:'',limite:150,origenAlm:'',pin:null,pinOk:false,tienePin:false,nuevos:new Set(),propios:new Set()};
+        busca:'',buscaAdmin:'',limite:150,origenAlm:'',nuevos:new Set(),propios:new Set()};
 let AJ={};                                  // borrador de personalización
 let DEV={origen:'',persona:'',avisos:true}; // ajustes de este dispositivo
 let pollTimer=null, recargas={};
@@ -34,7 +34,7 @@ function toast(msg,err){
   msg=String(msg).replace(/<svg[^]*?<\/svg>\s*/g,'').replace(/^[^\p{L}\p{N}"(¿¡«]+/u,'');const t=$('toast');t.textContent=msg;t.classList.toggle('error',!!err);t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3200)}
 function I(n){return `<svg class="ic"><use href="#i-${n}"/></svg>`}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-// Texto dentro de una llamada en un atributo (onclick="f(${jsTxt(x)})"): esc() solo no basta, porque el navegador deshace
+// Texto dentro de una llamada en un atributo (data-click="f(${jsTxt(x)})"): esc() solo no basta, porque el navegador deshace
 // las entidades antes de ejecutar. Devuelve ya las comillas.
 function jsTxt(s){return esc(JSON.stringify(String(s??'')).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029'))}
 // Enlace a una foto: solo https (nunca javascript: u otros)
@@ -114,6 +114,18 @@ async function pedirTexto(msg,def=''){
   const v=await dialogo({html:esc(msg),input:def,botones:[{texto:'Cancelar',valor:null},{texto:'Aceptar',valor:'__input__',clase:'btn-azul'}]});
   return v===null?null:String(v);
 }
+// ¿Aparece esta contraseña en alguna filtración conocida? Pregunta a Have I Been Pwned (gratis y sin cuenta):
+// solo salen de aquí los 5 primeros caracteres de su huella, nunca la contraseña. Sin red o si no contesta, no se bloquea a nadie.
+const CLAVE_FILTRADA='Esa contraseña aparece en filtraciones de otras webs: usa otra distinta';
+async function claveFiltrada(p){
+  const corte=new AbortController(),t=setTimeout(()=>corte.abort(),4000);
+  try{
+    const b=await crypto.subtle.digest('SHA-1',new TextEncoder().encode(p));
+    const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
+    const r=await fetch('https://api.pwnedpasswords.com/range/'+h.slice(0,5),{signal:corte.signal,credentials:'omit'});
+    return r.ok&&(await r.text()).split('\n').some(l=>l.startsWith(h.slice(5)+':')&&!/:0\s*$/.test(l));
+  }catch(e){return false}finally{clearTimeout(t)}
+}
 // Cambiar la contraseña de otro usuario. Las contraseñas no se pueden ver (se guardan cifradas):
 // esto pone una nueva y la anterior deja de valer. Al terminar se enseña la nueva para apuntarla.
 async function pedirClaveNueva(usuario){
@@ -123,6 +135,7 @@ async function pedirClaveNueva(usuario){
     input:claveAleatoria(),botones:[{texto:'Cancelar',valor:null},{texto:'Cambiar contraseña',valor:'__input__',clase:'btn-azul'}]});
   const c=v===null?null:String(v).trim();
   if(c!==null&&c.length<10){toast('La contraseña debe tener al menos 10 caracteres',true);return null}
+  if(c&&await claveFiltrada(c)){toast(CLAVE_FILTRADA,true);return null}
   return c||null;
 }
 async function mostrarClaveNueva(usuario,clave){
@@ -144,8 +157,8 @@ async function menuCuenta(){
   const tc=tipoCuenta(),rol=nombreTipo(tc);
   const donde=R&&tc!=='almacen'?' · '+esc(UI.enAlmacen?'Almacén':R.nombre):'';
   const P=UI.P||{},persona=typeof usaQuien==='function'&&usaQuien()&&DEV.persona?DEV.persona:'';
-  const fila=(acc,ico,txt,val='')=>`<button class="hoja-fila" onclick="accionCuenta('${acc}')">${I(ico)}<span class="hoja-txt">${txt}</span>${val?`<span class="hoja-val">${val}</span>`:''}${I('chevron-right')}</button>`;
-  const inter=(acc,txt,desc,on)=>`<button class="hoja-fila" role="switch" aria-checked="${on}" onclick="accionCuenta('${acc}')"><span class="hoja-txt">${txt}<small>${desc}</small></span><span class="sw${on?' on':''}" aria-hidden="true"><i></i></span></button>`;
+  const fila=(acc,ico,txt,val='')=>`<button class="hoja-fila" data-click="accionCuenta('${acc}')">${I(ico)}<span class="hoja-txt">${txt}</span>${val?`<span class="hoja-val">${val}</span>`:''}${I('chevron-right')}</button>`;
+  const inter=(acc,txt,desc,on)=>`<button class="hoja-fila" role="switch" aria-checked="${on}" data-click="accionCuenta('${acc}')"><span class="hoja-txt">${txt}<small>${desc}</small></span><span class="sw${on?' on':''}" aria-hidden="true"><i></i></span></button>`;
   const sec=(t,filas)=>filas.join('')?`<div class="hoja-sec"><span class="hoja-sec-t">${t}</span><div class="hoja-grupo">${filas.join('')}</div></div>`:'';
   const nombreFun=UI.modulo&&MODULOS[UI.modulo]?MODULOS[UI.modulo].nombre:'Inicio';
   const dondeF=[
@@ -165,9 +178,9 @@ async function menuCuenta(){
   const cuenta=[fila('clave','key','Cambiar mi contraseña'),fila('otros','x','Cerrar mi sesión en los demás dispositivos'),puedeDosPasos()?fila('dospasos','shield','Verificación en dos pasos'):'',UI.rol?.superadmin?fila('admin','shield','Panel de administración'):''];
   const ini=(persona||UI.cuenta||'?').replace(/@.*/,'').slice(0,2).toUpperCase();
   abrirHoja(`<div class="hoja-cab"><span class="hoja-avatar">${esc(ini)}</span><span class="hoja-quien"><b>${esc(UI.cuenta||'')}</b><small>${rol}${donde}</small></span>
-      <button class="hoja-cerrar" onclick="cerrarHoja()" aria-label="Cerrar">${I('x')}</button></div>
+      <button class="hoja-cerrar" data-click="cerrarHoja()" aria-label="Cerrar">${I('x')}</button></div>
     ${sec('Dónde estás',dondeF)}${sec('Enlaces',enl)}${sec('Este dispositivo',disp)}${sec('Cuenta',cuenta)}
-    <button class="hoja-salir" onclick="accionCuenta('salir')">Cerrar sesión</button>`);
+    <button class="hoja-salir" data-click="accionCuenta('salir')">Cerrar sesión</button>`);
 }
 async function accionCuenta(v){
   const interruptor={avisos:1,push:1,grande:1}[v];
@@ -309,6 +322,7 @@ async function olvide(){
 }
 async function nuevaPass(){
   const p=$('n-pass').value;if(p.length<10)return toast('Mínimo 10 caracteres',true);
+  if(await claveFiltrada(p))return toast(CLAVE_FILTRADA,true);
   const{data,error}=await sb.auth.updateUser({password:p});
   if(error)return toast(errorAuth(error),true);
   $('n-pass').value='';UI.recuperando=false;toast('<svg class="ic"><use href="#i-check"/></svg> Contraseña cambiada');
@@ -388,11 +402,11 @@ function mostrarSelector(){
     const t=tipoAcceso(r);
     const et=t==='propio'?'<span class="badge b-v">Tuyo</span>':t==='almacen'?'<span class="badge b-az">Almacén</span>':t==='supervisor'?'<span class="badge b-am">Supervisor</span>':t==='admin'?'<span class="badge b-am">Maestro</span>':'';
     const ini=esc((r.nombre||'?').trim().charAt(0).toUpperCase());
-    return `<button class="sel-rest ${R&&R.id===r.id&&!UI.enAlmacen?'actual':''}" onclick="abrirRestaurante(UI.selector[${i}])">
+    return `<button class="sel-rest ${R&&R.id===r.id&&!UI.enAlmacen?'actual':''}" data-click="abrirDelSelector(${i})">
       <span class="sel-logo ${r.logo_url?'img':''}" style="background:${esc(r.color||'#185FA5')}">${r.logo_url?`<img src="${esc(r.logo_url)}" alt="">`:ini}</span>
       <span class="sel-nom">${esc(r.nombre)}${r.activo===false?' <span class="badge b-r">Desactivado</span>':''}</span>${et}</button>`;
   }).join('')||'<p class="auth-txt">No hay restaurantes todavía.</p>';
-  if(llevaAlmacen()&&(L.length||UI.rol?.almacen_extra))$('selector-lista').innerHTML+=`<button class="sel-rest ${R&&UI.enAlmacen?'actual':''}" onclick="abrirAlmacen()">
+  if(llevaAlmacen()&&(L.length||UI.rol?.almacen_extra))$('selector-lista').innerHTML+=`<button class="sel-rest ${R&&UI.enAlmacen?'actual':''}" data-click="abrirAlmacen()">
       <span class="sel-logo" style="background:#334155">${I('truck')}</span>
       <span class="sel-nom">Almacén<br><small class="muted">Pedidos de todos los restaurantes</small></span><span class="badge b-az">Almacén</span></button>`;
   $('selector-admin').style.display=UI.rol?.superadmin?'flex':'none';
@@ -417,8 +431,6 @@ async function abrirRestaurante(r,almacen=false){
   DEV=Object.assign({origen:'',persona:'',avisos:true},lsGet('dev_'+(UI.enAlmacen?ALMACEN:R.id),{}));
   UI.acceso=tipoAcceso(R);UI.P=permisosDe(R);
   UI.todos=vistaAlmacen()?true:lsGet('vista_todos_'+UI.user.id,false);
-  if(UI.acceso==='propio'){const tp=await sb.rpc('tiene_pin',{p_restaurante:R.id});UI.tienePin=!!tp.data}else UI.tienePin=false;
-  UI.pinOk=!UI.tienePin;UI.pin=null;
   document.body.classList.toggle('multi',puedeCambiar()&&tipoCuenta()!=='almacen');document.body.classList.remove('sin-rest');
   if(usaQuien())await cargarPersonas();
   if(R!==r)return;   // mientras tanto se ha elegido otro
@@ -438,7 +450,7 @@ function limpiarSesion(){
   FOTOS_PRIV.clear();
   if(canal&&sb)sb.removeChannel(canal);canal=null;
   UI.sesionLista=false;UI.enAlmacen=false;UI.restAlm=null;UI.modulo=null;document.body.classList.remove('lanzador-on');UI.rol={};UI.restaurantes=[];UI.user=null;$('tab-admin').classList.add('oculto');
-  R=null;AJ={};UI.cant={};UI.notas={};UI.editando=null;UI.mis=[];UI.pinOk=false;UI.pin=null;DB={pvs:[],zonas:[],areas:[],productos:[],pedidos:[],albaranes:[],caducidades:[],faltantes:[]};
+  R=null;AJ={};UI.cant={};UI.notas={};UI.editando=null;UI.mis=[];DB={pvs:[],zonas:[],areas:[],productos:[],pedidos:[],albaranes:[],caducidades:[],faltantes:[]};
   aplicarTema('#185FA5');document.title='Wareorders';
   $('brand-nombre').textContent='Wareorders';$('brand-logo').style.display='none';$('live').classList.remove('on');
   document.querySelector('.brand').classList.remove('con-logo');
@@ -459,6 +471,7 @@ async function cambiarMiClave(){
   if(a.length<10)return toast('La contraseña necesita al menos 10 caracteres',true);
   if(UI.cuenta&&UI.cuenta.length>=4&&a.toLowerCase().includes(UI.cuenta.split('@')[0].toLowerCase()))return toast('La contraseña no puede llevar tu nombre de usuario',true);
   if(a!==b)return toast('Las dos contraseñas no coinciden',true);
+  if(await claveFiltrada(a))return toast(CLAVE_FILTRADA,true);
   const{error}=await sb.auth.updateUser({password:a});
   if(error)return toast(/different|same/i.test(error.message)?'La nueva contraseña tiene que ser distinta de la actual':error.message,true);
   try{await sb.auth.signOut({scope:'others'})}catch(e){}   // los demás dispositivos tienen que volver a entrar
@@ -568,8 +581,8 @@ function chipRest(id){
 }
 function pintarVista(){
   const html=puedeCambiar()&&!vistaAlmacen()?`<div class="vista-sw">
-      <button class="${verTodos()?'':'on'}" onclick="cambiarVista(false)"><svg class="ic"><use href="#i-store"/></svg> ${esc(R?R.nombre:'')}</button>
-      <button class="${verTodos()?'on':''}" onclick="cambiarVista(true)"><svg class="ic"><use href="#i-layers"/></svg> Todos los restaurantes</button></div>`:'';
+      <button class="${verTodos()?'':'on'}" data-click="cambiarVista(false)"><svg class="ic"><use href="#i-store"/></svg> ${esc(R?R.nombre:'')}</button>
+      <button class="${verTodos()?'on':''}" data-click="cambiarVista(true)"><svg class="ic"><use href="#i-layers"/></svg> Todos los restaurantes</button></div>`:'';
   $('vista-alm').innerHTML=html;$('vista-alb').innerHTML=html;
 }
 async function cargarPedidos(manual){

@@ -38,7 +38,7 @@ function pintarRestsAlm(cont,fn){
   if(!enAlm()){c.innerHTML='';c.style.display='none';return}
   const L=UI.restaurantes||[],act=RM;
   c.style.display='block';
-  c.innerHTML=`<div class="alm-rests-t">${I('store')} Restaurante</div><div class="chips alm-chips">${L.map(r=>`<button class="chip alm-chip ${act&&act.id===r.id?'active':''}" style="--rc:${esc(r.color||'#334155')}" onclick="UI.restAlm='${r.id}';${fn}()">${logoMini(r)}${esc(r.nombre)}</button>`).join('')}</div>`;
+  c.innerHTML=`<div class="alm-rests-t">${I('store')} Restaurante</div><div class="chips alm-chips">${L.map(r=>`<button class="chip alm-chip ${act&&act.id===r.id?'active':''}" style="--rc:${esc(r.color||'#334155')}" data-click="elegirRestAlm('${r.id}','${fn}')">${logoMini(r)}${esc(r.nombre)}</button>`).join('')}</div>`;
 }
 function logoMini(r){return `<span class="logo-mini" style="background:${esc(r.color||'#334155')}">${r.logo_url?`<img src="${esc(r.logo_url)}" alt="">`:esc((r.nombre||'?').charAt(0))}</span>`}
 // Abreviaturas de SAP: SAP no admite el nombre completo («Unidad» → UN). Lo que no está en la lista sale con su nombre
@@ -75,11 +75,11 @@ function verTabla(titulo,cab,cols,filas){
   const VT=window.VT={cols,filas};
   const d=document.createElement('div');d.id='vt';d.className='vt-ov';d.setAttribute('role','dialog');d.setAttribute('aria-label',titulo);
   d.innerHTML=`<div class="vt-caja">
-    <div class="vt-cab"><b>${I('grid')} ${esc(titulo)}</b><button class="btn-icon" onclick="cerrarTabla()" aria-label="Cerrar">${I('x')}</button></div>
+    <div class="vt-cab"><b>${I('grid')} ${esc(titulo)}</b><button class="btn-icon" data-click="cerrarTabla()" aria-label="Cerrar">${I('x')}</button></div>
     ${cab&&cab.length?`<div class="vt-info">${cab.map(([k,v])=>`<span><small>${esc(k)}</small> ${esc(valorCelda(v))}</span>`).join('')}</div>`:''}
-    <div class="vt-acc"><button class="btn btn-azul btn-sm" onclick="copiarTabla()">${I('copy')} Copiar todo</button>
+    <div class="vt-acc"><button class="btn btn-azul btn-sm" data-click="copiarTabla()">${I('copy')} Copiar todo</button>
       <small class="muted">${filas.length} ${filas.length===1?'fila':'filas'} · «Copiar» en cada columna copia solo esa columna, lista para pegar en SAP o en Excel.</small></div>
-    <div class="vt-scroll"><table class="vt-t"><thead><tr><th class="vt-n">#</th>${cols.map((c,i)=>`<th><span>${esc(c)}</span><button class="vt-cp" onclick="copiarColumna(${i})">${I('copy')} Copiar</button></th>`).join('')}</tr></thead>
+    <div class="vt-scroll"><table class="vt-t"><thead><tr><th class="vt-n">#</th>${cols.map((c,i)=>`<th><span>${esc(c)}</span><button class="vt-cp" data-click="copiarColumna(${i})">${I('copy')} Copiar</button></th>`).join('')}</tr></thead>
       <tbody>${filas.map((f,n)=>`<tr><td class="vt-n">${n+1}</td>${cols.map(c=>`<td class="${typeof f[c]==='number'?'vt-num':''}">${esc(valorCelda(f[c]))}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length+1}" class="muted">Sin filas.</td></tr>`}</tbody></table></div>
   </div>`;
   d.addEventListener('click',e=>{if(e.target===d)cerrarTabla()});
@@ -108,12 +108,12 @@ const SAP={filtro:'todos',tipos:{
   traspaso:{lista:()=>TRA.hist||[],pintar:()=>pintarHistTraspasos()},
   albaran:{lista:()=>DB.albaranes||[],pintar:()=>renderAlbaranes()}}};
 function pieSap(tipo,x,listo){
-  if(x.sap_at)return `<div class="sap-pie"><button class="btn btn-sm btn-verde" onclick="marcarSap('${tipo}','${x.id}',false,this)" aria-pressed="true">${I('check-circle')} Cargado en SAP</button><small>${fechaCorta(x.sap_at)}${x.sap_por?' · '+esc(corto86(x.sap_por)):''}</small></div>`;
-  return listo?`<div class="sap-pie"><button class="btn btn-sm btn-borde" onclick="marcarSap('${tipo}','${x.id}',true,this)" aria-pressed="false">${I('check')} Marcar como cargado en SAP</button></div>`:'';
+  if(x.sap_at)return `<div class="sap-pie"><button class="btn btn-sm btn-verde" data-click="marcarSap('${tipo}','${x.id}',false,this)" aria-pressed="true">${I('check-circle')} Cargado en SAP</button><small>${fechaCorta(x.sap_at)}${x.sap_por?' · '+esc(corto86(x.sap_por)):''}</small></div>`;
+  return listo?`<div class="sap-pie"><button class="btn btn-sm btn-borde" data-click="marcarSap('${tipo}','${x.id}',true,this)" aria-pressed="false">${I('check')} Marcar como cargado en SAP</button></div>`:'';
 }
 function claseSap(x){return x.sap_at?' sap-ok':''}
 function chipsSap(tipo,pendientes){
-  return `<div class="chips">${[['todos','Todos'],['no','Por cargar'+(pendientes?' ('+pendientes+')':'')],['si','Cargados en SAP']].map(([k,t])=>`<button class="chip ${SAP.filtro===k?'active':''}" onclick="SAP.filtro='${k}';SAP.tipos['${tipo}'].pintar()">${t}</button>`).join('')}</div>`;
+  return `<div class="chips">${[['todos','Todos'],['no','Por cargar'+(pendientes?' ('+pendientes+')':'')],['si','Cargados en SAP']].map(([k,t])=>`<button class="chip ${SAP.filtro===k?'active':''}" data-click="filtrarSap('${k}','${tipo}')">${t}</button>`).join('')}</div>`;
 }
 function pasaSap(x,listo){return SAP.filtro==='todos'||(SAP.filtro==='si'?!!x.sap_at:!x.sap_at&&listo)}
 async function marcarSap(tipo,id,si,b){
@@ -239,12 +239,12 @@ function pintarQuienEres(){
       `<div class="lz-local">${logoLocal()}<span><small>Este dispositivo</small><b>${esc(R.nombre)}${DEV.origen?' · '+esc(DEV.origen):''}</b></span></div>`)+
     `<div class="lz-hoja"><div class="lz-hoja-in">
       <h1 class="lz-tit">¿Quién eres?</h1><p class="muted">Tu nombre sale en lo que hagas desde aquí.</p>
-      <div class="lz-personas">${L.map(n=>`<button class="lz-persona${norm(n)===norm(UI.quienSel)?' on':''}" data-n="${esc(n)}" onclick="UI.quienSel=this.dataset.n;pintarQuienEres()"><span>${esc(n.charAt(0).toUpperCase())}</span>${esc(n)}</button>`).join('')}
-        ${libre?`<button class="lz-persona lz-otra" onclick="otraPersona()">${I('plus')}${g?'Añadir persona':'Otra persona'}</button>`:''}</div>
+      <div class="lz-personas">${L.map(n=>`<button class="lz-persona${norm(n)===norm(UI.quienSel)?' on':''}" data-n="${esc(n)}" data-click="elegirQuien(this.dataset.n)"><span>${esc(n.charAt(0).toUpperCase())}</span>${esc(n)}</button>`).join('')}
+        ${libre?`<button class="lz-persona lz-otra" data-click="otraPersona()">${I('plus')}${g?'Añadir persona':'Otra persona'}</button>`:''}</div>
       ${libre?'':'<p class="muted" style="margin-top:10px">¿No sale tu nombre? Pide a tu gerente que te añada.</p>'}
-      <button class="btn btn-tinta lz-seguir" ${UI.quienSel?'':'disabled'} onclick="confirmarQuien()">${UI.quienSel?'Continuar como '+esc(UI.quienSel):'Elige quién eres'} ${I('chevron-right')}</button>
-      <div class="lz-enlaces">${(UI.P||{}).pedidos?`<button class="btn-link" onclick="abrirOrigen()">${I('pin')} ${DEV.origen?'Cambiar la zona de este dispositivo':'Elegir la zona de este dispositivo'}</button>`:''}
-        ${L.length&&libre?`<button class="btn-link" onclick="quitarPersona()">Quitar un nombre de la lista</button>`:''}</div>
+      <button class="btn btn-tinta lz-seguir" ${UI.quienSel?'':'disabled'} data-click="confirmarQuien()">${UI.quienSel?'Continuar como '+esc(UI.quienSel):'Elige quién eres'} ${I('chevron-right')}</button>
+      <div class="lz-enlaces">${(UI.P||{}).pedidos?`<button class="btn-link" data-click="abrirOrigen()">${I('pin')} ${DEV.origen?'Cambiar la zona de este dispositivo':'Elegir la zona de este dispositivo'}</button>`:''}
+        ${L.length&&libre?`<button class="btn-link" data-click="quitarPersona()">Quitar un nombre de la lista</button>`:''}</div>
     </div></div>`;
 }
 async function otraPersona(){
@@ -279,13 +279,13 @@ function pintarFunciones(){
   const nombre=quien?DEV.persona:(UI.cuenta&&!UI.cuenta.includes('@')?UI.cuenta:'');
   const local=R?(vistaAlmacen()?'Almacén':R.nombre):'Wareorders';
   $('lanzador').innerHTML=`<div class="lz-banda lz-banda-ini"><div class="lz-banda-in lz-cabeza">${R&&R.logo_url&&!vistaAlmacen()?logoLocal():''}<div class="lz-cabeza-t">
-      ${multi?`<button class="lz-local-b" onclick="mostrarSelector()" aria-label="${esc(local)}: cambiar de restaurante">${esc(local)}${I('swap')}</button>`:`<b class="lz-local-n">${esc(local)}</b>`}
+      ${multi?`<button class="lz-local-b" data-click="mostrarSelector()" aria-label="${esc(local)}: cambiar de restaurante">${esc(local)}${I('swap')}</button>`:`<b class="lz-local-n">${esc(local)}</b>`}
       <small>${nombre?'Hola, '+esc(nombre)+' · ':''}${fechaBit(hoyBit()).replace(',','')}</small>
-      ${quien?`<button class="lz-volver" onclick="noSoyYo()">No soy ${esc(DEV.persona)}</button>${DEV.origen?`<small class="lz-zona">${I('pin')} ${esc(DEV.origen)}</small>`:''}`:''}</div>
-      <button class="lz-cuenta" onclick="menuCuenta()" aria-label="Mi cuenta">${nombre?esc(nombre.charAt(0).toUpperCase()):I('user')}</button></div></div>
+      ${quien?`<button class="lz-volver" data-click="noSoyYo()">No soy ${esc(DEV.persona)}</button>${DEV.origen?`<small class="lz-zona">${I('pin')} ${esc(DEV.origen)}</small>`:''}`:''}</div>
+      <button class="lz-cuenta" data-click="menuCuenta()" aria-label="Mi cuenta">${nombre?esc(nombre.charAt(0).toUpperCase()):I('user')}</button></div></div>
     <div class="lz-panel"><div class="lz-hoja-in">
       ${bit?'<section class="lz-bit" id="lz-bit" aria-label="Bitácora"></section><div id="lz-prox"></div>':''}
-      <div class="lz-funciones">${otras.map(k=>`<button class="lz-card" onclick="elegirModulo('${k}')"><b>${I(MODULOS[k].icono)}${MODULOS[k].nombre}</b><span class="lz-estado" id="lz-est-${k}"></span></button>`).join('')}</div>
+      <div class="lz-funciones">${otras.map(k=>`<button class="lz-card" data-click="elegirModulo('${k}')"><b>${I(MODULOS[k].icono)}${MODULOS[k].nombre}</b><span class="lz-estado" id="lz-est-${k}"></span></button>`).join('')}</div>
       <div id="lz-dos"></div><div id="lz-push"></div>
     </div></div>`;
   if(bit){pintarInicioBit();cargarInicioBit()}
@@ -337,7 +337,7 @@ async function ofrecerPush(){
   if(!esIphoneSinInstalar()&&(!pushDisponible()||Notification.permission==='denied'||await pushActiva()))return;
   if($('lz-push')!==c)return;
   c.innerHTML=`<div class="lz-push">${I('bell')}<span><b>Activa los avisos en este dispositivo</b><small>Tareas, averías, pedidos y traspasos, aunque la app esté cerrada.</small></span>
-    <span class="lz-push-b"><button class="btn btn-azul btn-sm" onclick="alternarPush().then(ofrecerPushOtra)">Activar</button><button class="btn-link" onclick="lsSet('push_luego',Date.now());$('lz-push').innerHTML=''">Ahora no</button></span></div>`;
+    <span class="lz-push-b"><button class="btn btn-azul btn-sm" data-click="activarPushYOfrecer()">Activar</button><button class="btn-link" data-click="quitarAviso('push_luego','lz-push')">Ahora no</button></span></div>`;
 }
 function ofrecerPushOtra(){const c=$('lz-push');if(c)c.innerHTML='';ofrecerPush()}
 function ocultarLanzador(){document.body.classList.remove('lanzador-on')}
@@ -416,19 +416,19 @@ function pintarMaestroAdmin(){
   $('admin-maestro').innerHTML=`<div class="card card-pad">
       <p class="muted" style="margin-bottom:10px">Un solo catálogo para Pedidos, Mermas e Inventarios. <b>${L.length}</b> artículos · <b>${sinSap}</b> sin ID SAP.
       El Excel lleva tres hojas: <b>Articulos</b> (un producto por fila), <b>Surtido</b> (en qué zona y área sale en pedidos y mermas) e <b>Inventario</b> (en qué ubicación y área se cuenta).</p>
-      <input type="file" id="maestro-excel" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarMaestro(event)">
+      <input type="file" id="maestro-excel" accept=".xlsx,.xls,.csv" style="display:none" data-change="importarMaestro(event)">
       <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn btn-borde btn-sm" onclick="$('maestro-excel').click()">${I('upload')} Importar Excel</button>
-        <button class="btn btn-borde btn-sm" onclick="descargarCatalogoOficial()">${I('download')} Descargar catálogo en Excel</button>
-        <button class="btn btn-borde btn-sm" onclick="descargarPlantillaCatalogo()">${I('file')} Plantilla vacía</button>
-        <button class="btn btn-borde btn-sm" onclick="verHistorialCatalogo()">${I('clock')} Historial de cambios</button>
-        <button class="btn btn-azul btn-sm" onclick="editarArticulo()">＋ Nuevo artículo</button>
+        <button class="btn btn-borde btn-sm" data-click="pulsar('maestro-excel')">${I('upload')} Importar Excel</button>
+        <button class="btn btn-borde btn-sm" data-click="descargarCatalogoOficial()">${I('download')} Descargar catálogo en Excel</button>
+        <button class="btn btn-borde btn-sm" data-click="descargarPlantillaCatalogo()">${I('file')} Plantilla vacía</button>
+        <button class="btn btn-borde btn-sm" data-click="verHistorialCatalogo()">${I('clock')} Historial de cambios</button>
+        <button class="btn btn-azul btn-sm" data-click="editarArticulo()">＋ Nuevo artículo</button>
       </div>
       <p class="muted" style="margin-top:10px">Antes de aplicar un Excel verás qué entra, qué cambia y qué se quita. Si hay algún error, no se aplica nada. Para dar de baja un artículo, pon «Sí» en la columna <b>Baja</b>.</p></div>
-    <input type="search" class="buscar" placeholder="Buscar por nombre, ID SAP o código…" value="${esc(UI.buscaMaestro||'')}" oninput="UI.buscaMaestro=this.value;pintarMaestroAdmin();this.focus();this.setSelectionRange(this.value.length,this.value.length)">
+    <input type="search" class="buscar" placeholder="Buscar por nombre, ID SAP o código…" value="${esc(UI.buscaMaestro||'')}" data-input="buscarMaestro(this)">
     <div class="card">${ver.map(a=>`<div class="lrow"><span class="nom"><b>${esc(a.nombre)}</b><br>
         <small class="muted">${a.id_sap?'SAP '+esc(a.id_sap):'<span class="rojo">sin ID SAP</span>'}${a.codigo?' · '+esc(a.codigo):''} · ${esc(a.unidad)}${a.formatos&&a.formatos.length?' · '+esc(textoFormatos(a.formatos)):''}</small></span>
-        <button class="btn-link" onclick="editarArticulo('${a.id}')">Editar</button></div>`).join('')||'<div class="lrow muted">Sin resultados</div>'}
+        <button class="btn-link" data-click="editarArticulo('${a.id}')">Editar</button></div>`).join('')||'<div class="lrow muted">Sin resultados</div>'}
       ${L.length>ver.length&&!q?`<div class="lrow muted">Mostrando 80 de ${L.length}. Busca para encontrar el resto.</div>`:''}</div>`;
 }
 async function editarArticulo(id){
@@ -545,18 +545,18 @@ async function pintarUbicacionesAjustes(){
   cont.innerHTML=`<h2>${I('clipboard')} Mermas e inventarios</h2>
     <div class="card card-pad"><div class="cfg-row"><label>Centro SAP del restaurante (se exporta en mermas e inventarios)</label>
       <div style="display:flex;gap:8px"><input type="text" id="aj-centro" value="${esc(R.centro_sap||'')}" placeholder="p. ej. 1234" style="flex:1">
-      <button class="btn btn-azul btn-sm" onclick="guardarCentro()">Guardar</button></div></div></div>
+      <button class="btn btn-azul btn-sm" data-click="guardarCentro()">Guardar</button></div></div></div>
     ${P.catalogo?`<h3 class="sec-t">Ubicaciones de inventario</h3>
     <p class="muted" style="margin:-4px 0 10px">Dónde se cuenta (Almacén, Barra, Cámara…). Cada una con sus artículos por área; el mismo artículo puede estar en varias. Descarga el Excel, cambia la hoja <b>Inventario</b> y súbelo.</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"><button class="btn btn-borde btn-sm" onclick="descargarCatalogoOficial(R)">${I('download')} Descargar Excel</button>
-      <button class="btn btn-azul btn-sm" onclick="$('excel-input').click()">${I('upload')} Importar Excel</button></div>
-    <input type="file" id="ubic-excel" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarUbicacion(event)">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"><button class="btn btn-borde btn-sm" data-click="descargarCatalogoAqui()">${I('download')} Descargar Excel</button>
+      <button class="btn btn-azul btn-sm" data-click="pulsar('excel-input')">${I('upload')} Importar Excel</button></div>
+    <input type="file" id="ubic-excel" accept=".xlsx,.xls,.csv" style="display:none" data-change="importarUbicacion(event)">
     <div class="card">${DB.ubicaciones.map(x=>`<div class="lrow"><span class="nom"><b>${esc(x.nombre)}</b><br><small class="muted">${n(x.id)} artículos${x.centro_sap?' · centro '+esc(x.centro_sap):''}${x.del_almacen?' · se cuenta desde Almacén':''}</small></span>
-        <button class="btn-link" onclick="verUbicacion('${x.id}')">Artículos</button>
-        <button class="btn-link" onclick="importarEnUbicacion('${x.id}',false)">Importar</button>
-        <button class="btn-link" onclick="editarUbicacionInv('${x.id}')">Editar</button></div>`).join('')||'<div class="lrow muted">Sin ubicaciones todavía</div>'}
-      <div class="add-row"><input type="text" id="nueva-ubic" placeholder="Nueva ubicación (p. ej. Barra)" onkeydown="if(event.key==='Enter')crearUbicacion()">
-        <button class="btn btn-azul btn-sm" onclick="crearUbicacion()">+ Añadir</button></div></div>`:''}${ajMermas}`;
+        <button class="btn-link" data-click="verUbicacion('${x.id}')">Artículos</button>
+        <button class="btn-link" data-click="importarEnUbicacion('${x.id}',false)">Importar</button>
+        <button class="btn-link" data-click="editarUbicacionInv('${x.id}')">Editar</button></div>`).join('')||'<div class="lrow muted">Sin ubicaciones todavía</div>'}
+      <div class="add-row"><input type="text" id="nueva-ubic" placeholder="Nueva ubicación (p. ej. Barra)" data-enter="crearUbicacion()">
+        <button class="btn btn-azul btn-sm" data-click="crearUbicacion()">+ Añadir</button></div></div>`:''}${ajMermas}`;
 }
 async function guardarCentro(){
   const c=$('aj-centro').value.trim();
@@ -614,7 +614,7 @@ async function verUbicacion(id){
   const porArea={};(data||[]).forEach(x=>{(porArea[x.area]=porArea[x.area]||[]).push(x)});
   const v=await dialogo({html:`<b>${esc(u.nombre)} · ${new Set((data||[]).map(x=>x.articulo_id)).size} artículos</b><div class="ss-lista" style="text-align:left;max-height:50vh;overflow:auto;margin-top:10px">
       ${Object.keys(porArea).map(a=>`<div class="rarea">${esc(a)}</div>`+porArea[a].map(x=>`<div class="ss-fila"><span>${esc(x.articulos?.nombre||'?')}<small class="muted">${x.articulos?.id_sap?'SAP '+esc(x.articulos.id_sap):''}</small></span>
-        <button class="btn-link" onclick="quitarDeUbicacion('${x.id}','${id}')">Quitar</button></div>`).join('')).join('')||'<p class="muted">Sin artículos. Impórtalos desde Excel o añade uno.</p>'}</div>
+        <button class="btn-link" data-click="quitarDeUbicacion('${x.id}','${id}')">Quitar</button></div>`).join('')).join('')||'<p class="muted">Sin artículos. Impórtalos desde Excel o añade uno.</p>'}</div>
       <div style="display:flex;gap:6px;margin-top:10px"><input id="vu-nom" class="dlg-campo" list="vu-lista" placeholder="Artículo" style="flex:2;margin:0"><input id="vu-area" class="dlg-campo" placeholder="Área" style="flex:1;margin:0"></div>
       <datalist id="vu-lista">${(DB.articulos||[]).map(a=>`<option value="${esc(a.nombre)}">`).join('')}</datalist>`,
     botones:[{texto:'Cerrar',valor:null},{texto:'Añadir artículo',valor:'add',clase:'btn-azul'}]});

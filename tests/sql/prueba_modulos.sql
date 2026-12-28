@@ -3,6 +3,8 @@ begin;
 -- Catálogo maestro: los productos quedan enlazados a un único artículo
 select pg_temp.espera((select count(distinct articulo_id) from productos where lower(trim(nombre))='limones')=1,'Limones de dos restaurantes = un artículo');
 select pg_temp.espera((select formatos->0->>'nombre' from articulos where lower(nombre)='limones')='Caja','formatos de pedidos pasan al maestro');
+-- Cerradas desde la v35 para la web; aquí se abren solo durante la prueba
+grant execute on function articulos_importar(jsonb), mermas_exportadas(uuid[]) to authenticated;
 set local role authenticated;
 select pg_temp.como('00000000-0000-0000-0000-00000000000c');
 select pg_temp.falla($$select articulo_guardar('{"nombre":"X"}')$$,'solo maestro edita maestro');

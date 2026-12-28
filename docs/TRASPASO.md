@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 26/12/2026 (web v34, base v30, caché `pedidos-v68`, apps 1.2.0).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 28/12/2026 (web y base v35, caché `pedidos-v69`, apps 1.2.0).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -53,11 +53,12 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 ## 0. Empieza por aquí
 
 **Cómo está hoy**
-- Todo lo pedido está hecho: web **v34** (caché `pedidos-v68`) y base de datos **v30** publicadas, y apps **1.2.0** compiladas. No hay nada a medias.
+- Todo lo pedido está hecho: web **v35** (caché `pedidos-v69`) y base de datos **v35** publicadas, y apps **1.2.0** compiladas. No hay nada a medias.
 - **Lo último (26/12):**
   - **Bitácora (v31, v32 y v34):** tareas próximas y calendario en «Mes», y cumplimiento general y personal en «Gerente». Para que cuente el personal, cada tarea debe llevar relleno «Para quién»: en Reserva Ibérica, 17 de las 24 no lo llevan.
   - **Logo definitivo (v33)** en la web y en las apps.
   - **Apps 1.2.0** de Windows, Mac y Android, con firma fija de Android. Los archivos están comprobados, pero **falta abrirlas en dispositivos reales** (pendiente 1c).
+- **Seguridad (v35, 28/12):** los botones ya no llevan código en el HTML (`js/acciones.js`), los ajustes dependen solo del permiso «personalizar» (sin PIN), se avisa si una contraseña sale en filtraciones conocidas y hay una prueba de separación entre dos restaurantes que recorre todas las tablas.
 - **Seguridad (v28, v29 y v30, 22/12):** fases 1, 2 y 3 aplicadas y publicadas. Faltan los pasos de Brandon (punto 1 de la sección 9). Protocolos: https://claude.ai/artifact/C7HX1oXW1H2Hvaqa4ePqgo (privado). La lista de riesgos está en el chat de seguridad del 22/12, **no aquí: el repositorio es público** y no se describen fallos sin cerrar.
 - **Contar áreas distintas a la vez** en Inventarios (v27): **falta probarlo con dos dispositivos reales**. Todos los dispositivos tienen que cerrar y abrir la app.
 - **Pantalla de inicio** nueva (propuesta A, 22/12), con la Bitácora como lo principal. Si Brandon quiere volver a la anterior: revertir `e8359bc` y subir la caché; no toca datos.
@@ -169,6 +170,9 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 | Archivo | Contenido |
 |---|---|
+| `marco.js` | Se carga el primero: la app no se usa dentro de otra página. Apunta lo que trae el navegador (`DE_SERIE`), que los botones no pueden llamar. |
+| `acciones.js` | Botones y campos: lee `data-click`, `data-change`, `data-input`, `data-submit` y `data-enter`, y llama a la función. También las acciones pequeñas de cada pantalla. |
+| `arranque.js` | Se carga el último: llama a `iniciar()`. |
 | `modulos.js` | Entrada: «¿Quién eres?» y pantalla de inicio. «Cargado en SAP» y unidades SAP. Catálogo maestro con importación segura e historial. Ubicaciones. Utilidades de Excel. |
 | `inventarios.js` | Inventarios. |
 | `mermas.js` | Mermas. |
@@ -187,9 +191,9 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | `catalogo.js` | Excel oficial del catálogo (Articulos + Surtido + Inventario): importar con vista previa, descargar en el mismo formato y plantilla vacía. |
 | `dospasos.js` | Verificación en dos pasos: activar, pedir el código al entrar, quitar y móvil perdido. |
 
-Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
+**No se escribe código en el HTML** (ni `onclick` ni `<script>` con contenido): la política de la web lo bloquea. `web/_headers` tiene las cabeceras de seguridad para un alojamiento que las admita; GitHub Pages lo ignora.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real (v30 el 22/12; la v26 es solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25 → v27 → v28 → v29 → v30**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
+**SQL** (`supabase/`). **Todo está aplicado en la base real (v35 el 28/12; la v26 y de la v31 a la v34 son solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25 → v27 → v28 → v29 → v30 → v35**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
 
 | Archivo | Contenido |
 |---|---|
@@ -218,6 +222,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 | `v28_seguridad_sesiones.sql` | Seguridad, fase 1. `yo()` = la cuenta que llama solo si su sesión sigue abierta: **las comprobaciones de permisos usan `yo()`, no `auth.uid()`**. `sesion_vigente()`, `cerrar_sesiones()` (al cambiar la contraseña o bloquear). Nombre y tipo de la cuenta en `raw_app_meta_data`. `items_validos()` revisa los artículos de pedidos, albaranes y habituales. `crear_mi_restaurante` ya no se puede llamar desde la app. `permiso()` en plpgsql, con las mismas reglas. |
 | `v29_cuentas.sql` | Seguridad, fase 2. Verificación en dos pasos: `yo()` pide el código a quien la tiene activada; `admin_dos_pasos`, `admin_quitar_dos_pasos`. `clave_segura()`: 10 caracteres o más, sin el usuario ni palabras fáciles. `push_guardar()`: un dispositivo pasa a la cuenta que entra. Rol `copias`: solo lectura, sin acceso hasta que Brandon le ponga contraseña. |
 | `v30_publico.sql` | Seguridad, fase 3. `demasiados_intentos()` y límite por conexión en el alta; `alta_solicitar` contesta igual tenga o no cuenta ese correo. Bucket `mermas` privado: las fotos se ven con enlaces que caducan. |
+| `v35_cierres.sql` | Cierra a la API las funciones que la web no llama (la base las sigue usando por dentro) y los permisos de tabla de serie que no se usan. `guardar_ajustes` pide solo el permiso «personalizar»: los parámetros del PIN siguen por compatibilidad, pero no hacen nada. **No quitar el permiso** a `permiso`, `puede_acceder`, `bitacora_permiso`, `es_superadmin`, `es_de_la_plataforma`, `ve_traspaso`, `puede_foto`, `puede_foto_merma`, `yo` ni `nombre_usuario`: las usan las reglas de acceso. |
 | `datos/2026-12-14b_surtido_v4.sql` | Surtido del «Catalogo maestro Wareorders v4» (formato nuevo con AREA_PEDIDOS y AREA_MERMAS). Copia previa en `respaldo.*_20261214b`. |
 | `datos/2026-12-14_catalogo_maestro.sql` | Carga del catálogo maestro (borrador 3) del 14/12. Copia lo anterior en el esquema `respaldo` (tablas `*_20261214`), borra el catálogo viejo y carga 655 artículos y 1.299 productos. |
 | `v12_inventario_persona.sql` | `inventario_lineas.persona` y `inventario_contar(…, p_persona)`: cada recuento guarda quién lo contó («¿Quién eres?»); sale en la fila y en el Excel («Contado por»). |
@@ -509,7 +514,7 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
 
 - **Base de datos:**
   - Cada cambio va en un archivo `supabase/vN_*.sql` idempotente, que se pueda ejecutar dos veces.
-  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v30 dos veces y ejecuta cada `tests/sql/prueba_*.sql`.
+  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v35 dos veces y ejecuta cada `tests/sql/prueba_*.sql`. `prueba_dos_restaurantes.sql` pone una fila en cada tabla y comprueba que nadie del otro restaurante la ve ni la toca; las tablas nuevas con `restaurante_id` entran solas.
   - Después se aplica en la base real con el conector de Supabase (`apply_migration`), con el OK de Brandon.
   - Al terminar se revisan los avisos de seguridad (`get_advisors`).
 - **Web.** Las pruebas cargan `web/index.html` en Chromium con Playwright y sustituyen `vendor/supabase.js` por `tests/web/mock_supabase.js` (un Supabase en memoria). Son estas:
@@ -538,10 +543,11 @@ Al final de `index.html`, un `<script>` corto de arranque llama a `iniciar()`.
   | `tests/web/prueba_seguridad.py` | Importación con un Excel real (necesita `openpyxl`), historial, bloqueo y cambiar mi contraseña |
   | `tests/web/prueba_seguridad_datos.py` | Ningún dato escrito por un usuario se ejecuta en la pantalla de otro; vuelta a la entrada si se cierra la sesión |
   | `tests/web/prueba_dos_pasos.py` | Verificación en dos pasos y registro de los avisos |
+  | `tests/web/prueba_acciones.py` | Botones sin código en el HTML, qué se puede llamar desde ellos y contraseñas filtradas |
   | `tests/web/prueba_politica.py` | Política de seguridad de la web por http, incrustación, fotos privadas y Excel |
 
-- **Al escribir pantallas:** todo dato va con `esc()`, también números y colores. Dentro de un `onclick`, el texto va con `jsTxt()` (ya pone las comillas), nunca con `'${esc(x)}'`. Las fotos de mermas y averías se pintan con `data-foto` en vez de `src` (son privadas).
-- **Servicios externos:** `index.html` lleva una política (CSP) que solo deja cargar código propio y hablar con Supabase. Si se añade un servicio, hay que ponerlo ahí o no funcionará.
+- **Al escribir pantallas:** todo dato va con `esc()`, también números y colores. Los botones se escriben `data-click="funcion('dato',3,this.value)"`, solo con llamadas y datos sencillos; para algo más, se crea una función en `acciones.js`. Dentro de esos atributos, el texto va con `jsTxt()` (ya pone las comillas), nunca con `'${esc(x)}'`. Las fotos de mermas y averías se pintan con `data-foto` en vez de `src` (son privadas).
+- **Servicios externos:** `index.html` lleva una política (CSP) que solo deja cargar código propio y hablar con Supabase y con `api.pwnedpasswords.com` (contraseñas filtradas: gratis, sin clave; solo recibe 5 caracteres de la huella). Si se añade un servicio, hay que ponerlo ahí o no funcionará.
 - **Para un chat nuevo:**
   - El repositorio es público: se clona sin permisos. Para subir cambios hay que añadirlo a la sesión con permiso de escritura.
   - Antes de importar datos, ensayarlos en un Postgres local con una copia de los datos reales (así se vieron los 33 nombres cortados del 22/12).
@@ -646,6 +652,12 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 ---
 
 ## 10. Cambios
+
+### 28/12/2026
+
+| Commit | Cambio |
+|---|---|
+| (este) | **v35:** seguridad. Botones sin código en el HTML y política sin `unsafe-inline` en los scripts, ajustes sin PIN, aviso de contraseñas filtradas, funciones que la web no usa cerradas y prueba de separación entre dos restaurantes. Caché `pedidos-v69`. |
 
 ### 26/12/2026
 

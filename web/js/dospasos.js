@@ -65,7 +65,7 @@ async function ofrecerDosPasos(){
   let f;try{f=await factorDosPasos()}catch(e){return}
   if(f||!$('lz-dos'))return;
   $('lz-dos').innerHTML=`<div class="lz-push">${I('shield')}<span><b>Protege tu cuenta</b><small>Tu cuenta abre varios restaurantes. Añade un código del móvil al entrar.</small></span>
-    <span class="lz-push-b"><button class="btn btn-azul btn-sm" onclick="activarDosPasos()">Activar</button><button class="btn-link" onclick="lsSet('dos_luego',Date.now());$('lz-dos').innerHTML=''">Ahora no</button></span></div>`;
+    <span class="lz-push-b"><button class="btn btn-azul btn-sm" data-click="activarDosPasos()">Activar</button><button class="btn-link" data-click="quitarAviso('dos_luego','lz-dos')">Ahora no</button></span></div>`;
 }
 // Administración: alguien ha perdido el móvil
 async function quitarDosPasosDe(usuario){

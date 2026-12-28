@@ -22,7 +22,7 @@ with sync_playwright() as p:
 
   # Todos los archivos del núcleo y de Pedidos cargan y definen sus funciones
   pg,errs=pagina(b)
-  faltan=pg.evaluate("['iniciar','goTab','abrirMiRestaurante','guardarDev','enviarCola','cargarFaltantes','renderAlmacen','hoyISO','desbloquear','abrirEscaner','idsInformes','editarUbicacion','editarUbicacionInv','esRed','nuevoId','fmtNum'].filter(f=>typeof window[f]!=='function')")
+  faltan=pg.evaluate("['iniciar','goTab','abrirMiRestaurante','guardarDev','enviarCola','cargarFaltantes','renderAlmacen','hoyISO','abrirEscaner','idsInformes','editarUbicacion','editarUbicacionInv','esRed','nuevoId','fmtNum'].filter(f=>typeof window[f]!=='function')")
   espera(not faltan,'funciones globales definidas '+str(faltan))
 
   # Maestro en Bar Uno → Pedidos: barra superior en móvil

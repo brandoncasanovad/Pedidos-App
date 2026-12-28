@@ -32,14 +32,14 @@ async function hojaEnlacesRestaurante(){
   const pend=L.filter(e=>e.estado==='pendiente'),acep=L.filter(e=>e.estado==='aceptado');
   const fila=e=>`<div class="enl-fila"><span class="enl-ico">${I(e.tipo==='almacen'?'warehouse':'user')}</span>
       <span class="enl-txt"><b>${esc(e.quien)}</b><small>${e.tipo==='almacen'?'Almacén':'Supervisor'} · ${e.estado==='pendiente'?'lo pidió '+esc(e.solicitado_por||'')+' el '+fechaEnlace(e.solicitado_at):'enlazado desde el '+fechaEnlace(e.resuelto_at)}</small></span>
-      ${e.estado==='pendiente'?`<span class="enl-acc"><button class="btn btn-borde btn-sm" onclick="responderEnlace('${e.id}',false)">Rechazar</button><button class="btn btn-verde btn-sm" onclick="responderEnlace('${e.id}',true)">${I('check')} Aceptar</button></span>`
-        :`<button class="btn-link enl-quitar" onclick="quitarEnlace('${e.id}',${jsTxt(e.quien)},false)">Quitar</button>`}</div>`;
+      ${e.estado==='pendiente'?`<span class="enl-acc"><button class="btn btn-borde btn-sm" data-click="responderEnlace('${e.id}',false)">Rechazar</button><button class="btn btn-verde btn-sm" data-click="responderEnlace('${e.id}',true)">${I('check')} Aceptar</button></span>`
+        :`<button class="btn-link enl-quitar" data-click="quitarEnlace('${e.id}',${jsTxt(e.quien)},false)">Quitar</button>`}</div>`;
   abrirHoja(`<div class="hoja-cab"><span class="hoja-avatar">${I('link')}</span><span class="hoja-quien"><b>Enlaces de ${esc(R.nombre)}</b><small>Almacenes y supervisores con acceso</small></span>
-      <button class="hoja-cerrar" onclick="cerrarHoja()" aria-label="Cerrar">${I('x')}</button></div>
+      <button class="hoja-cerrar" data-click="cerrarHoja()" aria-label="Cerrar">${I('x')}</button></div>
     <div class="hoja-sec"><span class="hoja-sec-t">Código de enlace</span><div class="hoja-grupo enl-codigo">
       <span class="enl-cod" id="enl-cod">${esc(c.data)}</span>
       <p class="muted">Dáselo solo al almacén o al supervisor que deba trabajar con ${esc(R.nombre)}. Con él te piden el enlace y tú decides si lo aceptas.</p>
-      <div class="enl-acc"><button class="btn btn-borde btn-sm" onclick="copiarCodigoEnlace()">${I('copy')} Copiar</button><button class="btn btn-borde btn-sm" onclick="regenerarCodigoEnlace()">${I('refresh')} Generar uno nuevo</button></div>
+      <div class="enl-acc"><button class="btn btn-borde btn-sm" data-click="copiarCodigoEnlace()">${I('copy')} Copiar</button><button class="btn btn-borde btn-sm" data-click="regenerarCodigoEnlace()">${I('refresh')} Generar uno nuevo</button></div>
     </div></div>
     <div class="hoja-sec"><span class="hoja-sec-t">Solicitudes${pend.length?` (${pend.length})`:''}</span><div class="hoja-grupo">${pend.map(fila).join('')||'<p class="enl-vacio muted">No hay solicitudes pendientes</p>'}</div></div>
     <div class="hoja-sec"><span class="hoja-sec-t">Enlazados</span><div class="hoja-grupo">${acep.map(fila).join('')||'<p class="enl-vacio muted">Ningún almacén ni supervisor enlazado</p>'}</div></div>`);
@@ -81,19 +81,19 @@ async function hojaMisEnlaces(){
   const L=(data||{}).mios||[];
   const quien=tipoCuenta()==='almacen'&&UI.rol?.almacen?UI.rol.almacen.nombre:UI.cuenta;
   abrirHoja(`<div class="hoja-cab"><span class="hoja-avatar">${I('link')}</span><span class="hoja-quien"><b>Restaurantes enlazados</b><small>${esc(quien||'')} · ${nombreTipo(tipoCuenta())}</small></span>
-      <button class="hoja-cerrar" onclick="cerrarHoja()" aria-label="Cerrar">${I('x')}</button></div>
+      <button class="hoja-cerrar" data-click="cerrarHoja()" aria-label="Cerrar">${I('x')}</button></div>
     ${htmlEnlazar('h-cod')}
     <div class="hoja-sec"><span class="hoja-sec-t">Tus restaurantes</span><div class="hoja-grupo">${L.map(e=>`<div class="enl-fila">
         <span class="enl-ico" style="background:${esc(e.color||'#334155')}">${e.logo_url?`<img src="${esc(e.logo_url)}" alt="">`:esc((e.restaurante||'?').slice(0,1))}</span>
         <span class="enl-txt"><b>${esc(e.restaurante)}</b><small>${textoEstado(e.estado)}</small></span>
-        <button class="btn-link enl-quitar" onclick="quitarEnlace('${e.id}',${jsTxt(e.restaurante)},true)">${e.estado==='pendiente'?'Cancelar':'Quitar'}</button></div>`).join('')
+        <button class="btn-link enl-quitar" data-click="quitarEnlace('${e.id}',${jsTxt(e.restaurante)},true)">${e.estado==='pendiente'?'Cancelar':'Quitar'}</button></div>`).join('')
       ||'<p class="enl-vacio muted">Aún no tienes restaurantes enlazados</p>'}</div></div>`);
 }
 function htmlEnlazar(id){
   return `<div class="hoja-sec"><span class="hoja-sec-t">Enlazar un restaurante</span><div class="hoja-grupo enl-codigo">
     <p class="muted">Pide el código al responsable del restaurante. Cuando lo escribas, le llegará tu solicitud y tendrás acceso en cuanto la acepte.</p>
-    <div class="enl-meter"><label class="sr-only" for="${id}">Código de enlace</label><input type="text" id="${id}" placeholder="XXXX-XXXX" maxlength="9" autocapitalize="characters" autocomplete="off" spellcheck="false" oninput="formatoCodigo(this)" onkeydown="if(event.key==='Enter')enlazarConCodigo('${id}')">
-    <button class="btn btn-azul btn-sm" id="${id}-b" onclick="enlazarConCodigo('${id}')">${I('link')} Enlazar</button></div></div></div>`;
+    <div class="enl-meter"><label class="sr-only" for="${id}">Código de enlace</label><input type="text" id="${id}" placeholder="XXXX-XXXX" maxlength="9" autocapitalize="characters" autocomplete="off" spellcheck="false" data-input="formatoCodigo(this)" data-enter="enlazarConCodigo('${id}')">
+    <button class="btn btn-azul btn-sm" id="${id}-b" data-click="enlazarConCodigo('${id}')">${I('link')} Enlazar</button></div></div></div>`;
 }
 function formatoCodigo(inp){
   const v=inp.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);

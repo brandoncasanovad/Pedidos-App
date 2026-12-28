@@ -123,9 +123,9 @@ function htmlAbiertosInv(ubic){
   const L=areasLibresInv();
   return `<div class="card bi-lista"><h3>${I('users')} Se está contando en ${esc(ubic.nombre||'')}</h3>
       ${INV.abiertos.map(x=>`<div class="bi-fila"><span class="bi-txt"><b>${esc((x.areas||[]).join(', '))}</b><small>${x.quien&&x.quien.length?esc(x.quien.join(', ')):'Empezado por '+esc(corto86(x.creado_por||''))} · desde ${fechaCorta(x.creado)}${x.n!=null?' · '+x.n+(x.n===1?' línea contada':' líneas contadas'):''}${x.estado==='revision'?' · en revisión':''}</small></span>
-        <button class="btn btn-borde btn-sm" onclick="entrarInv('${x.id}')">Entrar</button></div>`).join('')}</div>
+        <button class="btn btn-borde btn-sm" data-click="entrarInv('${x.id}')">Entrar</button></div>`).join('')}</div>
     <div class="card card-pad iv-empezar">${L.length?`<h3>¿Vas a contar otra área?</h3><p class="muted">Quedan libres: ${esc(L.join(', '))}. Tu recuento va aparte y se cierra por separado.</p>
-      <button class="btn btn-azul" onclick="empezarInventario('parcial')">${I('clipboard')} Contar otra área</button>`:'<h3>Todas las áreas se están contando</h3><p class="muted">Entra en una de ellas para ayudar.</p>'}</div>`;
+      <button class="btn btn-azul" data-click="empezarInventario('parcial')">${I('clipboard')} Contar otra área</button>`:'<h3>Todas las áreas se están contando</h3><p class="muted">Entra en una de ellas para ayudar.</p>'}</div>`;
 }
 function suscribirInv(){
   INV.canal=sb.channel('inv-'+INV.inv.id)
@@ -159,9 +159,9 @@ function renderInventario(){
   if(!INV.ubics.length&&enAlm()){c.innerHTML=`<div class="empty"><span class="ico">${I('clipboard')}</span>${esc(RM.nombre)} no tiene todavía productos que contar en el almacén.</div>`;return}
   if(!INV.ubics.length){
     c.innerHTML=`<div class="empty"><span class="ico">${I('clipboard')}</span>No hay ubicaciones de inventario en ${esc(RM.nombre)}.<br>
-      ${(UI.P||{}).catalogo?`<button class="btn btn-azul btn-sm" style="margin:14px auto 0" onclick="goTab(3)">Crear ubicaciones en Ajustes</button>`:'Pide al responsable que las cree en Ajustes.'}</div>`;return;
+      ${(UI.P||{}).catalogo?`<button class="btn btn-azul btn-sm" style="margin:14px auto 0" data-click="goTab(3)">Crear ubicaciones en Ajustes</button>`:'Pide al responsable que las cree en Ajustes.'}</div>`;return;
   }
-  const chips=enAlm()?'':`<div class="chips">${INV.ubics.map(u=>`<button class="chip ${u.id===INV.ubic?'active':''}" onclick="elegirUbicacionInv('${u.id}')">${esc(u.nombre)}</button>`).join('')}</div>`;
+  const chips=enAlm()?'':`<div class="chips">${INV.ubics.map(u=>`<button class="chip ${u.id===INV.ubic?'active':''}" data-click="elegirUbicacionInv('${u.id}')">${esc(u.nombre)}</button>`).join('')}</div>`;
   const ubic=INV.ubics.find(u=>u.id===INV.ubic)||{};
   if(!INV.inv){
     const dot=$('dot-inv');if(dot)dot.style.display='none';
@@ -169,8 +169,8 @@ function renderInventario(){
     const areas=[...new Set(INV.surtido.map(x=>x.area||'General'))];
     c.innerHTML=chips+(INV.surtido.length?`<div class="card card-pad iv-empezar"><h3>${esc(ubic.nombre||'')}: no hay inventario abierto</h3>
       <p class="muted">${new Set(INV.surtido.map(x=>x.articulo_id)).size} artículos en ${areas.length} ${areas.length===1?'área':'áreas'}: ${esc(areas.join(', '))}.</p>
-      <button class="btn btn-azul" onclick="empezarInventario('completo')">${I('clipboard')} Empezar inventario completo</button>
-      <button class="btn btn-borde" style="margin-top:8px" onclick="empezarInventario('parcial')">Inventario parcial (elegir áreas)</button></div>`
+      <button class="btn btn-azul" data-click="empezarInventario('completo')">${I('clipboard')} Empezar inventario completo</button>
+      <button class="btn btn-borde" style="margin-top:8px" data-click="empezarInventario('parcial')">Inventario parcial (elegir áreas)</button></div>`
       :enAlm()?`<div class="empty">${esc(RM.nombre)} no tiene productos que contar en el almacén.</div>`:`<div class="empty">Esta ubicación no tiene artículos.${(UI.P||{}).catalogo?'<br>Añádelos en Ajustes → Ubicaciones de inventario.':''}</div>`);
     return;
   }
@@ -182,15 +182,15 @@ function renderInventario(){
         <small>Empezado ${fechaCorta(i.creado)}${i.creado_por?' por '+esc(corto86(i.creado_por)):''}</small>
         <div class="iv-prog"><div id="iv-prog-bar"></div></div><small id="iv-prog-txt"></small><small id="iv-cola"></small></div>
       <div class="iv-barra-acc">
-        ${i.estado==='abierto'?`<button class="btn btn-sm iv-btn-claro" onclick="estadoInv('revision')">Pasar a revisión</button>`
-          :`<button class="btn btn-sm iv-btn-claro" onclick="estadoInv('abierto')">Seguir contando</button><button class="btn btn-sm iv-btn-claro" onclick="cerrarInventario()">${I('lock')} Cerrar y exportar</button>`}
-        <button class="btn-link iv-anular" onclick="estadoInv('anulado')">Anular</button></div></div>
+        ${i.estado==='abierto'?`<button class="btn btn-sm iv-btn-claro" data-click="estadoInv('revision')">Pasar a revisión</button>`
+          :`<button class="btn btn-sm iv-btn-claro" data-click="estadoInv('abierto')">Seguir contando</button><button class="btn btn-sm iv-btn-claro" data-click="cerrarInventario()">${I('lock')} Cerrar y exportar</button>`}
+        <button class="btn-link iv-anular" data-click="estadoInv('anulado')">Anular</button></div></div>
     ${i.tipo==='parcial'?`<div class="cola-aviso" id="iv-parcial"><span><b>Parcial: solo ${esc(areas.join(', '))}.</b> Las demás áreas se pueden contar aparte a la vez.</span></div>
-      <div class="iv-otras"><button class="btn btn-borde btn-sm" onclick="salirInv()">${I('swap')} Contar otra área</button>${areasLibresInv().length?'<button class="btn btn-borde btn-sm" onclick="anadirAreasInv()">Añadir áreas a este</button>':''}</div>`:''}
+      <div class="iv-otras"><button class="btn btn-borde btn-sm" data-click="salirInv()">${I('swap')} Contar otra área</button>${areasLibresInv().length?'<button class="btn btn-borde btn-sm" data-click="anadirAreasInv()">Añadir áreas a este</button>':''}</div>`:''}
     ${i.estado==='revision'?'<div id="iv-revision"><div class="card card-pad muted">Preparando la revisión…</div></div>':''}
-    <div class="chips" id="iv-filtro">${['todos','sin','contados'].map(f=>`<button class="chip ${INV.filtro===f?'active':''}" onclick="INV.filtro='${f}';renderListaInv()">${{todos:'Todos',sin:'Sin contar',contados:'Contados'}[f]}</button>`).join('')}</div>
-    <div class="chips">${areas.length>1?`<button class="chip ${!INV.area?'active':''}" onclick="INV.area=null;renderInventario()">Todas las áreas</button>`:''}${areas.map(a=>`<button class="chip ${INV.area===a?'active':''}" data-a="${esc(a)}" onclick="INV.area=this.dataset.a;renderInventario()">${esc(a)}</button>`).join('')}</div>
-    <input type="search" class="buscar" id="iv-busca" placeholder="Buscar por nombre, ID SAP, código o escanear…" value="${esc(INV.busca)}" oninput="INV.busca=this.value;renderListaInv()" onkeydown="if(event.key==='Enter')escanearInv(this.value)">
+    <div class="chips" id="iv-filtro">${['todos','sin','contados'].map(f=>`<button class="chip ${INV.filtro===f?'active':''}" data-click="filtrarInv('${f}')">${{todos:'Todos',sin:'Sin contar',contados:'Contados'}[f]}</button>`).join('')}</div>
+    <div class="chips">${areas.length>1?`<button class="chip ${!INV.area?'active':''}" data-click="areaInv(null)">Todas las áreas</button>`:''}${areas.map(a=>`<button class="chip ${INV.area===a?'active':''}" data-a="${esc(a)}" data-click="areaInv(this.dataset.a)">${esc(a)}</button>`).join('')}</div>
+    <input type="search" class="buscar" id="iv-busca" placeholder="Buscar por nombre, ID SAP, código o escanear…" value="${esc(INV.busca)}" data-input="buscarInv(this.value)" data-enter="escanearInv(this.value)">
     <div id="iv-lista"></div>`;
   renderListaInv();pintarProgresoInv();pintarColaInv();
   if(i.estado==='revision')pintarRevisionInv();
@@ -224,11 +224,11 @@ function filaInv(x){
   return `<div class="iv-fila ${l?(ss?'iv-sin':'iv-ok'):''}">
     <div class="iv-txt"><b>${esc(a.nombre)}</b><small>${[a.id_sap?'SAP '+esc(a.id_sap):'',a.codigo?esc(a.codigo):'',l&&(l.persona||l.actualizado_por)&&!(l.persona?norm(l.persona)===norm(DEV.persona||''):l.actualizado_por===UI.cuenta)?'Contado por '+esc(l.persona||corto86(l.actualizado_por)):''].filter(Boolean).join(' · ')}</small></div>
     <div class="iv-ctrl">
-      <select class="iv-fmt" onchange="formatoInv('${aid}',this)" ${bloq||ss?'disabled':''}>${opts}</select>
-      <div class="iv-qty"><button onclick="sumarInv('${aid}',-1)" ${bloq||ss?'disabled':''}>−</button>
-        <input id="ivq_${aid}" type="text" inputmode="decimal" value="${val}" placeholder="0" ${bloq||ss?'disabled':''} oninput="this.value=this.value.replace(/[^0-9.,]/g,'');ponerInv('${aid}',this.value)">
-        <button onclick="sumarInv('${aid}',1)" ${bloq||ss?'disabled':''}>+</button></div>
-      <button class="iv-ss ${ss?'on':''}" onclick="sinStockInv('${aid}')" ${bloq?'disabled':''} title="No hay ninguno">Sin stock</button>
+      <select class="iv-fmt" data-change="formatoInv('${aid}',this)" ${bloq||ss?'disabled':''}>${opts}</select>
+      <div class="iv-qty"><button data-click="sumarInv('${aid}',-1)" ${bloq||ss?'disabled':''}>−</button>
+        <input id="ivq_${aid}" type="text" inputmode="decimal" value="${val}" placeholder="0" ${bloq||ss?'disabled':''} data-input="teclearInv('${aid}',this)">
+        <button data-click="sumarInv('${aid}',1)" ${bloq||ss?'disabled':''}>+</button></div>
+      <button class="iv-ss ${ss?'on':''}" data-click="sinStockInv('${aid}')" ${bloq?'disabled':''} title="No hay ninguno">Sin stock</button>
     </div></div>`;
 }
 function pintarFilaInv(aid){const x=filaSurtido(aid),el=$('ivr_'+aid);if(x&&el)el.innerHTML=filaInv(x)}
@@ -452,17 +452,17 @@ function renderHistoricoInv(){
   const f=INV.fHist||'';const U=(INV.hist||[]).filter(i=>!f||i.ubicacion_id===f),listo=i=>i.estado==='cerrado',L=U.filter(i=>pasaSap(i,listo(i)));
   const ubs=[...new Map((INV.hist||[]).map(i=>[i.ubicacion_id,i.ubicacion_nombre])).entries()];
   const resp=(UI.P||{}).catalogo||UI.rol?.superadmin;
-  c.innerHTML=`<div class="filtros"><select onchange="INV.fHist=this.value;renderHistoricoInv()"><option value="">Todas las ubicaciones</option>${ubs.map(([id,n])=>`<option value="${id}" ${id===f?'selected':''}>${esc(n)}</option>`).join('')}</select></div>${chipsSap('inventario',U.filter(i=>listo(i)&&!i.sap_at).length)}
+  c.innerHTML=`<div class="filtros"><select data-change="filtrarHistInv(this.value)"><option value="">Todas las ubicaciones</option>${ubs.map(([id,n])=>`<option value="${id}" ${id===f?'selected':''}>${esc(n)}</option>`).join('')}</select></div>${chipsSap('inventario',U.filter(i=>listo(i)&&!i.sap_at).length)}
     ${L.map(i=>{const[et,ec]=ESTADO_INV[i.estado];return `<div class="card${claseSap(i)}"><div class="iv-hist">
       <div class="iv-hist-txt"><b>${esc(i.ubicacion_nombre||'')} · ${fechaInv(i.fecha)}</b> <span class="badge ${ec}">${et}</span>${i.tipo==='parcial'?` <span class="badge">Parcial${(i.areas||[]).length?': '+esc(i.areas.join(', ')):''}</span>`:''}
         <small>${i.cerrado_por?'Cerrado por '+esc(corto86(i.cerrado_por))+' · '+fechaCorta(i.cerrado_at):i.creado_por?'Empezado por '+esc(corto86(i.creado_por)):''}${i.exportado_at?' · exportado '+fechaCorta(i.exportado_at):''}${i.reabierto_por?' · reabierto por '+esc(corto86(i.reabierto_por)):''}${i.anulado_por?' · anulado por '+esc(corto86(i.anulado_por)):''}</small></div>
       <div class="iv-hist-acc">
-        <button class="btn-link" onclick="verInventario('${i.id}')">Ver</button>
-        <button class="btn-link" onclick="tablaInventario('${i.id}')">${I('grid')} Tabla</button>
-        ${i.estado==='cerrado'?`<button class="btn btn-borde btn-sm" onclick="exportarInventario('${i.id}')">${I('download')} Excel</button>`:''}
-        ${i.estado==='cerrado'&&resp?`<button class="btn-link" onclick="reabrirInv('${i.id}')">Reabrir</button>`:''}
-        ${i.estado==='cerrado'&&resp?`<button class="btn-link rojo" onclick="anularInvHist('${i.id}')">Anular</button>`:''}
-        ${puedeBorrarHist()&&i.estado!=='abierto'?`<button class="btn-link rojo" onclick="borrarHistorico('inventario','${i.id}',${jsTxt('el inventario de '+(i.ubicacion_nombre||'')+' del '+fechaInv(i.fecha))},cargarHistoricoInv)">${I('trash')} Borrar</button>`:''}</div></div>${pieSap('inventario',i,listo(i))}</div>`}).join('')||`<div class="empty">${U.length?'Nada en este filtro.':'Todavía no hay inventarios.'}</div>`}`;
+        <button class="btn-link" data-click="verInventario('${i.id}')">Ver</button>
+        <button class="btn-link" data-click="tablaInventario('${i.id}')">${I('grid')} Tabla</button>
+        ${i.estado==='cerrado'?`<button class="btn btn-borde btn-sm" data-click="exportarInventario('${i.id}')">${I('download')} Excel</button>`:''}
+        ${i.estado==='cerrado'&&resp?`<button class="btn-link" data-click="reabrirInv('${i.id}')">Reabrir</button>`:''}
+        ${i.estado==='cerrado'&&resp?`<button class="btn-link rojo" data-click="anularInvHist('${i.id}')">Anular</button>`:''}
+        ${puedeBorrarHist()&&i.estado!=='abierto'?`<button class="btn-link rojo" data-click="borrarHistInv('${i.id}',${jsTxt('el inventario de '+(i.ubicacion_nombre||'')+' del '+fechaInv(i.fecha))})">${I('trash')} Borrar</button>`:''}</div></div>${pieSap('inventario',i,listo(i))}</div>`}).join('')||`<div class="empty">${U.length?'Nada en este filtro.':'Todavía no hay inventarios.'}</div>`}`;
 }
 async function verInventario(id){
   const i=(INV.hist||[]).find(x=>x.id===id);

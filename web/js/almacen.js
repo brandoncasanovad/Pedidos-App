@@ -12,8 +12,8 @@ function renderAlmacen(){
   const origenes=[...new Set(DB.pedidos.map(p=>p.origen||'Sin indicar'))];
   if(UI.origenAlm&&!origenes.includes(UI.origenAlm))UI.origenAlm='';
   $('f-origen-alm').innerHTML=origenes.length>1?
-    [`<button class="chip ${!UI.origenAlm?'active':''}" onclick="UI.origenAlm='';renderAlmacen()">Todos</button>`,
-     ...origenes.map((o,i)=>`<button class="chip ${UI.origenAlm===o?'active':''}" data-o="${esc(o)}" onclick="UI.origenAlm=this.dataset.o;renderAlmacen()">${esc(o)}</button>`)].join(''):'';
+    [`<button class="chip ${!UI.origenAlm?'active':''}" data-click="filtrarOrigenAlm('')">Todos</button>`,
+     ...origenes.map((o,i)=>`<button class="chip ${UI.origenAlm===o?'active':''}" data-o="${esc(o)}" data-click="filtrarOrigenAlm(this.dataset.o)">${esc(o)}</button>`)].join(''):'';
   const lista=pedidosVisibles();
   const L=$('lista-pedidos');
   pintarSinStockDot();
@@ -38,13 +38,13 @@ function renderAlmacen(){
         <span class="ifmt"><svg class="ic"><use href="#i-package"/></svg> ${esc(it.formato||it.unidad||'ud')}</span>
         <span class="iqty">${esc(it.cantidad)}</span>
         <div class="cbtns">
-          <button class="cbtn r ${it.color==='red'?'sel':''}" onclick="setColor('${p.id}',${ix},'red')" title="Sin stock"></button>
-          <button class="cbtn a ${it.color==='amber'?'sel':''}" onclick="setColor('${p.id}',${ix},'amber')" title="Parcial"></button>
-          <button class="cbtn g ${it.color==='green'?'sel':''}" onclick="setColor('${p.id}',${ix},'green')" title="Completo"></button>
+          <button class="cbtn r ${it.color==='red'?'sel':''}" data-click="setColor('${p.id}',${ix},'red')" title="Sin stock"></button>
+          <button class="cbtn a ${it.color==='amber'?'sel':''}" data-click="setColor('${p.id}',${ix},'amber')" title="Parcial"></button>
+          <button class="cbtn g ${it.color==='green'?'sel':''}" data-click="setColor('${p.id}',${ix},'green')" title="Completo"></button>
         </div></div>`).join('');
     const origen=p.origen?`<span class="badge b-origen">${esc(p.origen)}</span>`:'';
     return `<div class="card ${UI.nuevos.has(p.id)?'nuevo':''}">
-      <div class="phead" onclick="togglePed('${p.id}')">
+      <div class="phead" data-click="togglePed('${p.id}')">
         <div class="pavatar"><svg class="ic"><use href="#i-store"/></svg></div>
         <div class="pinfo"><div class="ptitle">${chipRest(p.restaurante_id)}${verTodos()&&restDe(p.restaurante_id).nombre===p.pv_nombre?'':esc(p.pv_nombre)} ${origen}</div>
           <div class="pmeta">${horaES(p.creado)} · ${esc(p.creado_por_nombre||p.persona||'')}${p.editado_at?' · <b>corregido</b>':''}${p.nota?' · <svg class="ic"><use href="#i-note"/></svg>':''} ${badges}</div></div>
@@ -55,8 +55,8 @@ function renderAlmacen(){
         ${rows}
         ${p.preparado_por_nombre?`<div class="autores">En preparación por <b>${esc(p.preparado_por_nombre)}</b></div>`:''}
         <div class="acciones">
-          <button class="btn btn-borde btn-sm" onclick="todoVerde('${p.id}')"><svg class="ic"><use href="#i-check"/></svg> Todo surtido</button>
-          <button class="btn btn-verde btn-sm" onclick="generarAlbaran('${p.id}')"><svg class="ic"><use href="#i-file"/></svg> Generar albarán</button>
+          <button class="btn btn-borde btn-sm" data-click="todoVerde('${p.id}')"><svg class="ic"><use href="#i-check"/></svg> Todo surtido</button>
+          <button class="btn btn-verde btn-sm" data-click="generarAlbaran('${p.id}')"><svg class="ic"><use href="#i-file"/></svg> Generar albarán</button>
         </div></div></div>`;
   }).join('');
 }
@@ -73,14 +73,14 @@ function htmlAlmDividida(lista){
   const p=lista.find(x=>x.id===UI.selAlm),r=restDe(p.restaurante_id);
   const izq=lista.map(x=>{
     const rx=restDe(x.restaurante_id),e=estadoAlm(x),marc=x.items.filter(i=>i.color).length;
-    return `<button class="ai ${x.id===p.id?'sel':''} ${UI.nuevos.has(x.id)?'nuevo':''}" onclick="elegirPedAlm('${x.id}')">
+    return `<button class="ai ${x.id===p.id?'sel':''} ${UI.nuevos.has(x.id)?'nuevo':''}" data-click="elegirPedAlm('${x.id}')">
       <span class="ai-l1"><span class="ai-punto" style="background:${esc(rx.color||'#94a3b8')}"></span><b>${esc(rx.nombre||x.pv_nombre||'')}${x.origen?' · '+esc(x.origen):''}</b><span class="ai-hace">${haceCuanto(x.creado)}</span></span>
       <span class="ai-l2"><span>${x.items.length} art.${marc?` · ${marc} marcados`:''}${x.creado_por_nombre||x.persona?' · '+esc(x.creado_por_nombre||x.persona):''}</span><span class="badge ${e[1]}">${e[2]}${e[0]}</span></span>
     </button>`}).join('');
   const n={red:0,amber:0,green:0};p.items.forEach(i=>{if(i.color)n[i.color]++});
   const marc=n.red+n.amber+n.green,tot=p.items.length;
   const filas=p.items.map((it,ix)=>{
-    const m=(c,cl,ic,t)=>`<button class="am ${cl} ${it.color===c?'sel':''}" aria-label="${t}" title="${t}" aria-pressed="${it.color===c}" onclick="setColor('${p.id}',${ix},'${c}')">${I(ic)}</button>`;
+    const m=(c,cl,ic,t)=>`<button class="am ${cl} ${it.color===c?'sel':''}" aria-label="${t}" title="${t}" aria-pressed="${it.color===c}" data-click="setColor('${p.id}',${ix},'${c}')">${I(ic)}</button>`;
     return `<div class="ad-fila ${it.color?'st-'+esc(it.color):''}">
       <div class="ad-prod"><b>${esc(it.nombre)}</b><span class="muted">${esc(ubicDe(it)||(it.zona?it.zona+' › '+(it.area||''):it.area||''))}</span>${htmlInusual(p,it)}${it.nota?`<span class="inota">${I('note')} ${esc(it.nota)}</span>`:''}</div>
       <div class="ad-cant"><b>${esc(it.cantidad)}</b> ${esc(it.formato||it.unidad||'ud')}</div>
@@ -94,15 +94,15 @@ function htmlAlmDividida(lista){
         ${r.logo_url?`<span class="ad-logo"><img src="${esc(r.logo_url)}" alt="${esc(r.nombre)}"></span>`:`<span class="ad-logo ad-ini" style="background:${esc(r.color||'#334155')}">${esc((r.nombre||'?').slice(0,1))}</span>`}
         <div class="ad-tit"><h3>${esc(r.nombre||p.pv_nombre||'')}${p.origen?' · '+esc(p.origen):''}</h3>
           <span class="muted">${tot} artículo${tot>1?'s':''} · pedido${p.creado_por_nombre||p.persona?' por '+esc(p.creado_por_nombre||p.persona):''} a las ${horaES(p.creado)}${p.editado_at?' · <b>corregido</b>':''}${p.preparado_por_nombre?' · lo prepara '+esc(p.preparado_por_nombre):''}</span></div>
-        <button class="btn btn-borde btn-sm" onclick="abrirEscaner()">${I('scan')} Escanear</button>
+        <button class="btn btn-borde btn-sm" data-click="abrirEscaner()">${I('scan')} Escanear</button>
       </div>
       ${p.nota?`<div class="nota-alm">${I('note')} ${esc(p.nota)}</div>`:''}
       <div class="ad-lineas">${filas}</div>
       <div class="ad-pie">
         <div class="ad-prog"><b>${marc} de ${tot} marcados</b>${resumen?`<span class="muted">${resumen}</span>`:''}
           <div class="ad-barra"><span style="width:${Math.round(marc/tot*100)}%"></span></div></div>
-        <button class="btn btn-borde btn-sm" onclick="todoVerde('${p.id}')">${I('check')} Todo surtido</button>
-        <button class="btn btn-verde ad-albaran" onclick="generarAlbaran('${p.id}')">${I('file')} Generar albarán</button>
+        <button class="btn btn-borde btn-sm" data-click="todoVerde('${p.id}')">${I('check')} Todo surtido</button>
+        <button class="btn btn-verde ad-albaran" data-click="generarAlbaran('${p.id}')">${I('file')} Generar albarán</button>
       </div>
     </div></div>`;
 }
@@ -188,7 +188,7 @@ function renderAlbaranes(){
   L.innerHTML=chips+albs.map(a=>{
     const open=UI.albAbiertos.has(a.id);
     return `<div class="card${claseSap(a)}">
-      <div class="phead" onclick="toggleAlb('${a.id}')">
+      <div class="phead" data-click="toggleAlb('${a.id}')">
         <div class="pavatar"><svg class="ic"><use href="#i-file"/></svg></div>
         <div class="pinfo">
           <div class="ptitle">${chipRest(a.restaurante_id)}${esc(a.pv_nombre)} <span class="alb-num">${esc(a.numero)}</span>${a.origen?` <span class="badge b-origen">${esc(a.origen)}</span>`:''}</div>
@@ -197,7 +197,7 @@ function renderAlbaranes(){
       </div>${pieSap('albaran',a,true)}
       <div class="pbody ${open?'open':''}">
         ${open?htmlAlbaran(a):''}
-        <div class="me-pie-g" style="margin-top:10px;padding:0"><button class="btn btn-borde btn-sm" onclick="imprimirAlbaran('${a.id}')"><svg class="ic"><use href="#i-printer"/></svg> Imprimir / PDF</button><button class="btn btn-borde btn-sm" onclick="tablaAlbaran('${a.id}')">${I('grid')} Ver tabla</button>${puedeBorrarHist()&&a.pedido_id?`<button class="btn-link rojo" onclick="borrarHistorico('pedido','${a.pedido_id}',${jsTxt('el pedido '+(a.numero||'')+' y su albarán')},()=>{cargarAlbaranes();if(typeof cargarPedidos==='function')cargarPedidos()})">${I('trash')} Borrar</button>`:''}</div>
+        <div class="me-pie-g" style="margin-top:10px;padding:0"><button class="btn btn-borde btn-sm" data-click="imprimirAlbaran('${a.id}')"><svg class="ic"><use href="#i-printer"/></svg> Imprimir / PDF</button><button class="btn btn-borde btn-sm" data-click="tablaAlbaran('${a.id}')">${I('grid')} Ver tabla</button>${puedeBorrarHist()&&a.pedido_id?`<button class="btn-link rojo" data-click="borrarPedidoAlb('${a.pedido_id}',${jsTxt('el pedido '+(a.numero||'')+' y su albarán')})">${I('trash')} Borrar</button>`:''}</div>
       </div></div>`;
   }).join('');
 }
@@ -278,18 +278,18 @@ function htmlPicking(lista){
       const chips=pr.lineas.map(l=>{const p=DB.pedidos.find(x=>x.id===l.pid),it=p.items[l.ix];
         return `<span class="pl-chip ${it.color?'c-'+esc(it.color):''}">${esc(restDe(p.restaurante_id).nombre)}${p.origen?' · '+esc(p.origen):''} <b>×${fmtNum(it.cantidad)}</b>${inusual(p,it)?' '+I('trend-up'):''}${it.nota?' '+I('note'):''}</span>`}).join('');
       return `<div class="pick-row ${est?'st-'+esc(est):''}">
-        ${pr.foto?`<img class="pfoto" src="${esc(pr.foto)}" loading="lazy" alt="" onclick="verFoto(${jsTxt(pr.pid)})">`:''}
+        ${pr.foto?`<img class="pfoto" src="${esc(pr.foto)}" loading="lazy" alt="" data-click="verFoto(${jsTxt(pr.pid)})">`:''}
         <div class="pick-info"><b>${esc(pr.nombre)}</b> <span class="muted">${esc(pr.formato)}</span>${pr.sinStock?` <span class="badge b-r">sin stock</span>`:''}
           <div class="pick-lineas">${chips}</div>
-          <button class="btn-link pick-ubic" onclick="editarUbicacion(${jsTxt(pr.pid)})">${g.ubic?'Cambiar ubicación':'Indicar ubicación'}</button></div>
+          <button class="btn-link pick-ubic" data-click="editarUbicacion(${jsTxt(pr.pid)})">${g.ubic?'Cambiar ubicación':'Indicar ubicación'}</button></div>
         <span class="iqty">${fmtNum(pr.total)}</span>
         <div class="cbtns">
-          <button class="cbtn r ${est==='red'?'sel':''}" onclick="pickColor(${i},'red')" title="Sin stock"></button>
-          <button class="cbtn a ${est==='amber'?'sel':''}" onclick="pickColor(${i},'amber')" title="Parcial"></button>
-          <button class="cbtn g ${est==='green'?'sel':''}" onclick="pickColor(${i},'green')" title="Completo"></button>
+          <button class="cbtn r ${est==='red'?'sel':''}" data-click="pickColor(${i},'red')" title="Sin stock"></button>
+          <button class="cbtn a ${est==='amber'?'sel':''}" data-click="pickColor(${i},'amber')" title="Parcial"></button>
+          <button class="cbtn g ${est==='green'?'sel':''}" data-click="pickColor(${i},'green')" title="Completo"></button>
         </div></div>`;
     }).join('')+'</div>';
-  }).join('')+`<div class="acciones pick-fin">${lista.map(p=>`<button class="btn btn-verde btn-sm" onclick="generarAlbaran('${p.id}')">${I('file')} Albarán ${esc(restDe(p.restaurante_id).nombre)}${p.origen?' · '+esc(p.origen):''}</button>`).join('')}</div>`;
+  }).join('')+`<div class="acciones pick-fin">${lista.map(p=>`<button class="btn btn-verde btn-sm" data-click="generarAlbaran('${p.id}')">${I('file')} Albarán ${esc(restDe(p.restaurante_id).nombre)}${p.origen?' · '+esc(p.origen):''}</button>`).join('')}</div>`;
 }
 async function pickColor(i,color){
   const pr=UI.pick[i];if(!pr)return;
@@ -331,7 +331,7 @@ async function editarUbicacion(pid){
 }
 async function verSinStock(){
   const L=[...new Map([...(DB.prodAlm||new Map()).values()].filter(p=>p.sin_stock).map(p=>[norm(p.nombre),p])).values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
-  const filas=L.map(p=>`<div class="ss-fila"><span><b>${esc(p.nombre)}</b><small class="muted">${p.sin_stock_por?esc(p.sin_stock_por)+' · ':''}${p.sin_stock_at?haceCuanto(p.sin_stock_at):''}</small></span><button class="btn btn-verde btn-sm" onclick="reponer('${p.id}')">Repuesto</button></div>`).join('');
+  const filas=L.map(p=>`<div class="ss-fila"><span><b>${esc(p.nombre)}</b><small class="muted">${p.sin_stock_por?esc(p.sin_stock_por)+' · ':''}${p.sin_stock_at?haceCuanto(p.sin_stock_at):''}</small></span><button class="btn btn-verde btn-sm" data-click="reponer('${p.id}')">Repuesto</button></div>`).join('');
   const v=await dialogo({html:`<b>${I('box-off')} Sin stock en almacén</b><div class="ss-lista">${filas||'<p class="muted">No hay ningún producto marcado sin stock.</p>'}</div>`,
     botones:[{texto:'Marcar otro producto…',valor:'otro'},{texto:'Cerrar',valor:null,clase:'btn-azul'}]});
   if(v==='otro'){const p=await elegirProductoAlmacen('¿Qué producto está sin stock?');if(p)await cambiarProductoAlmacen(p.id,{sin_stock:true},'«'+p.nombre+'» marcado sin stock');verSinStock()}

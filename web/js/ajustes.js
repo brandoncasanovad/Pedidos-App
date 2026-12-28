@@ -4,35 +4,24 @@
 // =====================================================================
 
 // =====================================================================
-//  Ajustes: personalización (con PIN)
+//  Ajustes: personalización
 // =====================================================================
-async function desbloquear(){
-  const pin=$('pin-entrada').value.trim();
-  const{data,error}=await sb.rpc('comprobar_pin',{p_restaurante:R.id,p_pin:pin});
-  if(error)return toast(error.message,true);
-  if(!data)return toast('PIN incorrecto',true);
-  UI.pin=pin;UI.pinOk=true;$('pin-entrada').value='';pintarAjustes();
-}
 function htmlDispositivo(){
-  return `<div class="switch"><span><svg class="ic"><use href="#i-pin"/></svg> Zona de este dispositivo: <b>${esc(DEV.origen||'—')}</b>${DEV.persona?' · '+esc(DEV.persona):''}</span><button class="btn-link" onclick="abrirOrigen()">Cambiar</button></div>
-    <label class="switch"><svg class="ic"><use href="#i-bell"/></svg> Avisarme de pedidos nuevos en este dispositivo <input type="checkbox" ${DEV.avisos?'checked':''} onchange="activarAvisos(this.checked)"></label>
-    ${puedeCambiar()?`<div class="switch"><span><svg class="ic"><use href="#i-swap"/></svg> Acceso de ${UI.acceso==='propio'?'propietario':UI.acceso==='admin'?'administrador':'maestro'}</span><button class="btn-link" onclick="mostrarSelector()">Cambiar de restaurante</button></div>`:''}
-    <div class="switch"><span><svg class="ic"><use href="#i-user"/></svg> ${esc(UI.cuenta||'')}</span><button class="btn-link" onclick="cerrarSesion()">Cerrar sesión</button></div>`;
+  return `<div class="switch"><span><svg class="ic"><use href="#i-pin"/></svg> Zona de este dispositivo: <b>${esc(DEV.origen||'—')}</b>${DEV.persona?' · '+esc(DEV.persona):''}</span><button class="btn-link" data-click="abrirOrigen()">Cambiar</button></div>
+    <label class="switch"><svg class="ic"><use href="#i-bell"/></svg> Avisarme de pedidos nuevos en este dispositivo <input type="checkbox" ${DEV.avisos?'checked':''} data-change="activarAvisos(this.checked)"></label>
+    ${puedeCambiar()?`<div class="switch"><span><svg class="ic"><use href="#i-swap"/></svg> Acceso de ${UI.acceso==='propio'?'propietario':UI.acceso==='admin'?'administrador':'maestro'}</span><button class="btn-link" data-click="mostrarSelector()">Cambiar de restaurante</button></div>`:''}
+    <div class="switch"><span><svg class="ic"><use href="#i-user"/></svg> ${esc(UI.cuenta||'')}</span><button class="btn-link" data-click="cerrarSesion()">Cerrar sesión</button></div>`;
 }
 function pintarAjustes(){
   if(!R)return;
-  const bloq=!UI.pinOk;
-  $('ajustes-bloqueo').style.display=bloq?'block':'none';
-  $('ajustes-contenido').style.display=bloq?'none':'block';
-  if(bloq){$('dispositivo-card-bloq').innerHTML=htmlDispositivo();return}
   const P=UI.P||{};
   $('ajustes-personalizar').style.display=P.personalizar?'block':'none';
   $('ajustes-catalogo').style.display=P.catalogo?'block':'none';
   if(AJ._rid!==R.id)AJ={_rid:R.id,nombre:R.nombre,color:R.color,logo:R.logo_url,modulos:Object.assign({almacen:true,albaranes:true},R.modulos||{})};
   $('aj-nombre').value=AJ.nombre;$('aj-nombre').oninput=e=>AJ.nombre=e.target.value;
   $('aj-codigo').textContent=UI.cuenta||'';
-  $('aj-paleta').innerHTML=[...(AJ.sugeridos||[]),...PALETA.filter(c=>!(AJ.sugeridos||[]).includes(c.toUpperCase()))].map(c=>`<button style="background:${c}" class="${c.toLowerCase()===String(AJ.color).toLowerCase()?'sel':''}" onclick="AJ.color='${c}';aplicarTema('${c}');pintarAjustes()"></button>`).join('')+
-    `<input type="color" value="${esc(AJ.color)}" title="Otro color" onchange="AJ.color=this.value;aplicarTema(this.value);pintarAjustes()">`;
+  $('aj-paleta').innerHTML=[...(AJ.sugeridos||[]),...PALETA.filter(c=>!(AJ.sugeridos||[]).includes(c.toUpperCase()))].map(c=>`<button style="background:${c}" class="${c.toLowerCase()===String(AJ.color).toLowerCase()?'sel':''}" data-click="ponerColor('${c}')"></button>`).join('')+
+    `<input type="color" value="${esc(AJ.color)}" title="Otro color" data-change="ponerColor(this.value)">`;
   const img=$('aj-logo-img');if(AJ.logo){img.src=AJ.logo;img.style.display='block'}else img.style.display='none';
   $('aj-mod-almacen').checked=AJ.modulos.almacen!==false;$('aj-mod-almacen').onchange=e=>AJ.modulos.almacen=e.target.checked;
   $('aj-mod-albaranes').checked=AJ.modulos.albaranes!==false;$('aj-mod-albaranes').onchange=e=>AJ.modulos.albaranes=e.target.checked;
@@ -48,11 +37,9 @@ async function cargarLogo(ev){
   }catch(e){toast(e.message,true)}
 }
 async function guardarAjustes(){
-  const pinNuevo=$('aj-pin-nuevo').value.trim();
-  const{data,error}=await sb.rpc('guardar_ajustes',{p_restaurante:R.id,p_pin:UI.pin||'',p_nombre:AJ.nombre,p_color:AJ.color,p_logo:AJ.logo||null,p_modulos:AJ.modulos,p_pin_nuevo:pinNuevo||null});
+  const{data,error}=await sb.rpc('guardar_ajustes',{p_restaurante:R.id,p_pin:'',p_nombre:AJ.nombre,p_color:AJ.color,p_logo:AJ.logo||null,p_modulos:AJ.modulos});
   if(error)return toast(error.message,true);
   R=data;AJ={};pintarMarca();
-  if(pinNuevo){UI.pin=pinNuevo;UI.tienePin=true;$('aj-pin-nuevo').value=''}
   pintarAjustes();toast('<svg class="ic"><use href="#i-check"/></svg> Personalización guardada');
 }
 
@@ -84,8 +71,8 @@ function renderAdminPlataforma(){
       <div class="adm-stats"><span><b>${r.productos}</b> productos</span><span><b>${r.pendientes}</b> pedidos pendientes</span><span><b>${r.albaranes}</b> albaranes</span></div>
       <div class="adm-maestros"><span class="muted">Usuarios:</span> ${(r.usuarios||[]).map(u=>`<span class="fmt-tag"><svg class="ic"><use href="#i-user"/></svg> ${esc(u)}</span>`).join('')||'<span class="badge b-am">Sin usuarios</span>'}</div>
       <div class="acciones">
-        <button class="btn btn-azul btn-sm" onclick="entrarComoAdmin('${r.id}')">Entrar</button>
-        <button class="btn ${r.activo?'btn-rojo-b':'btn-borde'} btn-sm" onclick="activarRest('${r.id}',${!r.activo})">${r.activo?'Desactivar':'Reactivar'}</button>
+        <button class="btn btn-azul btn-sm" data-click="entrarComoAdmin('${r.id}')">Entrar</button>
+        <button class="btn ${r.activo?'btn-rojo-b':'btn-borde'} btn-sm" data-click="activarRest('${r.id}',${!r.activo})">${r.activo?'Desactivar':'Reactivar'}</button>
       </div></div>`;
   }).join('')||'<div class="empty"><span class="ico"><svg class="ic"><use href="#i-store"/></svg></span>No hay restaurantes</div>';
 }
@@ -137,16 +124,16 @@ async function cargarUsuarios(){
   if(error)return toast(error.message,true);
   UI.usuarios=data||[];const con2=new Set((dp.data||[]).map(x=>x.usuario));
   const et={maestro:'b-am',restaurante:'b-v',almacen:'b-az',supervisor:'b-am','sin acceso':'b-r'};
-  $('usuarios-lista').innerHTML=`<div class="lrow usr-cab"><span class="muted">${UI.usuarios.length} ${UI.usuarios.length===1?'usuario':'usuarios'}</span><button class="btn-link" onclick="verRegistroAdmin()">${I('clock')} Historial de cambios</button></div>`+UI.usuarios.map((u,i)=>`<div class="lrow usr-row${u.bloqueado?' usr-bloq':''}">
+  $('usuarios-lista').innerHTML=`<div class="lrow usr-cab"><span class="muted">${UI.usuarios.length} ${UI.usuarios.length===1?'usuario':'usuarios'}</span><button class="btn-link" data-click="verRegistroAdmin()">${I('clock')} Historial de cambios</button></div>`+UI.usuarios.map((u,i)=>`<div class="lrow usr-row${u.bloqueado?' usr-bloq':''}">
       <span class="nom"><b>${ICONO_TIPO[u.tipo]||''} ${esc(u.usuario)}</b> <span class="badge ${et[u.tipo]||''}">${esc(u.tipo==='almacen'?'almacén':u.tipo)}</span>${u.bloqueado?' <span class="badge b-r">bloqueado</span>':''}${con2.has(u.usuario)?' <span class="badge b-v">dos pasos</span>':''}<br>
         <small class="muted">${u.almacen?esc(u.almacen)+' · ':''}${u.tipo==='maestro'?'Todos los restaurantes':u.restaurantes.length?esc(u.restaurantes.join(', ')):u.tipo==='almacen'||u.tipo==='supervisor'?'sin restaurantes enlazados todavía':'—'}${resumenPermisos(u)?' · '+esc(resumenPermisos(u)):''}</small><br>
         <small class="muted">${u.ultimo_acceso?'Último acceso '+haceCuanto(u.ultimo_acceso):'Nunca ha entrado'}</small></span>
-      ${con2.has(u.usuario)&&u.usuario!==UI.cuenta?`<button class="btn-link" data-u="${esc(u.usuario)}" onclick="quitarDosPasosDe(this.dataset.u)">Ha perdido el móvil</button>`:''}
-      ${u.tipo==='maestro'?'':`<span class="usr-acc"><button class="btn-link" onclick="editarUsuario(${i})">Editar</button>
-      <button class="btn-link" onclick="copiarUsuario(${i})">Crear otro igual</button>
-      <button class="btn-link" data-u="${esc(u.usuario)}" onclick="cambiarClave(this.dataset.u)">Cambiar contraseña</button>
-      <button class="btn-link" data-u="${esc(u.usuario)}" data-b="${u.bloqueado?1:0}" onclick="bloquearUsuario(this.dataset.u,this.dataset.b!=='1')">${u.bloqueado?'Desbloquear':'Bloquear'}</button>
-      <button class="del" title="Borrar usuario" aria-label="Borrar usuario" data-u="${esc(u.usuario)}" onclick="borrarUsuario(this.dataset.u)"><svg class="ic"><use href="#i-trash"/></svg></button></span>`}
+      ${con2.has(u.usuario)&&u.usuario!==UI.cuenta?`<button class="btn-link" data-u="${esc(u.usuario)}" data-click="quitarDosPasosDe(this.dataset.u)">Ha perdido el móvil</button>`:''}
+      ${u.tipo==='maestro'?'':`<span class="usr-acc"><button class="btn-link" data-click="editarUsuario(${i})">Editar</button>
+      <button class="btn-link" data-click="copiarUsuario(${i})">Crear otro igual</button>
+      <button class="btn-link" data-u="${esc(u.usuario)}" data-click="cambiarClave(this.dataset.u)">Cambiar contraseña</button>
+      <button class="btn-link" data-u="${esc(u.usuario)}" data-b="${u.bloqueado?1:0}" data-click="bloquearSegun(this.dataset.u,this.dataset.b)">${u.bloqueado?'Desbloquear':'Bloquear'}</button>
+      <button class="del" title="Borrar usuario" aria-label="Borrar usuario" data-u="${esc(u.usuario)}" data-click="borrarUsuario(this.dataset.u)"><svg class="ic"><use href="#i-trash"/></svg></button></span>`}
     </div>`).join('')||'<div class="lrow muted">Sin usuarios</div>';
 }
 async function crearUsuario(){
@@ -156,6 +143,7 @@ async function crearUsuario(){
   if(usuario.includes('@'))return toast('El usuario no lleva @ (es un nombre, no un email)',true);
   if(tipo==='restaurante'&&!restaurantes.length)return toast('Elige el restaurante',true);
   if(tipo==='almacen'&&!almacen)return toast('Elige o escribe el almacén',true);
+  if(await claveFiltrada(clave))return toast(CLAVE_FILTRADA,true);
   const{error}=await sb.rpc('admin_crear_usuario',{p_usuario:usuario,p_clave:clave,p_tipo:tipo,p_restaurantes:restaurantes,p_permisos:permisosPara(tipo,permisos),p_almacen:almacen});
   if(error)return toast(error.message,true);
   $('nu-usuario').value='';$('nu-clave').value='';cargarAdmin();
@@ -170,6 +158,7 @@ async function copiarUsuario(i){
   if(!v)return;
   const usuario=$('cu-usuario').value.trim(),clave=$('cu-clave').value;
   if(!usuario||usuario.includes('@'))return toast('Escribe un nombre de usuario, sin @',true);
+  if(await claveFiltrada(clave))return toast(CLAVE_FILTRADA,true);
   const tipo=['almacen','supervisor'].includes(u.tipo)?u.tipo:'restaurante';
   const{error}=await sb.rpc('admin_crear_usuario',{p_usuario:usuario,p_clave:clave,p_tipo:tipo,p_restaurantes:tipo==='almacen'?[]:u.restaurante_ids,p_permisos:permisosPara(tipo,u.permisos||{}),p_almacen:u.almacen||null});
   if(error)return toast(error.message,true);
@@ -249,17 +238,17 @@ const COLORES_ADMIN=Object.entries(COLORES).map(([k,v])=>({k,bg:v.bg}));
 function renderAdmin(){
   if(!R)return;
   $('admin-pvs').innerHTML=DB.pvs.map(pv=>
-    `<div class="lrow"><span class="nom"><svg class="ic"><use href="#i-store"/></svg> ${esc(pv.nombre)}</span><button class="del" onclick="borrarPV('${pv.id}')"><svg class="ic"><use href="#i-trash"/></svg></button></div>`
+    `<div class="lrow"><span class="nom"><svg class="ic"><use href="#i-store"/></svg> ${esc(pv.nombre)}</span><button class="del" data-click="borrarPV('${pv.id}')"><svg class="ic"><use href="#i-trash"/></svg></button></div>`
   ).join('')||'<div class="lrow"><span class="nom muted">Sin puntos de venta</span></div>';
   const opZonas=z=>DB.zonas.map(o=>`<option value="${o.id}" ${o.id===z?'selected':''}>${esc(o.nombre)}</option>`).join('');
   $('admin-zonas').innerHTML=DB.zonas.map(z=>{
     const secs=DB.areas.filter(a=>a.zona_id===z.id);
     return `<div class="card zona-card">
-      <div class="zona-head"><b><svg class="ic"><use href="#i-pin"/></svg> ${esc(z.nombre)}</b><span class="muted">${DB.productos.filter(p=>mismaZona(p.zona,z.nombre)).length} productos</span><button class="del" title="Borrar zona" onclick="borrarZona('${z.id}')"><svg class="ic"><use href="#i-trash"/></svg></button></div>
+      <div class="zona-head"><b><svg class="ic"><use href="#i-pin"/></svg> ${esc(z.nombre)}</b><span class="muted">${DB.productos.filter(p=>mismaZona(p.zona,z.nombre)).length} productos</span><button class="del" title="Borrar zona" data-click="borrarZona('${z.id}')"><svg class="ic"><use href="#i-trash"/></svg></button></div>
       <div class="secc-list">${secs.map(a=>`<span class="secc">${esc(a.nombre)} <small>${DB.productos.filter(p=>mismaZona(p.zona,z.nombre)&&p.area===a.nombre).length}</small>
-        <select title="Mover a otra zona" onchange="moverSeccion('${a.id}',this.value)">${opZonas(z.id)}</select>
-        <button title="Borrar sección" onclick="borrarArea('${a.id}')">×</button></span>`).join('')||'<span class="muted">Sin secciones</span>'}</div>
-      <div class="fmt-add-row"><input type="text" id="ns_${z.id}" placeholder="Nueva sección en ${esc(z.nombre)}" onkeydown="if(event.key==='Enter')agregarArea('${z.id}')"><button class="btn btn-azul btn-sm" onclick="agregarArea('${z.id}')">+</button></div>
+        <select title="Mover a otra zona" data-change="moverSeccion('${a.id}',this.value)">${opZonas(z.id)}</select>
+        <button title="Borrar sección" data-click="borrarArea('${a.id}')">×</button></span>`).join('')||'<span class="muted">Sin secciones</span>'}</div>
+      <div class="fmt-add-row"><input type="text" id="ns_${z.id}" placeholder="Nueva sección en ${esc(z.nombre)}" data-enter="agregarArea('${z.id}')"><button class="btn btn-azul btn-sm" data-click="agregarArea('${z.id}')">+</button></div>
     </div>`;
   }).join('')||'<div class="card card-pad muted">Sin zonas</div>';
   $('np-area').innerHTML=DB.areas.map(a=>`<option value="${a.id}">${esc(a.zona?a.zona+' › ':'')}${esc(a.nombre)}</option>`).join('');
@@ -269,25 +258,25 @@ function renderAdmin(){
   const vis=lista.slice(0,200);
   $('admin-prods').innerHTML=vis.map(p=>{
     const fmts=getFormatos(p);
-    const tags=fmts.map((f,i)=>`<span class="fmt-tag">${esc(f)}<button onclick="quitarFmt('${p.id}',${i})">×</button></span>`).join('');
+    const tags=fmts.map((f,i)=>`<span class="fmt-tag">${esc(f)}<button data-click="quitarFmt('${p.id}',${i})">×</button></span>`).join('');
     const colActual=normColor(p.color);
-    const cpBtns=COLORES_ADMIN.map(c=>`<button class="cp-btn ${colActual===c.k?'sel':''}" style="background:${c.bg}" title="${c.k}" onclick="setColorProd('${p.id}','${c.k}')"></button>`).join('');
+    const cpBtns=COLORES_ADMIN.map(c=>`<button class="cp-btn ${colActual===c.k?'sel':''}" style="background:${c.bg}" title="${c.k}" data-click="setColorProd('${p.id}','${c.k}')"></button>`).join('');
     return `<div class="lrow" style="flex-direction:column;align-items:flex-start;gap:6px;${colorStyle(colActual)}">
       <div style="display:flex;width:100%;align-items:center">
-        ${p.foto_url?`<img class="pfoto" src="${esc(p.foto_url)}" loading="lazy" alt="" onclick="verFoto('${p.id}')">`:''}<span class="nom"><b>${esc(p.nombre)}</b>${p.uso==='mermas'?' <span class="badge b-am" title="Solo sale al anotar mermas, no en Nuevo pedido">solo mermas</span>':p.uso==='solo_pedidos'?' <span class="badge b-az" title="Solo sale en Pedidos, no al anotar mermas">solo pedidos</span>':''} <span class="muted">· ${esc(p.unidad)} · ${esc(p.zona?p.zona+' › ':'')}${esc(p.area)}</span>
+        ${p.foto_url?`<img class="pfoto" src="${esc(p.foto_url)}" loading="lazy" alt="" data-click="verFoto('${p.id}')">`:''}<span class="nom"><b>${esc(p.nombre)}</b>${p.uso==='mermas'?' <span class="badge b-am" title="Solo sale al anotar mermas, no en Nuevo pedido">solo mermas</span>':p.uso==='solo_pedidos'?' <span class="badge b-az" title="Solo sale en Pedidos, no al anotar mermas">solo pedidos</span>':''} <span class="muted">· ${esc(p.unidad)} · ${esc(p.zona?p.zona+' › ':'')}${esc(p.area)}</span>
           <span class="prod-extra">${p.codigo_barras?`<span>${I('scan')} ${esc(p.codigo_barras)}</span>`:''}${p.ubicacion?`<span>${I('pin')} ${esc(p.ubicacion)}</span>`:''}${p.sin_stock?`<span class="rojo">${I('box-off')} Sin stock</span>`:''}</span></span>
-        <button class="del" title="Foto" onclick="elegirFoto('${p.id}')">${I('camera')}</button>
-        <button class="del" title="Código y ubicación" onclick="editarDetalles('${p.id}')">${I('pencil')}</button>
-        <button class="del" onclick="borrarProducto('${p.id}')"><svg class="ic"><use href="#i-trash"/></svg></button>
+        <button class="del" title="Foto" data-click="elegirFoto('${p.id}')">${I('camera')}</button>
+        <button class="del" title="Código y ubicación" data-click="editarDetalles('${p.id}')">${I('pencil')}</button>
+        <button class="del" data-click="borrarProducto('${p.id}')"><svg class="ic"><use href="#i-trash"/></svg></button>
       </div>
       <div style="padding-left:2px">${tags}
         <div class="fmt-add-row">
-          <input type="text" id="nf_${p.id}" placeholder="+ formato" onkeydown="if(event.key==='Enter')addFmt('${p.id}')">
-          <button class="btn btn-azul btn-sm" onclick="addFmt('${p.id}')">+</button>
+          <input type="text" id="nf_${p.id}" placeholder="+ formato" data-enter="addFmt('${p.id}')">
+          <button class="btn btn-azul btn-sm" data-click="addFmt('${p.id}')">+</button>
         </div>
       </div>
       <div class="color-picker">${cpBtns}
-        <button class="cp-btn cp-none ${!colActual?'sel':''}" title="Sin color" onclick="setColorProd('${p.id}','')"><svg class="ic"><use href="#i-x"/></svg></button>
+        <button class="cp-btn cp-none ${!colActual?'sel':''}" title="Sin color" data-click="setColorProd('${p.id}','')"><svg class="ic"><use href="#i-x"/></svg></button>
       </div>
     </div>`;
   }).join('')+(lista.length>vis.length?`<div class="lrow"><span class="nom muted">Se muestran 200 de ${lista.length}. Usa el buscador para encontrar el resto.</span></div>`:'')
