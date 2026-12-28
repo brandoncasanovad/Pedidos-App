@@ -21,6 +21,7 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 | 1f | Guardar la clave de firma de Android fuera del Mac | 🟠 Brandon | `wareorders-firma.p12` y su contraseña. Si se pierden, habrá que desinstalar la app para actualizarla |
 | 1g | Revisar la actualización de GitHub que queda | 🔵 Claude | `deploy-pages`, con la próxima publicación de la web |
 | 1h | Cierre por inactividad en dispositivos compartidos | ⚪ Sin decidir | |
+| 1i | Mover la web a un alojamiento con cabeceras propias | ⚪ Aplazado por Brandon (28/12) | Cloudflare Pages, gratis. `web/_headers` ya está listo |
 | | **SIGUIENTE** | | |
 | 2 | Completar el catálogo maestro | 🟠 Brandon | Unidades por caja, 57 dudas del v4 y 230 artículos sin ID SAP |
 | 3 | Plantilla de SAP para traspasos | 🟠 Brandon | Un ejemplo o captura |
@@ -584,6 +585,8 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 - **Claude:** de las 6 propuestas de Dependabot, 5 van en la 1.2.0 (Tauri 2.13.1, `tauri-build`, `@tauri-apps/cli`, `setup-node` y `tauri-action`). Queda `deploy-pages` 5, que afecta a la publicación de la web: probarla con la próxima publicación (que Brandon no la acepte por su cuenta).
 - **Firma fija de Android:** en uso desde la 1.2.0 (secretos `ANDROID_KEYSTORE_*`, alias `wareorders`, certificado `CN=Wareorders`, SHA-256 `06c17f30…7e77e07`). **Falta que Brandon guarde `wareorders-firma.p12` y su contraseña fuera del Mac.** No se debe volver a crear: con otra clave habría que desinstalar la app para actualizarla.
 - **Por decidir (Brandon):** cierre por inactividad en los dispositivos compartidos.
+- **Aplazado (Brandon, 28/12):** mover la web a Cloudflare Pages (plan gratuito). Brandon crea la cuenta, se añade allí `app.wareorders.com` y después se cambia el CNAME `app` en DonDominio; no hay que mover el resto del dominio. No empezar hasta que lo pida.
+- **Prueba en dispositivos reales de la v35** (iPhone, tablet y app instalada): entrar, hacer un pedido, preparar un albarán, anotar una merma y guardar los ajustes.
 
 **2. Completar el catálogo maestro** · necesita a Brandon
 - **Cuántas unidades trae cada caja.** Unos 230 productos se cuentan en caja sin equivalencia: se pueden contar, pero el Excel no calcula la cantidad en unidad base.
