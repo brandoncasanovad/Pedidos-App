@@ -1,6 +1,6 @@
 // =====================================================================
 //  Módulo Mermas (como la libreta de la app antigua, sobre el catálogo maestro)
-//  · Anotar: artículos de la zona del dispositivo, ficha rápida (cantidad, formato, motivo 01–11, nota, foto).
+//  · Anotar: artículos de la zona del dispositivo, ficha rápida (cantidad, formato, motivo 01–12, nota, foto).
 //  · Libreta de hoy: la jornada del restaurante, compartida. En la misma zona, el mismo artículo con el mismo
 //    motivo y formato se SUMA a su línea (la base suma de una en una); otro motivo u otra zona, otra línea.
 //    Cada aportación (quién, cuánto, cuándo) queda guardada y se puede quitar.
@@ -436,7 +436,7 @@ function pintarHistoricoMermas(){
           <div class="me-pie-g">${V.length?`<button class="btn btn-borde btn-sm" data-click="tablaJornada('${j.id}')">${I('grid')} Ver tabla</button>`:''}${j.estado==='cerrada'&&V.length?`<button class="btn btn-borde btn-sm" data-click="excelJornada('${j.id}')">${I('download')} Excel SAP</button><button class="btn btn-azul btn-sm" data-click="correoJornada('${j.id}')">${I('mail')} Enviar por correo</button>`:''}${puedeBorrarHist()&&j.estado==='cerrada'?`<button class="btn-link rojo" data-click="borrarHistMer('${j.id}','la jornada de mermas del ${new Date(j.fecha+'T12:00').toLocaleDateString('es-ES')} (${V.length} ${V.length===1?'merma':'mermas'})')">${I('trash')} Borrar</button>`:''}</div>`:''}
       </div>`}).join('')||`<div class="empty">${MER.jornadas.length?'Nada en este filtro.':'No hay jornadas en este periodo.'}</div>`}`;
 }
-// ---------- Ajustes de Mermas: correo del restaurante y motivos 01–11 ----------
+// ---------- Ajustes de Mermas: correo del restaurante y motivos 01–12 ----------
 async function htmlAjustesMermas(){
   const P=UI.P||{};
   if(!MER.motivos.length){const{data}=await sb.from('mermas_motivos').select('*').order('codigo');MER.motivos=data||[]}
@@ -448,7 +448,7 @@ async function htmlAjustesMermas(){
       <div class="cfg-row"><label>Cómo se anotan las mermas en ${esc(RM.nombre)}</label>
       <div class="tr-zonas" role="group" aria-label="Mermas por zonas o todo junto"><button class="${RM.mermas_por_zona!==false?'on':''}" data-click="zonaMermasYReabrir(true)">${I('pin')} Por zonas</button><button class="${RM.mermas_por_zona===false?'on':''}" data-click="zonaMermasYReabrir(false)">Todo junto</button></div>
       <small class="muted">Por zonas: cada zona anota lo suyo (encargados por área). Todo junto: salen todos los artículos de merma (un mismo equipo).</small></div></div>`:''}
-    <div class="card"><div class="lrow"><span class="nom"><b>Motivos de merma</b><br><small class="muted">Los códigos 01–11 son los de SAP. ${maestro?'La descripción es opcional y la ven todos los restaurantes.':'Solo el maestro cambia las descripciones.'}</small></span></div>
+    <div class="card"><div class="lrow"><span class="nom"><b>Motivos de merma</b><br><small class="muted">Los códigos 01–12 son los de SAP. ${maestro?'La descripción es opcional y la ven todos los restaurantes.':'Solo el maestro cambia las descripciones.'}</small></span></div>
       ${MER.motivos.map(m=>`<div class="lrow me-mot-row"><span class="me-cod">${m.codigo}</span>
         ${maestro?`<input type="text" value="${esc(m.descripcion||'')}" placeholder="Descripción del motivo ${m.codigo} (opcional)" aria-label="Descripción del motivo ${m.codigo}" data-change="guardarMotivoMerma('${m.codigo}',this.value)">`:`<span class="nom">${esc(m.descripcion||'Sin descripción')}</span>`}</div>`).join('')}</div>`;
 }
