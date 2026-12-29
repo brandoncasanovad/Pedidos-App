@@ -535,10 +535,15 @@ span.me-fmt-b{cursor:default}
 .me-mot{margin-top:10px;display:flex;flex-direction:column;gap:6px}
 .me-mot small{font-size:12px;font-weight:600;color:#3B4652}
 .me-mot small.rojo{color:#A32D2C}
-.me-mot-fila{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-.me-mot-fila::-webkit-scrollbar{display:none}
-.me-mot-fila button{flex-shrink:0;width:44px;height:44px;border-radius:12px;border:1px solid var(--borde);background:#fff;font-family:var(--titulos);font-size:15px;font-weight:600;color:var(--txt);cursor:pointer}
-.me-mot-fila button.sel{background:var(--azul);border-color:var(--azul);color:#fff}
+.me-mot-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.me-mot-g button{min-height:46px;display:flex;align-items:center;gap:4px;padding:5px 6px;border-radius:12px;border:1px solid var(--borde);background:#fff;font-family:inherit;font-size:12px;font-weight:600;line-height:1.15;text-align:left;color:var(--txt);cursor:pointer;overflow-wrap:break-word}
+.me-mot-g button i{flex-shrink:0;font-style:normal;font-family:var(--titulos);font-size:11px;color:#5B6875}
+.me-mot-g button.sel{background:var(--azul);border-color:var(--azul);color:#fff}
+.me-mot-g button.sel i{color:#fff}
+.me-mot-uno{width:100%;min-height:44px;margin-top:8px;padding:0;display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;background:none;font-family:inherit;font-size:14px;text-align:left;color:var(--txt);cursor:pointer}
+.me-mot-uno span{color:var(--azul);font-size:13px;font-weight:600}
+@media(max-width:374px){.me-mot-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:700px){.me-mot-g{grid-template-columns:repeat(4,minmax(0,1fr))}.me-mot-g button{font-size:13px;padding:5px 10px}}
 .me-barra{position:sticky;bottom:16px;z-index:5;margin-top:12px;background:#fff;border:1px solid var(--borde);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 18px rgba(16,24,40,.14)}
 .me-barra-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .me-barra-res{display:flex;flex-direction:column;line-height:1.25}

@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 29/12/2026 (web y base v36, caché `pedidos-v70`, apps 1.2.0).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 29/12/2026 (web v37 y base v36, caché `pedidos-v71`, apps 1.2.0).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -52,7 +52,7 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 ## 0. Empieza por aquí
 
 **Cómo está hoy**
-- Todo lo pedido está hecho: web **v36** (caché `pedidos-v70`) y base de datos **v36** publicadas, y apps **1.2.0** compiladas. No hay nada a medias.
+- Todo lo pedido está hecho: web **v37** (caché `pedidos-v71`) y base de datos **v36** publicadas, y apps **1.2.0** compiladas. No hay nada a medias.
 - **Motivos de merma (v36, 29/12):** los 12 de SAP con su descripción. El 09 (Corrección Merma) es el único que suma en SAP; la app guarda y exporta siempre la cantidad en positivo.
 - **Lo último (26/12):**
   - **Bitácora (v31, v32 y v34):** tareas próximas y calendario en «Mes», y cumplimiento general y personal en «Gerente». Para que cuente el personal, cada tarea debe llevar relleno «Para quién»: en Reserva Ibérica, 17 de las 24 no lo llevan.
@@ -192,7 +192,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 **No se escribe código en el HTML** (ni `onclick` ni `<script>` con contenido): la política de la web lo bloquea. `web/_headers` tiene las cabeceras de seguridad para un alojamiento que las admita; GitHub Pages lo ignora.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real (v36 el 29/12; la v26 y de la v31 a la v34 son solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25 → v27 → v28 → v29 → v30 → v35 → v36**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
+**SQL** (`supabase/`). **Todo está aplicado en la base real (v36 el 29/12; la v26, de la v31 a la v34 y la v37 son solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25 → v27 → v28 → v29 → v30 → v35 → v36**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
 
 | Archivo | Contenido |
 |---|---|
@@ -390,7 +390,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 **Mermas y Caducidades**
 - **Mermas** (rediseñado el 13/12/2026 a partir de la app antigua de mermas):
-  - **Anotar (como Nuevo pedido):** artículos de la zona del dispositivo por secciones (empieza en Frecuentes), búsqueda por nombre/ID SAP/código y escáner (cada lectura suma 1). Cada fila con −/+ y su formato (se cambia tocándolo); al poner cantidad aparecen los **motivos 01–12** en la fila (códigos y descripciones de SAP; el maestro puede cambiar la descripción en Ajustes). Barra fija abajo: «Anotar N mermas» (solo con todos los motivos elegidos) y «Nota o foto» por artículo. Un mismo artículo con dos motivos se anota en dos tandas.
+  - **Anotar (como Nuevo pedido):** artículos de la zona del dispositivo por secciones (empieza en Frecuentes), búsqueda por nombre/ID SAP/código y escáner (cada lectura suma 1). Cada fila con −/+ y su formato (se cambia tocándolo); al poner cantidad aparecen los **12 motivos en cuadrícula, con número y nombre** (elegido por Brandon el 29/12); al elegir uno se recogen en una línea con «Cambiar» (códigos y descripciones de SAP; el maestro puede cambiar la descripción en Ajustes). Barra fija abajo: «Anotar N mermas» (solo con todos los motivos elegidos) y «Nota o foto» por artículo. Un mismo artículo con dos motivos se anota en dos tandas.
   - **Por zonas o todo junto** (v17, por restaurante): **Beercode por zonas** (cada zona anota lo suyo; botones Todas · Sala · Cocina para anotar en otra zona); **Reserva Ibérica todo junto** (salen todos los artículos de merma, sin zonas; libreta agrupada por área); **Natoo sin decidir** (la app lo pregunta al abrir Mermas a quien tiene «personalizar»). Se cambia en Ajustes con Mermas abierta.
   - **Qué sale:** solo los productos con AREA_MERMAS (uso 'pedidos' o 'mermas'); los «solo pedidos» (limpieza, menaje) no salen ni al buscar.
   - **Libreta de hoy:** una jornada por restaurante, compartida por todas las personas y zonas. **Dentro de la misma zona, el mismo artículo con el mismo motivo y formato se suma a su línea** (la base suma de una en una con `on conflict … do update`, nunca se pierde una suma); otro motivo u otra zona es otra línea. Cada aportación (quién, cuánto, cuándo, nota, foto) queda en `mermas_aportes` y se puede quitar (resta de la línea; si llega a 0, la línea queda anulada). La libreta se ve agrupada por zona, la del dispositivo primero. «Cerrar jornada» la pasa al histórico; si nadie la cierra, se cierra sola la primera vez que alguien usa Mermas otro día.
@@ -659,7 +659,8 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 | Commit | Cambio |
 |---|---|
-| (este) | **v36:** motivos de merma, los 12 de SAP con su descripción (se añade el 12, Traspaso ECI). Caché `pedidos-v70`. |
+| (este) | **v37** (solo web): al anotar mermas, los 12 motivos en cuadrícula con su nombre; el elegido se recoge en una línea con «Cambiar». Caché `pedidos-v71`. |
+| `237d9ab` | **v36:** motivos de merma, los 12 de SAP con su descripción (se añade el 12, Traspaso ECI). Caché `pedidos-v70`. |
 
 ### 28/12/2026
 

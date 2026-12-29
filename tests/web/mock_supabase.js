@@ -22,7 +22,7 @@ const T={restaurantes:window.__SINREST?[]:[{id:'r1',nombre:'Bar Uno',color:'#c24
  mermas:[{id:'m1',restaurante_id:'r1',articulo_id:'a3',nombre:'Ginebra',id_sap:'300',cantidad:1,formato:'botella',unidad:'botella',motivo:'02',zona:'SALA',persona:'Persona B',fecha:hace(2*36e5),creado_por:'barra1',jornada_id:'j1'}],
  mermas_aportes:[{id:'ap0',merma_id:'m1',restaurante_id:'r1',cantidad:1,persona:'Persona B',fecha:hace(2*36e5)}],
  mermas_jornadas:[{id:'j1',restaurante_id:'r1',fecha:new Date().toISOString().slice(0,10),estado:'abierta',abierta_at:hace(3*36e5)}],
- mermas_motivos:Array.from({length:12},(_,i)=>({codigo:String(i+1).padStart(2,'0'),descripcion:i===0?'Caducidad':null}))};
+ mermas_motivos:['Robo','Rotura','Caducidad','Degustación','Siniestros','Regalo','Merma','Desperdicio','Corrección Merma','Consumo aceite','Consumibles mesa','Traspaso ECI (-)'].map((d,i)=>({codigo:String(i+1).padStart(2,'0'),descripcion:d}))};
 window.__T=T;
 // El id de cada fila es el del artículo, salvo que se ponga otro (mismo artículo en dos áreas)
 T.ubicacion_articulos.forEach(x=>{x.id=x.id||x.articulo_id;x.articulos=articulos.find(a=>a.id===x.articulo_id)});

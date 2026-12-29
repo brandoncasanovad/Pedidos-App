@@ -54,7 +54,7 @@ with sync_playwright() as p:
   espera(pg.locator('#mf-a2.on').count()==1,'el código de barras suma 1 a su artículo')
   pg.click('#mf-a2 .me-fmt-b');pg.wait_for_timeout(100)
   if 'Caja' not in pg.inner_text('#mf-a2 .me-fmt-b'): pg.click('#mf-a2 .me-fmt-b')
-  pg.locator('#mf-a2 button[aria-label="Añadir uno"]').click();pg.locator('#mf-a2 .me-mot-fila button',has_text='02').click();pg.wait_for_timeout(200)
+  pg.locator('#mf-a2 button[aria-label="Añadir uno"]').click();pg.locator('#mf-a2 .me-mot-g button',has_text='02').click();pg.wait_for_timeout(200)
   pg.screenshot(path=str(OUT/'m5_merma_form.png'),full_page=True)
   pg.click('#me-ok');pg.wait_for_timeout(800)
   r=rpc('merma_registrar');espera('"articulo_id":"a2"' in r and '"factor":24' in r and '"motivo":"02"' in r,'registra merma enlazada con equivalencia '+r[:200])

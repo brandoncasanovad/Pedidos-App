@@ -140,6 +140,12 @@ function pintarAnotar(){
     ||`<div class="empty">${q?'Nada con «'+esc(MER.busca)+'». Prueba con el ID SAP o escanea el código.':MER.sec==='__frec__'?'Aún no hay mermas frecuentes.':'No hay artículos en esta sección.'}</div>`;
   pintarBarraMermas();
 }
+// Motivos de un artículo marcado: los 12 con su nombre; al elegir se recogen en una línea con «Cambiar»
+function motivosFila(a,m){
+  if(m.mot&&!m.abreMot)return `<button class="me-mot-uno" data-click="abrirMotivoMerma('${a.id}')" aria-label="Cambiar el motivo de ${esc(a.nombre)} (${esc(motivoTexto(m.mot))})"><b>${esc(motivoTexto(m.mot))}</b><span>Cambiar</span></button>`;
+  return `<div class="me-mot"><small class="${m.mot?'':'rojo'}">${m.mot?'Cambia el motivo':'Elige el motivo'}</small>
+      <div class="me-mot-g">${MER.motivos.map(x=>`<button class="${m.mot===x.codigo?'sel':''}" aria-pressed="${m.mot===x.codigo}" data-click="motivoMerma('${a.id}','${esc(x.codigo)}')"><i>${esc(x.codigo)}</i>${esc(x.descripcion||'')}</button>`).join('')}</div></div>`;
+}
 function filaMerma(a,hoy){
   const m=(MER.marca||{})[a.id]||{cant:0,mot:'',fmt:formatosDe(a)[0]?.nombre||a.unidad||'ud'},on=m.cant>0;
   const fs=formatosDe(a).slice(0,4),f=fs.find(x=>norm(x.nombre)===norm(m.fmt));
@@ -153,9 +159,7 @@ function filaMerma(a,hoy){
         <input class="qval" inputmode="decimal" aria-label="Cantidad de ${esc(a.nombre)}" value="${on?fmtNum(m.cant).replace('.',','):''}" placeholder="0" data-change="cantMermaTxt('${a.id}',this.value)">
         <button class="qbtn" aria-label="Añadir uno" data-click="cantMerma('${a.id}',1)">+</button></div>
     </div>
-    ${on?`<div class="me-mot">
-      <small class="${m.mot?'':'rojo'}">${m.mot?esc(motivoTexto(m.mot)):'Elige el motivo'}</small>
-      <div class="me-mot-fila">${MER.motivos.map(x=>`<button class="${m.mot===x.codigo?'sel':''}" aria-label="${esc(motivoTexto(x.codigo))}" aria-pressed="${m.mot===x.codigo}" data-click="motivoMerma('${a.id}','${x.codigo}')">${x.codigo}</button>`).join('')}</div></div>`:''}
+    ${on?motivosFila(a,m):''}
   </div>`;
 }
 function repintarFilaMerma(id){
@@ -165,7 +169,8 @@ function repintarFilaMerma(id){
 }
 function cantMerma(id,d){const m=marcaMerma(id);m.cant=Math.max(0,Math.round((m.cant+d)*1000)/1000);repintarFilaMerma(id)}
 function cantMermaTxt(id,v){const m=marcaMerma(id);m.cant=Math.max(0,parseFloat(String(v).replace(',','.'))||0);repintarFilaMerma(id)}
-function motivoMerma(id,cod){const m=marcaMerma(id);m.mot=m.mot===cod?'':cod;repintarFilaMerma(id)}
+function motivoMerma(id,cod){const m=marcaMerma(id);m.mot=cod;m.abreMot=false;repintarFilaMerma(id)}
+function abrirMotivoMerma(id){marcaMerma(id).abreMot=true;repintarFilaMerma(id)}
 function cambiaFmtMerma(id){
   const a=(DB.articulos||[]).find(x=>x.id===id);if(!a)return;
   const fs=formatosDe(a).slice(0,4),m=marcaMerma(id),i=fs.findIndex(x=>norm(x.nombre)===norm(m.fmt));
