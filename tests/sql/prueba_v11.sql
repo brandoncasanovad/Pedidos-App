@@ -2,9 +2,9 @@
 begin;
 \i tests/sql/_datos.sql
 select pg_temp.como('00000000-0000-0000-0000-00000000000c');   -- barra1 (mermas en Bar Uno)
-select pg_temp.espera((select count(*) from mermas_motivos) = 11, 'hay 11 motivos (01–11)');
+select pg_temp.espera((select count(*) from mermas_motivos) = 12, 'hay 12 motivos (01–12)');
 select pg_temp.espera(jornada_actual('11111111-0000-0000-0000-000000000001') is null, 'sin apuntes no se abre jornada');
-select pg_temp.falla($$select merma_registrar('{"restaurante_id":"11111111-0000-0000-0000-000000000001","nombre":"Pan","cantidad":1,"motivo":"12"}')$$, 'motivo fuera de 01–11');
+select pg_temp.falla($$select merma_registrar('{"restaurante_id":"11111111-0000-0000-0000-000000000001","nombre":"Pan","cantidad":1,"motivo":"13"}')$$, 'motivo fuera de 01–12');
 create or replace function pg_temp.anota(zona text, persona text, cant numeric, motivo text, cid text, formato text default 'kg') returns json language sql as $$
   select merma_registrar(jsonb_build_object('restaurante_id','11111111-0000-0000-0000-000000000001','nombre','Limones','cantidad',cant,
          'formato',formato,'motivo',motivo,'zona',zona,'persona',persona,'cliente_id',cid)) $$;

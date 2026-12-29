@@ -1,4 +1,4 @@
-# Prueba del módulo Mermas: anotar con motivo 01–11 (apuntes con id propio), libreta de hoy, cerrar jornada,
+# Prueba del módulo Mermas: anotar con motivo 01–12 (apuntes con id propio), libreta de hoy, cerrar jornada,
 # Excel SAP, histórico y ajustes (motivos y correo).
 # Uso: python3 tests/web/prueba_mermas.py   (CAPTURAS=/ruta guarda las capturas; por defecto /tmp)
 import pathlib, os, json
@@ -34,7 +34,7 @@ with sync_playwright() as p:
   pg.screenshot(path=str(OUT/'mermas_anotar.png'))
   # Como Nuevo pedido: −/+ en la fila; al poner cantidad aparecen los motivos; un botón anota todo
   pg.locator('#mf-a1 button[aria-label="Añadir uno"]').click();pg.locator('#mf-a1 button[aria-label="Añadir uno"]').click();pg.wait_for_timeout(150)
-  espera(pg.locator('#mf-a1 .me-mot-fila button').count()==11,'al poner cantidad aparecen los 11 motivos en la fila')
+  espera(pg.locator('#mf-a1 .me-mot-fila button').count()==12,'al poner cantidad aparecen los 12 motivos en la fila')
   espera(pg.locator('#me-ok').is_disabled() and 'sin motivo' in pg.inner_text('#me-barra'),'sin motivo no deja anotar y lo avisa')
   pg.locator('#mf-a1 .me-mot-fila button',has_text='01').click();pg.wait_for_timeout(150)
   espera('Caducidad' in pg.inner_text('#mf-a1'),'muestra la descripción del motivo 01')
@@ -93,7 +93,7 @@ with sync_playwright() as p:
   espera(pg.locator('#me-historico .me-jor').count()>=1,'histórico: una tarjeta por jornada')
   # Ajustes: motivos y correo (maestro)
   pg.evaluate("goTab(3)");pg.wait_for_timeout(900)
-  espera(pg.locator('.me-mot-row').count()==11 and pg.locator('#aj-correo-mermas').count()==1,'Ajustes: 11 motivos y correo de mermas')
+  espera(pg.locator('.me-mot-row').count()==12 and pg.locator('#aj-correo-mermas').count()==1,'Ajustes: 12 motivos y correo de mermas')
   espera(not errs,'sin errores de JavaScript '+str(errs))
   b.close()
 print('Todo correcto' if not fallos else f'{len(fallos)} fallo(s)')

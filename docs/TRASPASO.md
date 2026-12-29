@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 28/12/2026 (web y base v35, caché `pedidos-v69`, apps 1.2.0).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 29/12/2026 (web y base v36, caché `pedidos-v70`, apps 1.2.0).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -31,9 +31,8 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 | 4d | Activar los avisos en cada dispositivo | 🟠 Equipo | Hay 6 |
 | 5a | Centro SAP de cada restaurante | 🟠 Brandon | 0 de 3 |
 | 5b | Correo de mermas | 🟠 Brandon | 0 de 3 |
-| 5c | Descripción de los motivos de merma | 🟠 Brandon | 2 de 11 |
-| 5d | Natoo: mermas por zonas o todo junto | 🟠 Brandon | |
-| 5e | ¿Cambio de turno a las 16:00? | 🟠 Brandon | |
+| 5c | Natoo: mermas por zonas o todo junto | 🟠 Brandon | |
+| 5d | ¿Cambio de turno a las 16:00? | 🟠 Brandon | |
 | 6 | Prueba real completa | 🟠 Brandon | Incluye el inventario con dos dispositivos a la vez |
 | | **MEJORAS** | | |
 | 7 | Inventario de Natoo | 🟠 Brandon | Excel |
@@ -53,7 +52,8 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 ## 0. Empieza por aquí
 
 **Cómo está hoy**
-- Todo lo pedido está hecho: web **v35** (caché `pedidos-v69`) y base de datos **v35** publicadas, y apps **1.2.0** compiladas. No hay nada a medias.
+- Todo lo pedido está hecho: web **v36** (caché `pedidos-v70`) y base de datos **v36** publicadas, y apps **1.2.0** compiladas. No hay nada a medias.
+- **Motivos de merma (v36, 29/12):** los 12 de SAP con su descripción. El 09 (Corrección Merma) es el único que suma en SAP; la app guarda y exporta siempre la cantidad en positivo.
 - **Lo último (26/12):**
   - **Bitácora (v31, v32 y v34):** tareas próximas y calendario en «Mes», y cumplimiento general y personal en «Gerente». Para que cuente el personal, cada tarea debe llevar relleno «Para quién»: en Reserva Ibérica, 17 de las 24 no lo llevan.
   - **Logo definitivo (v33)** en la web y en las apps.
@@ -192,7 +192,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 **No se escribe código en el HTML** (ni `onclick` ni `<script>` con contenido): la política de la web lo bloquea. `web/_headers` tiene las cabeceras de seguridad para un alojamiento que las admita; GitHub Pages lo ignora.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real (v35 el 28/12; la v26 y de la v31 a la v34 son solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25 → v27 → v28 → v29 → v30 → v35**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
+**SQL** (`supabase/`). **Todo está aplicado en la base real (v36 el 29/12; la v26 y de la v31 a la v34 son solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25 → v27 → v28 → v29 → v30 → v35 → v36**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
 
 | Archivo | Contenido |
 |---|---|
@@ -222,6 +222,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | `v29_cuentas.sql` | Seguridad, fase 2. Verificación en dos pasos: `yo()` pide el código a quien la tiene activada; `admin_dos_pasos`, `admin_quitar_dos_pasos`. `clave_segura()`: 10 caracteres o más, sin el usuario ni palabras fáciles. `push_guardar()`: un dispositivo pasa a la cuenta que entra. Rol `copias`: solo lectura, sin acceso hasta que Brandon le ponga contraseña. |
 | `v30_publico.sql` | Seguridad, fase 3. `demasiados_intentos()` y límite por conexión en el alta; `alta_solicitar` contesta igual tenga o no cuenta ese correo. Bucket `mermas` privado: las fotos se ven con enlaces que caducan. |
 | `v35_cierres.sql` | Cierra a la API las funciones que la web no llama (la base las sigue usando por dentro) y los permisos de tabla de serie que no se usan. `guardar_ajustes` pide solo el permiso «personalizar»: los parámetros del PIN siguen por compatibilidad, pero no hacen nada. **No quitar el permiso** a `permiso`, `puede_acceder`, `bitacora_permiso`, `es_superadmin`, `es_de_la_plataforma`, `ve_traspaso`, `puede_foto`, `puede_foto_merma`, `yo` ni `nombre_usuario`: las usan las reglas de acceso. |
+| `v36_motivos_merma.sql` | Motivos de merma 01–12 con la descripción de SAP. `merma_registrar` admite el 12. No cambia mermas anotadas ni pisa las descripciones que ponga el maestro. |
 | `datos/2026-12-14b_surtido_v4.sql` | Surtido del «Catalogo maestro Wareorders v4» (formato nuevo con AREA_PEDIDOS y AREA_MERMAS). Copia previa en `respaldo.*_20261214b`. |
 | `datos/2026-12-14_catalogo_maestro.sql` | Carga del catálogo maestro (borrador 3) del 14/12. Copia lo anterior en el esquema `respaldo` (tablas `*_20261214`), borra el catálogo viejo y carga 655 artículos y 1.299 productos. |
 | `v12_inventario_persona.sql` | `inventario_lineas.persona` y `inventario_contar(…, p_persona)`: cada recuento guarda quién lo contó («¿Quién eres?»); sale en la fila y en el Excel («Contado por»). |
@@ -263,9 +264,9 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 - `inventario_lineas.persona` (v12): quién contó cada línea según «¿Quién eres?».
 
 **Mermas (v6 + v11)**
-- `mermas_motivos`: códigos fijos 01–11 (SAP) con descripción opcional que edita el maestro (`motivo_merma_guardar`).
+- `mermas_motivos`: códigos fijos 01–12 (SAP) con descripción opcional que edita el maestro (`motivo_merma_guardar`).
 - `mermas_jornadas`: la libreta; **una abierta por restaurante** (índice único). Se cierra con `jornada_cerrar` o sola al usar Mermas otro día (`mermas_cierre_automatico`). `jornada_enviada` marca la jornada y sus líneas como exportadas.
-- `mermas` = **líneas** de la libreta: artículo, cantidad total, formato, factor, motivo (01–11), zona, `jornada_id`, `anulada_*`, `exportada_*`. Índice único jornada + zona + artículo + motivo + formato (solo líneas vivas): `merma_registrar` hace `insert … on conflict do update set cantidad = cantidad + …`, así que **en la misma zona lo mismo se suma** y la base suma de una en una.
+- `mermas` = **líneas** de la libreta: artículo, cantidad total, formato, factor, motivo (01–12), zona, `jornada_id`, `anulada_*`, `exportada_*`. Índice único jornada + zona + artículo + motivo + formato (solo líneas vivas): `merma_registrar` hace `insert … on conflict do update set cantidad = cantidad + …`, así que **en la misma zona lo mismo se suma** y la base suma de una en una.
 - `mermas_aportes`: cada aportación (cantidad, persona, cuenta, fecha, nota, foto, `cliente_id` único para no sumar dos veces un reenvío). `aporte_quitar` resta de su línea; si llega a 0, la línea queda anulada. `merma_anular` anula la línea entera.
 - `restaurantes.correo_mermas` (`restaurante_correo_mermas`): destino de «Enviar por correo».
 - Las mermas y los inventarios **van siempre ligados a un restaurante** (`restaurante_id`). Las del almacén (v13) se imputan al restaurante elegido y a su área, pero en su **propia libreta** (`del_almacen`) y su **propia ubicación** (`del_almacen`): el restaurante no las ve en su libreta ni en su histórico.
@@ -389,7 +390,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 **Mermas y Caducidades**
 - **Mermas** (rediseñado el 13/12/2026 a partir de la app antigua de mermas):
-  - **Anotar (como Nuevo pedido):** artículos de la zona del dispositivo por secciones (empieza en Frecuentes), búsqueda por nombre/ID SAP/código y escáner (cada lectura suma 1). Cada fila con −/+ y su formato (se cambia tocándolo); al poner cantidad aparecen los **motivos 01–11** en la fila (códigos SAP fijos; la descripción la pone el maestro en Ajustes). Barra fija abajo: «Anotar N mermas» (solo con todos los motivos elegidos) y «Nota o foto» por artículo. Un mismo artículo con dos motivos se anota en dos tandas.
+  - **Anotar (como Nuevo pedido):** artículos de la zona del dispositivo por secciones (empieza en Frecuentes), búsqueda por nombre/ID SAP/código y escáner (cada lectura suma 1). Cada fila con −/+ y su formato (se cambia tocándolo); al poner cantidad aparecen los **motivos 01–12** en la fila (códigos y descripciones de SAP; el maestro puede cambiar la descripción en Ajustes). Barra fija abajo: «Anotar N mermas» (solo con todos los motivos elegidos) y «Nota o foto» por artículo. Un mismo artículo con dos motivos se anota en dos tandas.
   - **Por zonas o todo junto** (v17, por restaurante): **Beercode por zonas** (cada zona anota lo suyo; botones Todas · Sala · Cocina para anotar en otra zona); **Reserva Ibérica todo junto** (salen todos los artículos de merma, sin zonas; libreta agrupada por área); **Natoo sin decidir** (la app lo pregunta al abrir Mermas a quien tiene «personalizar»). Se cambia en Ajustes con Mermas abierta.
   - **Qué sale:** solo los productos con AREA_MERMAS (uso 'pedidos' o 'mermas'); los «solo pedidos» (limpieza, menaje) no salen ni al buscar.
   - **Libreta de hoy:** una jornada por restaurante, compartida por todas las personas y zonas. **Dentro de la misma zona, el mismo artículo con el mismo motivo y formato se suma a su línea** (la base suma de una en una con `on conflict … do update`, nunca se pierde una suma); otro motivo u otra zona es otra línea. Cada aportación (quién, cuánto, cuándo, nota, foto) queda en `mermas_aportes` y se puede quitar (resta de la línea; si llega a 0, la línea queda anulada). La libreta se ve agrupada por zona, la del dispositivo primero. «Cerrar jornada» la pasa al histórico; si nadie la cierra, se cierra sola la primera vez que alguien usa Mermas otro día.
@@ -506,14 +507,14 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
   - Notificaciones activadas en 6 dispositivos.
   - Personas: Reserva Ibérica tiene 5 (el supervisor debe revisarlas). Beercode y Natoo, ninguna.
 - **Usuarios:** dos maestros (Brandon y otra cuenta) · dos supervisores iguales (de Beercode y Reserva Ibérica, y además llevan AlmacenAero) · una cuenta de equipo (Reserva Ibérica, con todos los permisos menos personalizar y gerente de Bitácora) · `AlmacenAero` (almacén, enlazado con los tres restaurantes).
-- **Mermas:** Beercode por zonas, Reserva Ibérica todo junto, Natoo sin decidir. Ningún restaurante tiene **correo de mermas**. De los motivos 01–11, solo 2 tienen descripción.
+- **Mermas:** Beercode por zonas, Reserva Ibérica todo junto, Natoo sin decidir. Ningún restaurante tiene **correo de mermas**. Los 12 motivos tienen descripción.
 - **Apps:** 1.2.0 (26/12), con el logo nuevo y la firma fija de Android; cargan app.wareorders.com. En Android hay que desinstalar la 1.1.0 o anterior una última vez; las siguientes se instalan encima.
 
 ## 8. Cómo se trabaja y se prueba
 
 - **Base de datos:**
   - Cada cambio va en un archivo `supabase/vN_*.sql` idempotente, que se pueda ejecutar dos veces.
-  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v35 dos veces y ejecuta cada `tests/sql/prueba_*.sql`. `prueba_dos_restaurantes.sql` pone una fila en cada tabla y comprueba que nadie del otro restaurante la ve ni la toca; las tablas nuevas con `restaurante_id` entran solas.
+  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v36 dos veces y ejecuta cada `tests/sql/prueba_*.sql`. `prueba_dos_restaurantes.sql` pone una fila en cada tabla y comprueba que nadie del otro restaurante la ve ni la toca; las tablas nuevas con `restaurante_id` entran solas.
   - Después se aplica en la base real con el conector de Supabase (`apply_migration`), con el OK de Brandon.
   - Al terminar se revisan los avisos de seguridad (`get_advisors`).
 - **Web.** Las pruebas cargan `web/index.html` en Chromium con Playwright y sustituyen `vendor/supabase.js` por `tests/web/mock_supabase.js` (un Supabase en memoria). Son estas:
@@ -523,7 +524,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
   | `tests/web/prueba_modulos.py` | Inicio, Inventarios, Mermas, catálogo, permisos y «¿Quién eres?» |
   | `tests/web/prueba_pedidos.py` | Todas las pestañas, Inicio de Pedidos y barra en móvil y escritorio |
   | `tests/web/prueba_almacen_mis.py` | Almacén en tablet (lista y detalle, marcar, cambiar de pedido, girar) y Mis pedidos (línea de estados y «Confirmar recepción») |
-  | `tests/web/prueba_mermas.py` | Mermas: anotar como en pedidos con motivo 01–11, suma en la misma zona, libreta por zonas, quitar aportaciones, cerrar jornada, Excel SAP, histórico y ajustes |
+  | `tests/web/prueba_mermas.py` | Mermas: anotar como en pedidos con motivo 01–12, suma en la misma zona, libreta por zonas, quitar aportaciones, cerrar jornada, Excel SAP, histórico y ajustes |
   | `tests/web/prueba_altas.py` | Alta con colores del logo, aviso de alta pendiente al entrar, aprobar en Administración y usuarios del supervisor en Ajustes |
   | `tests/web/prueba_enlaces.py` | Código y solicitudes del restaurante, supervisor sin restaurantes, supervisor con restaurantes y alta de almacén/supervisor |
   | `tests/web/prueba_almacen_modulos.py` | Almacén: Mermas e Inventario con chips de restaurante y áreas, Excel uno por área, Traspasos De → A (en común, ver todos, avisos, sin ID SAP, Excel e histórico) |
@@ -603,9 +604,9 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 - **Nombres del equipo:** revisar los 5 de Reserva Ibérica y poner los de Beercode y Natoo (Bitácora → Gerente → Personas).
 - **Notificaciones:** activarlas en cada dispositivo desde la tarjeta del inicio.
 
-**5. Centro SAP, y Mermas: correo, motivos 01–11 y Natoo** · necesita a Brandon
+**5. Centro SAP, y Mermas: correo y Natoo** · necesita a Brandon
 - **Centro SAP:** ningún restaurante lo tiene puesto y sale vacío en los Excel (Ajustes, con Mermas o Inventarios abierto).
-- En Ajustes, con Mermas abierta: «Correo al que se envían las mermas» y, solo el maestro, la descripción de cada motivo (hay 2 de 11). Decidir si **Natoo** anota por zonas o todo junto (la app lo pregunta al abrir Mermas).
+- En Ajustes, con Mermas abierta: «Correo al que se envían las mermas». Decidir si **Natoo** anota por zonas o todo junto (la app lo pregunta al abrir Mermas).
 
 **6. Prueba real completa** · necesita a Brandon y dispositivos reales (app 1.2.0 o web instalada)
 - **Circuito:** entrar y «¿Quién eres?» → pedido (sin cafés ni platos: son «solo mermas») → prepararlo en el almacén (tablet, colores, albarán) → el rojo entra en el 86 → recepción con incidencia → push con la app cerrada → escáner (cámara y lector) → pedido sin conexión → **mermas en Beercode por zonas y en Reserva Ibérica todo junto** (sin limpieza ni menaje), cerrar jornada, Excel, correo y **Ver tabla / Copiar columna en SAP** → almacén: merma de un restaurante (Excel por área) y un traspaso De → A → traspaso entre restaurantes con recepción con incidencia → buscador de traspasos con Beercode (fluido) → **borrar algo de prueba del histórico** → **Bitácora: un turno completo de apertura y cierre con su relevo** → **inventario con dos dispositivos en áreas distintas** → enlace por código → alta de restaurante y aprobarla → **publicar un cambio y ver que la app 1.2.0 lo recibe sola**.
@@ -653,6 +654,12 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 ---
 
 ## 10. Cambios
+
+### 29/12/2026
+
+| Commit | Cambio |
+|---|---|
+| (este) | **v36:** motivos de merma, los 12 de SAP con su descripción (se añade el 12, Traspaso ECI). Caché `pedidos-v70`. |
 
 ### 28/12/2026
 
