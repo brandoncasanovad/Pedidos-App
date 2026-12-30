@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 30/12/2026 (web v40, base v38, caché `pedidos-v75`, apps 1.2.0).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 30/12/2026 (web v41, base v41, caché `pedidos-v76`, apps 1.2.0).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -54,8 +54,9 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 ## 0. Empieza por aquí
 
 **Cómo está hoy**
-- Todo lo pedido está hecho: web **v40** (caché `pedidos-v75`) y base de datos **v38** publicadas, y apps **1.2.0** compiladas. No hay nada a medias.
+- Todo lo pedido está hecho: web **v41** (caché `pedidos-v76`) y base de datos **v41** publicadas, y apps **1.2.0** compiladas. No hay nada a medias.
 - **Avisos de caducidades (v38, 30/12):** notificación cada mañana a las 8:00 y al resolver una, y la fecha y hora de resolución a la vista. Solo llegan a los dispositivos con las notificaciones activadas: el 30/12, 7 de supervisores y maestros y **ninguno del equipo** (pendiente 4d).
+- **Cierre automático de turnos (v41, 30/12):** a las 14:10 y a las 22:10 se cierra solo el turno que nadie haya cerrado. Hasta el 30/12 nadie había cerrado ninguno a mano.
 - **Bitácora (v39 y v40, 30/12):** tarjeta «Briefing del turno», el minibriefing del turno.
 - **Motivos de merma (v36, 29/12):** los 12 de SAP con su descripción. El 09 (Corrección Merma) es el único que suma en SAP; la app guarda y exporta siempre la cantidad en positivo.
 - **Lo último (26/12):**
@@ -227,6 +228,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | `v35_cierres.sql` | Cierra a la API las funciones que la web no llama (la base las sigue usando por dentro) y los permisos de tabla de serie que no se usan. `guardar_ajustes` pide solo el permiso «personalizar»: los parámetros del PIN siguen por compatibilidad, pero no hacen nada. **No quitar el permiso** a `permiso`, `puede_acceder`, `bitacora_permiso`, `es_superadmin`, `es_de_la_plataforma`, `ve_traspaso`, `puede_foto`, `puede_foto_merma`, `yo` ni `nombre_usuario`: las usan las reglas de acceso. |
 | `v36_motivos_merma.sql` | Motivos de merma 01–12 con la descripción de SAP. `merma_registrar` admite el 12. No cambia mermas anotadas ni pisa las descripciones que ponga el maestro. |
 | `v38_avisos_caducidades.sql` | Avisos push de caducidades: `push_caducidad_resuelta` (trigger al resolver) y `caducidades_aviso_diario()` (resumen de la mañana), con `caducidades_gente(restaurante)` para los destinatarios. Tarea de **pg_cron** `caducidades-aviso-diario`, a las 6:00 y 7:00 UTC: la función solo sigue si en Palma son las 8. Para quitarla: `select cron.unschedule('caducidades-aviso-diario');`. |
+| `v41_cierre_automatico.sql` | `bitacora_cierre_automatico()`: cierra el turno que nadie haya cerrado, 10 minutos después de su hora. Tarea de **pg_cron** `bitacora-cierre-automatico`, a las 12:10, 13:10, 20:10 y 21:10 UTC: la función solo sigue si en Palma son las 14:10 o las 22:10. Para quitarla: `select cron.unschedule('bitacora-cierre-automatico');`. |
 | `datos/2026-12-14b_surtido_v4.sql` | Surtido del «Catalogo maestro Wareorders v4» (formato nuevo con AREA_PEDIDOS y AREA_MERMAS). Copia previa en `respaldo.*_20261214b`. |
 | `datos/2026-12-14_catalogo_maestro.sql` | Carga del catálogo maestro (borrador 3) del 14/12. Copia lo anterior en el esquema `respaldo` (tablas `*_20261214`), borra el catálogo viejo y carga 655 artículos y 1.299 productos. |
 | `v12_inventario_persona.sql` | `inventario_lineas.persona` y `inventario_contar(…, p_persona)`: cada recuento guarda quién lo contó («¿Quién eres?»); sale en la fila y en el Excel («Contado por»). |
@@ -446,6 +448,10 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 **Bitácora** (v23, 22/12)
 - Turnos (horarios dados por Brandon el 30/12): **Apertura, de 06:00 a 14:00**, y **Cierre, de 14:00 a 22:00**. El cambio está en `HORA_CIERRE_BIT`; también pasa a cierre si se cierra antes la apertura. El día de trabajo cambia a las 05:00.
+- **Cierre automático** (v41, pedido por Brandon el 30/12): a las **14:10** y a las **22:10**, hora de Palma, si nadie lo ha cerrado antes. Sale como «Cierre automático» y el siguiente turno lo lee igual.
+  - Solo en los locales con alguna tarea o nota en ese turno: donde no se usa la Bitácora no se cierra ni se avisa.
+  - Si quedan tareas sin hacer, avisa a gerente, supervisor y maestro: un solo aviso por persona aunque lleve varios locales. Las tareas se pueden seguir marcando después.
+  - Si cambian los horarios: `HORA_CIERRE_BIT` y `HORA_AUTO_BIT` en `bitacora.js`, y las horas de `v41_cierre_automatico.sql`.
 - **Briefing del turno** (v39; en la v40 dejó de llamarse «Antes de empezar» a petición de Brandon; elegido por Brandon el 30/12; `cargarPrevioBit` y `htmlPrevioBit`): una tarjeta arriba de Turno, solo en el día de hoy, como minibriefing. Reúne el relevo con «Leído», las caducidades, la lista 86, las averías y lo ya resuelto.
   - Las caducidades y la lista 86 **se leen en vivo**, no se copian en las notas: lo que se resuelve desaparece solo. Leído el relevo, sigue lo pendiente.
   - Caducidades: las caducadas sin resolver y las de 0 a 2 días, el mismo criterio que el número rojo de la pestaña. Solo las ve quien tiene ese permiso. Tocar la línea abre Caducidades o la lista 86.
@@ -490,7 +496,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 **Notificaciones push** (solo web/PWA)
 - Avisan de: pedido nuevo (al almacén), pedido servido (a quien lo pidió), entradas en el 86 y recepciones con incidencias (al responsable). También: traspaso en camino (al restaurante que lo recibe) y Bitácora: tarea nueva, avería y turno cerrado con tareas sin hacer. Y Caducidades: resumen de cada mañana y caducidad resuelta.
-- Funcionamiento: triggers (y pg_cron en el resumen de caducidades) → `avisar_push()` con pg_net → Edge Function `enviar-push`.
+- Funcionamiento: triggers (y pg_cron en el resumen de caducidades y el cierre automático de turnos) → `avisar_push()` con pg_net → Edge Function `enviar-push`.
 - Las claves VAPID y el secreto están en Vault. La clave pública está en `config.js`.
 
 ## 7. Datos reales (catálogo del 22/12, uso del 30/12/2026)
@@ -526,7 +532,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 - **Base de datos:**
   - Cada cambio va en un archivo `supabase/vN_*.sql` idempotente, que se pueda ejecutar dos veces.
-  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v38 dos veces y ejecuta cada `tests/sql/prueba_*.sql`. `prueba_dos_restaurantes.sql` pone una fila en cada tabla y comprueba que nadie del otro restaurante la ve ni la toca; las tablas nuevas con `restaurante_id` entran solas.
+  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v41 dos veces y ejecuta cada `tests/sql/prueba_*.sql`. `prueba_dos_restaurantes.sql` pone una fila en cada tabla y comprueba que nadie del otro restaurante la ve ni la toca; las tablas nuevas con `restaurante_id` entran solas.
   - Después se aplica en la base real con el conector de Supabase (`apply_migration`), con el OK de Brandon.
   - Al terminar se revisan los avisos de seguridad (`get_advisors`).
 - **Web.** Las pruebas cargan `web/index.html` en Chromium con Playwright y sustituyen `vendor/supabase.js` por `tests/web/mock_supabase.js` (un Supabase en memoria). Son estas:
@@ -677,7 +683,8 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 | Commit | Cambio |
 |---|---|
-| (este) | **v40** (solo web): la tarjeta «Antes de empezar» de la Bitácora pasa a llamarse «Briefing del turno», el cambio de turno es a las 14:00 y el briefing se actualiza solo. Caché `pedidos-v75`. |
+| (este) | **v41:** cierre automático de turnos a las 14:10 y a las 22:10. Segunda tarea de pg_cron. Caché `pedidos-v76`. |
+| `d7aeb93` | **v40** (solo web): la tarjeta «Antes de empezar» de la Bitácora pasa a llamarse «Briefing del turno», el cambio de turno es a las 14:00 y el briefing se actualiza solo. Caché `pedidos-v75`. |
 | `23e6b7b` | **v38:** avisos de caducidades cada mañana y al resolver, y fecha y hora de resolución a la vista. Primera tarea de pg_cron. Caché `pedidos-v74`. |
 | `24151e1` | **v39** (solo web, con el OK de Brandon; sale antes que la v38): tarjeta «Antes de empezar» en la Bitácora con relevo, caducidades, lista 86, averías y lo ya resuelto. Caché `pedidos-v73`. |
 | `4822ec1` | Guía: pendientes repasados con los datos reales. Entran en el árbol la prueba en dispositivos (1f), lo antiguo de Supabase (1j) y el motivo 09 en SAP (5e). |

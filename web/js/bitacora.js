@@ -86,6 +86,8 @@ const TAREAS_INICIO=4;
 let iniCarga=0;
 // Horarios (Brandon, 30/12): apertura de 06:00 a 14:00 y cierre de 14:00 a 22:00
 const HORA_CIERRE_BIT=14;
+// Si nadie lo cierra, la base cierra cada turno 10 minutos después de su hora (supabase/v41_cierre_automatico.sql)
+const CIERRE_AUTO_BIT='Cierre automático',HORA_AUTO_BIT={apertura:'14:10',cierre:'22:10'};
 function turnoPorHoraBit(){return new Date(Date.now()-5*36e5).getHours()>=HORA_CIERRE_BIT-5?'cierre':'apertura'}
 // El turno que toca: el cierre, desde las 14:00 o en cuanto se cierra la apertura
 function turnoAhoraBit(d){return (d.relevos||[]).some(r=>r.turno==='apertura')?'cierre':turnoPorHoraBit()}
@@ -207,7 +209,7 @@ function htmlPrevioBit(p){
   const de=x=>V.varios?' · '+esc(restDe(x.restaurante_id).nombre):'',cuando=c=>{const n=diasHasta(c.fecha);return n<-1?'hace '+-n+' días':n<0?'ayer':n===0?'hoy':n===1?'mañana':'en '+n+' días'};
   if(p){
     const N=p.notas.filter(n=>!d.averias.some(a=>a.id===n.id)),partes=[N.map(notaBit).join(''),p.sin_hacer.length?`<p><b>Quedó sin hacer:</b> ${p.sin_hacer.map(esc).join(', ')}</p>`:''].join('');
-    F.push(filaPrevioBit('repeat',p.nota?esc(p.nota):partes?'Relevo del turno anterior':'Todo hecho y sin novedades',`Relevo de ${esc(corto86(p.cerrado_por||''))} · ${TURNOS_BIT[p.turno].toLowerCase()} del ${fechaBit(p.fecha,{weekday:'long',day:'numeric'})}, ${horaES(p.cerrado_at)}`)+(partes?`<div class="bi-previo-rel">${partes}</div>`:''));
+    F.push(filaPrevioBit('repeat',p.nota?esc(p.nota):partes?'Relevo del turno anterior':'Todo hecho y sin novedades',`${p.cerrado_por===CIERRE_AUTO_BIT?CIERRE_AUTO_BIT:'Relevo de '+esc(corto86(p.cerrado_por||''))} · ${TURNOS_BIT[p.turno].toLowerCase()} del ${fechaBit(p.fecha,{weekday:'long',day:'numeric'})}, ${horaES(p.cerrado_at)}`)+(partes?`<div class="bi-previo-rel">${partes}</div>`:''));
   }
   if(V.cad===null)F.push(filaPrevioBit('calendar','No se han podido cargar las caducidades',''));
   else if(V.cad.length){
@@ -253,8 +255,8 @@ function pintarTurnoBit(){
       <div class="bi-acc">${BIT.fotoPrev?`<button class="btn btn-borde btn-sm me-foto-ok" data-click="quitarFotoBit()"><img src="${BIT.fotoPrev}" alt=""> Quitar</button>`:`<button class="btn btn-borde btn-sm" data-click="pulsar('bi-foto')">${I('camera')} Foto</button>`}
         <button class="btn btn-azul" style="flex:1" data-click="anotarBit(this)">Anotar</button></div></div>`:''}
     <div class="card card-pad"><h3>${I('list')} Notas del día</h3>${d.notas.map(n=>notaBit(n).replace(/<\/div>$/,(gestionBit()||(esHoy&&n.creado_por===UI.cuenta))?`<button class="btn-link rojo" aria-label="Borrar la nota" data-click="borrarNotaBit('${n.id}')">${I('trash')}</button></div>`:'</div>')).join('')||'<p class="muted">Todavía no hay notas.</p>'}</div>
-    ${rel?`<div class="card card-pad bi-cerrado">${I('lock')} <span><b>${TURNOS_BIT[rel.turno]} cerrada por ${esc(corto86(rel.cerrado_por||''))}</b> · ${horaES(rel.cerrado_at)}${rel.nota?'<br>'+esc(rel.nota):''}<br><small>${rel.leido_at?'Leído por '+esc(corto86(rel.leido_por||''))+' · '+fechaCorta(rel.leido_at):'El siguiente turno todavía no lo ha leído'}</small></span></div>`
-      :d.fecha>=sumaDias(d.hoy,-1)?`<button class="btn btn-borde bi-cerrar" data-click="cerrarTurnoBit()">${I('lock')} Cerrar ${TURNOS_BIT[BIT.turno].toLowerCase()} y pasar el relevo</button>`:''}`;
+    ${rel?`<div class="card card-pad bi-cerrado">${I('lock')} <span><b>${rel.cerrado_por===CIERRE_AUTO_BIT?`Turno de ${TURNOS_BIT[rel.turno].toLowerCase()} cerrado automáticamente`:`${TURNOS_BIT[rel.turno]} cerrada por ${esc(corto86(rel.cerrado_por||''))}`}</b> · ${horaES(rel.cerrado_at)}${rel.nota?'<br>'+esc(rel.nota):''}<br><small>${rel.leido_at?'Leído por '+esc(corto86(rel.leido_por||''))+' · '+fechaCorta(rel.leido_at):'El siguiente turno todavía no lo ha leído'}</small></span></div>`
+      :d.fecha>=sumaDias(d.hoy,-1)?`<button class="btn btn-borde bi-cerrar" data-click="cerrarTurnoBit()">${I('lock')} Cerrar ${TURNOS_BIT[BIT.turno].toLowerCase()} y pasar el relevo</button>${esHoy?`<p class="muted bi-vacio" style="text-align:center">Si nadie lo cierra, se cierra solo a las ${HORA_AUTO_BIT[BIT.turno]}.</p>`:''}`:''}`;
 }
 function diaBit(n){const h=BIT.dia?BIT.dia.hoy:hoyBit(),f=sumaDias(BIT.fecha||h,n);BIT.fecha=f>=h?null:f;cargarTurnoBit()}
 async function marcarBit(tipo,id,si,b){

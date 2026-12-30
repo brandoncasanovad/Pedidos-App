@@ -56,6 +56,12 @@ with sync_playwright() as p:
   pg.evaluate("elegirModulo('bitacora')");w(pg,600);pg.click('.bi-previa:has-text("Falta 1")');w(pg);espera(pg.evaluate("UI.tab===7&&UI.modulo==='pedidos'"),'tocar lo que falta abre la lista 86')
   pg.evaluate("elegirModulo('bitacora')");w(pg,600);pg.click('button[aria-label="Día anterior"]');w(pg);espera(pg.locator('.bi-previo').count()==0,'en días pasados no sale')
   espera(not pg.errs,'sin errores '+str(pg.errs[:2]));pg.close()
+  # Cierre automático
+  pg=abrir(datos="()=>{const h=hoyBit();__T.bitacora_relevos=[{id:'ra',restaurante_id:'r1',fecha:h,turno:'apertura',cerrado_at:'2026-12-30T13:10:00Z',cerrado_por:'Cierre automático'}]}")
+  espera('Cierre automático · apertura del miércoles 30, 14:10' in pg.inner_text('.bi-previo'),'el relevo automático sale en el briefing')
+  espera('Si nadie lo cierra, se cierra solo a las 22:10' in pg.inner_text('#bi-turno'),'avisa de la hora del cierre automático')
+  pg.click('#bi-turno .chip:has-text("Apertura")');w(pg,150);espera('Turno de apertura cerrado automáticamente · 14:10' in pg.inner_text('.bi-cerrado') and pg.locator('.bi-cerrar').count()==0,'el turno sale cerrado automáticamente')
+  pg.screenshot(path=str(OUT/'v41_cierre_automatico.png'),full_page=True);pg.close()
   # Muchos, y nada
   pg=abrir(datos="()=>{__T.faltantes=[];__T.caducidades=Array.from({length:9},(_,i)=>({id:'x'+i,restaurante_id:'r1',producto:'P'+i,fecha:'2026-12-30',estado:'pendiente',accion:'usar'}))}")
   t=pg.inner_text('.bi-previo');espera('9 caducan pronto' in t and 'y 3 más' in t,'la lista larga se recorta')
