@@ -46,7 +46,7 @@ with sync_playwright() as p:
   pg.evaluate("__T.bitacora_tareas.forEach(t=>t.hecha_at=t.hecha_at||'2026-01-01T10:00:00Z');recargarEnBreve('bitacora')");w(pg,900);espera('Todo hecho' in pg.inner_text('#lz-bit') and '6/6' in pg.inner_text('#lz-bit'),'se pone al día sola con lo que hacen otros')
   pg.click('.lz-bit button:has-text("Anotar")');w(pg,900)
   espera(pg.evaluate("UI.modulo==='bitacora'&&BIT.sub==='turno'&&document.activeElement.id==='bi-texto'"),'Anotar abre la bitácora lista para escribir')
-  pg.evaluate("mostrarLanzador()");w(pg);pg.click('.lz-bit button:text-is("Leer")');w(pg,700);espera(pg.locator('.bi-relevo').count()==1,'Leer lleva al relevo')
+  pg.evaluate("mostrarLanzador()");w(pg);pg.click('.lz-bit button:text-is("Leer")');w(pg,700);espera(pg.locator('.bi-previo button:has-text("Leído")').count()==1,'Leer lleva al relevo')
   pg.evaluate("diaBit(-1)");w(pg);pg.evaluate("mostrarLanzador()");w(pg);espera('6/6' in pg.inner_text('#lz-bit'),'el inicio es siempre de hoy, aunque la bitácora estuviera en otro día')
   pg.click('.lz-prox');w(pg,700);espera(pg.evaluate("BIT.sub==='mes'&&BIT.sel===sumaDias(hoyBit(),3)"),'el evento abre su día en el calendario')
   pg.evaluate("mostrarLanzador()");w(pg);pg.click('.lz-cuenta');w(pg);espera('Cerrar sesión' in pg.inner_text('#hoja'),'la inicial abre Mi cuenta');pg.evaluate('cerrarHoja()')

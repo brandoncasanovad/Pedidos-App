@@ -1,6 +1,6 @@
 // =====================================================================
 //  Módulo Bitácora
-//  Turno: relevo del turno anterior, tareas con check, notas y averías.
+//  Turno: tarjeta «Antes de empezar» (relevo, caducidades, lista 86 y averías), tareas con check, notas y averías.
 //  Mes: calendario de eventos (auditorías, inventarios…) y tareas; al tocar un día, pasado o futuro, sale todo lo suyo. Debajo, las tareas próximas. Las tareas de un evento las crea el gerente.
 //  Gerente: tareas predeterminadas de Apertura y Cierre (salen solas), tareas sueltas y cumplimiento (del local y de cada persona).
 //  Cada restaurante y cada almacén (los «locales») tienen la suya; quien gestiona varios puede crear en todos a la vez.
@@ -48,7 +48,7 @@ function fechaBit(iso,op){return new Date(iso+'T12:00').toLocaleDateString('es-E
 function mayus(t){return t.charAt(0).toUpperCase()+t.slice(1)}
 function sumaDias(iso,n){const d=new Date(iso+'T12:00');d.setDate(d.getDate()+n);return isoDe(d)}
 function soltarBit(){
-  bitCarga++;Object.assign(BIT,{turno:null,fecha:null,dia:null,texto:'',foto:null,fotoPrev:null,sel:null,eventos:[],tareasEv:[],tareasMes:[],todos:false,plantillas:[]});
+  bitCarga++;Object.assign(BIT,{turno:null,fecha:null,dia:null,previo:null,verAverias:false,texto:'',foto:null,fotoPrev:null,sel:null,eventos:[],tareasEv:[],tareasMes:[],todos:false,plantillas:[]});
   Object.assign(BIT.seg,{todos:false,quien:'',tareas:[],futuras:[],plantillas:[]});
   ['bi-turno','bi-mes','bi-gerente'].forEach(id=>{if($(id))$(id).innerHTML='<div class="empty">Cargando…</div>'});
 }
@@ -142,10 +142,10 @@ function abrirBitInicio(que){
 // ---------- Turno ----------
 async function cargarTurnoBit(){
   const n=++bitCarga;
-  const{data,error}=await sb.rpc('bitacora_dia',{p_restaurante:idBit(),p_fecha:BIT.fecha});
+  const[{data,error},previo]=await Promise.all([sb.rpc('bitacora_dia',{p_restaurante:idBit(),p_fecha:BIT.fecha}),BIT.fecha?null:cargarPrevioBit()]);
   if(n!==bitCarga)return;
   if(error){$('bi-turno').innerHTML=`<div class="empty">${esRed(error)?'Sin conexión. La bitácora necesita internet.':esc(error.message)}</div>`;return}
-  BIT.dia=data;
+  BIT.dia=data;BIT.previo=previo;
   if(!BIT.turno)BIT.turno=turnoAhoraBit(data);
   pintarTurnoBit();
   if(BIT.anotar){BIT.anotar=false;const t=$('bi-texto');if(t){t.scrollIntoView({block:'center'});t.focus()}}
@@ -162,6 +162,62 @@ function notaBit(n){
   return `<div class="bi-nota"><span><b>${horaES(n.creado)} · ${esc(TIPOS_NOTA[n.tipo])}</b> ${esc(n.texto)}<small>${esc(n.persona||corto86(n.creado_por||''))}${n.resuelta_at?' · resuelta por '+esc(corto86(n.resuelta_por||''))+(n.resuelta_nota?': '+esc(n.resuelta_nota):''):''}</small>
     ${urlSegura(n.foto_url)?`<a data-foto="${esc(n.foto_url)}" target="_blank" rel="noopener"><img class="bi-foto" data-foto="${esc(n.foto_url)}" alt="Foto de la nota"></a>`:''}</span></div>`;
 }
+// «Antes de empezar»: el minibriefing. Las caducidades y la lista 86 se leen en vivo de sus tablas; no se copian en las notas.
+// Pronto = de 0 a 2 días, el mismo tramo rojo de Caducidades y del aviso diario.
+const DIAS_PRONTO_BIT=2,MAX_PREVIO_BIT=6;
+async function cargarPrevioBit(){
+  const ids=vistaAlmacen()?(UI.restaurantes||[]).map(r=>r.id):[R.id],desde=new Date(sumaDias(hoyBit(),-1)+'T16:00').toISOString();
+  const leer=f=>cargarTodasLasFilas(f).catch(()=>null);   // si una lista falla, se dice; el turno sale igual
+  const cad=()=>sb.from('caducidades').select('*').in('restaurante_id',ids),fal=()=>sb.from('faltantes').select('*').in('restaurante_id',ids);
+  const ve=!!(UI.P||{}).caducidades;
+  const[c,cr,f,fr]=await Promise.all([
+    ve?leer(()=>cad().eq('estado','pendiente').lte('fecha',sumaDias(hoyISO(),DIAS_PRONTO_BIT)).order('fecha').order('producto').order('id')):[],
+    ve?leer(()=>cad().eq('estado','resuelto').gte('resuelto_at',desde).order('resuelto_at').order('id')):[],
+    leer(()=>fal().is('resuelto_at',null).order('creado').order('id')),
+    leer(()=>fal().gte('resuelto_at',desde).order('resuelto_at').order('id'))]);
+  return {ve,cad:c,cadR:cr,fal:f,falR:fr,varios:ids.length>1};
+}
+function listaPrevioBit(L){return L.slice(0,MAX_PREVIO_BIT).join(', ')+(L.length>MAX_PREVIO_BIT?' y '+(L.length-MAX_PREVIO_BIT)+' más':'')}
+function verAveriasBit(){BIT.verAverias=!BIT.verAverias;pintarTurnoBit()}
+function irLista86Bit(){elegirModulo('pedidos');goTab(7)}
+function filaPrevioBit(ico,titulo,detalle,accion,abierta){
+  const d=`<span class="bi-ico">${I(ico)}</span><span class="bi-txt"><b>${titulo}</b>${detalle?`<small>${detalle}</small>`:''}</span>`;
+  return accion?`<button class="bi-fila bi-previa" data-click="${accion}"${abierta===undefined?'':` aria-expanded="${abierta}"`}>${d}${I('chevron-right')}</button>`:`<div class="bi-fila">${d}</div>`;
+}
+function averiaBit(n){
+  return `<div class="bi-fila"><span class="bi-txt"><b>${esc(n.texto)}</b><small>Desde ${fechaCorta(n.creado)} · ${esc(n.persona||corto86(n.creado_por||''))}${n.cita?' · técnico el '+fechaBit(n.cita,{weekday:'short',day:'numeric',month:'short'}):''}</small>
+        ${urlSegura(n.foto_url)?`<a data-foto="${esc(n.foto_url)}" target="_blank" rel="noopener"><img class="bi-foto" data-foto="${esc(n.foto_url)}" alt="Foto de la avería"></a>`:''}
+        <span class="bi-acc"><button class="btn btn-verde btn-sm" data-click="resolverAveriaBit('${n.id}')">Marcar resuelta</button><button class="btn btn-borde btn-sm" data-click="citaAveriaBit('${n.id}')">Fecha del técnico</button></span></span></div>`;
+}
+function htmlPrevioBit(p){
+  const d=BIT.dia,V=BIT.previo||{cad:[],cadR:[],fal:[],falR:[]},F=[];
+  const de=x=>V.varios?' · '+esc(restDe(x.restaurante_id).nombre):'',cuando=c=>{const n=diasHasta(c.fecha);return n<-1?'hace '+-n+' días':n<0?'ayer':n===0?'hoy':n===1?'mañana':'en '+n+' días'};
+  if(p){
+    const N=p.notas.filter(n=>!d.averias.some(a=>a.id===n.id)),partes=[N.map(notaBit).join(''),p.sin_hacer.length?`<p><b>Quedó sin hacer:</b> ${p.sin_hacer.map(esc).join(', ')}</p>`:''].join('');
+    F.push(filaPrevioBit('repeat',p.nota?esc(p.nota):partes?'Relevo del turno anterior':'Todo hecho y sin novedades',`Relevo de ${esc(corto86(p.cerrado_por||''))} · ${TURNOS_BIT[p.turno].toLowerCase()} del ${fechaBit(p.fecha,{weekday:'long',day:'numeric'})}, ${horaES(p.cerrado_at)}`)+(partes?`<div class="bi-previo-rel">${partes}</div>`:''));
+  }
+  if(V.cad===null)F.push(filaPrevioBit('calendar','No se han podido cargar las caducidades',''));
+  else if(V.cad.length){
+    const c=V.cad.filter(x=>diasHasta(x.fecha)<0).length,q=V.cad.length-c;
+    F.push(filaPrevioBit('calendar',[c?c+(c===1?' caducado':' caducados'):'',q?(c?q+' que':q)+(q===1?' caduca pronto':' caducan pronto'):''].filter(Boolean).join(' y '),listaPrevioBit(V.cad.map(x=>`${esc(x.producto)} (${cuando(x)}${de(x)})`)),'goTab(5)'));
+  }
+  if(V.fal===null)F.push(filaPrevioBit('box-off','No se ha podido cargar la lista 86',''));
+  else if(V.fal.length){
+    const G=grupos86(V.fal);
+    F.push(filaPrevioBit('box-off',G.length===1?'Falta 1 producto':`Faltan ${G.length} productos`,listaPrevioBit(G.map(g=>`${esc(g[0].nombre)} (${esc((ESTADO86_TXT[estado86(g)]||'').toLowerCase())}${V.varios?' · '+g.map(x=>esc(restDe(x.restaurante_id).nombre)).join(', '):''})`)),pestanaPermitida(7)&&modulosDisponibles().includes('pedidos')?'irLista86Bit()':''));
+  }
+  if(d.averias.length){
+    F.push(filaPrevioBit('alert',d.averias.length===1?'1 avería abierta':d.averias.length+' averías abiertas',listaPrevioBit(d.averias.map(n=>esc(n.texto)+(n.cita?' · técnico el '+fechaBit(n.cita,{weekday:'short',day:'numeric',month:'short'}):''))),'verAveriasBit()',!!BIT.verAverias)+(BIT.verAverias?d.averias.map(averiaBit).join(''):''));
+  }
+  if(!F.length||(F.length===1&&p&&V.cad&&V.fal&&!V.cad.length&&!V.fal.length))F.push(filaPrevioBit('check-circle',V.ve?'Nada caduca pronto ni falta producto':'No falta ningún producto',''));
+  const desde=new Date(BIT.turno==='cierre'?d.hoy+'T05:00':sumaDias(d.hoy,-1)+'T16:00');
+  const H=[...(V.cadR||[]).map(x=>[x.resuelto_at,`${esc(x.producto)}: caducidad resuelta${x.resuelto_por_nombre?' por '+esc(corto86(x.resuelto_por_nombre)):''}, ${horaES(x.resuelto_at)}${de(x)}`]),
+    ...(V.falR||[]).map(x=>[x.resuelto_at,`${esc(x.nombre)}: ${x.resuelto_como==='albaran'?'servido en albarán':'repuesto'+(x.resuelto_por?' por '+esc(corto86(x.resuelto_por)):'')}, ${horaES(x.resuelto_at)}${de(x)}`])]
+    .filter(x=>new Date(x[0])>=desde).sort((a,b)=>new Date(b[0])-new Date(a[0]));
+  if(H.length)F.push(filaPrevioBit('check-circle','Ya resuelto',H.slice(0,MAX_PREVIO_BIT).map(x=>x[1]).join('<br>')+(H.length>MAX_PREVIO_BIT?'<br>y '+(H.length-MAX_PREVIO_BIT)+' más':'')).replace('bi-fila','bi-fila bi-previo-ok'));
+  return `<div class="card bi-lista bi-previo"><h3>${I('clipboard')} Antes de empezar ${BIT.turno==='cierre'?'el cierre':'la apertura'}</h3>${F.join('')}
+    ${p?`<div class="bi-previo-pie"><button class="btn btn-azul" data-click="leerRelevoBit('${p.id}',this)">${I('check')} Leído</button></div>`:''}</div>`;
+}
 function pintarTurnoBit(){
   const c=$('bi-turno'),d=BIT.dia;if(!c||!d)return;
   const esHoy=d.fecha===d.hoy,T=d.tareas.filter(t=>t.turno===BIT.turno),hechas=T.filter(t=>t.hecha_at).length;
@@ -171,14 +227,7 @@ function pintarTurnoBit(){
       <div><h2>${mayus(fechaBit(d.fecha))}</h2><small>${esHoy?'Hoy':'Día anterior'}${personaBit()?' · '+esc(personaBit()):''}</small></div>
       <button class="btn btn-borde btn-sm" aria-label="Día siguiente" ${esHoy?'disabled':''} data-click="diaBit(1)">${I('chevron-right')}</button></div>
     <div class="chips">${Object.entries(TURNOS_BIT).map(([k,t])=>{const L=d.tareas.filter(x=>x.turno===k);return `<button class="chip ${BIT.turno===k?'active':''}" data-click="turnoBit('${k}')">${t}${L.length?' · '+L.filter(x=>x.hecha_at).length+'/'+L.length:''}</button>`}).join('')}</div>
-    ${p&&!mio?`<div class="card card-pad bi-relevo"><h3>${I('repeat')} Relevo: ${TURNOS_BIT[p.turno].toLowerCase()} del ${fechaBit(p.fecha,{weekday:'long',day:'numeric'})}</h3>
-      ${p.nota?`<p>${esc(p.nota)}</p>`:''}${p.notas.map(notaBit).join('')}
-      ${p.sin_hacer.length?`<p><b>Quedó sin hacer:</b> ${p.sin_hacer.map(esc).join(', ')}</p>`:''}${!p.nota&&!p.notas.length&&!p.sin_hacer.length?'<p>Todo hecho y sin novedades.</p>':''}
-      <small>Cerrado por ${esc(corto86(p.cerrado_por||''))} · ${fechaCorta(p.cerrado_at)}</small>
-      <button class="btn btn-azul" data-click="leerRelevoBit('${p.id}',this)">${I('check')} Leído</button></div>`:''}
-    ${esHoy&&d.averias.length?`<div class="card bi-lista"><h3>${I('alert')} Averías abiertas</h3>${d.averias.map(n=>`<div class="bi-fila"><span class="bi-txt"><b>${esc(n.texto)}</b><small>Desde ${fechaCorta(n.creado)} · ${esc(n.persona||corto86(n.creado_por||''))}${n.cita?' · técnico el '+fechaBit(n.cita,{weekday:'short',day:'numeric',month:'short'}):''}</small>
-        ${urlSegura(n.foto_url)?`<a data-foto="${esc(n.foto_url)}" target="_blank" rel="noopener"><img class="bi-foto" data-foto="${esc(n.foto_url)}" alt="Foto de la avería"></a>`:''}
-        <span class="bi-acc"><button class="btn btn-verde btn-sm" data-click="resolverAveriaBit('${n.id}')">Marcar resuelta</button><button class="btn btn-borde btn-sm" data-click="citaAveriaBit('${n.id}')">Fecha del técnico</button></span></span></div>`).join('')}</div>`:''}
+    ${esHoy?htmlPrevioBit(mio?null:p):''}
     ${d.eventos.length?`<div class="card bi-lista"><h3>${I('calendar')} Eventos del día</h3>${d.eventos.map(e=>filaCheckBit('evento',e,e.titulo,TIPOS_EVENTO[e.tipo][0]+(e.hora?' · '+e.hora.slice(0,5):''),I('chevron-right'))).join('')}</div>`:''}
     <div class="card bi-lista"><h3>${I('clipboard')} Tareas de ${TURNOS_BIT[BIT.turno].toLowerCase()} <span class="badge ${T.length&&hechas===T.length?'b-v':''}">${hechas} de ${T.length}</span></h3>
       ${T.map(t=>filaCheckBit('tarea',t,t.texto,detalleTareaBit(t),t.prioridad&&!t.hecha_at?'<span class="badge b-r">Prioridad</span>':'')).join('')||`<p class="muted bi-vacio">No hay tareas en este turno.${gestionBit()?' Ponlas en la pestaña Gerente.':''}</p>`}

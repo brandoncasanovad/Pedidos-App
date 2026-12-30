@@ -618,6 +618,7 @@ function recargarEnBreve(que){
     else if(que==='bitacora'){if(document.body.classList.contains('lanzador-on'))cargarInicioBit();else if(UI.tab===11)refrescarBit()}
     else if(que==='mermas'&&UI.tab===8&&!$('hoja'))cargarMermas();
     else if(que==='productos'){if((UI.P||{}).pedidos||(UI.P||{}).catalogo)cargarCatalogo();if((UI.P||{}).almacen){UI.extrasT=0;cargarPedidos()}}
+    if((que==='caducidades'||que==='faltantes')&&UI.tab===11&&!document.body.classList.contains('lanzador-on'))refrescarBit();   // «Antes de empezar»
     if(UI.tab===6&&que!=='productos')cargarResumen();
   },250);
 }
