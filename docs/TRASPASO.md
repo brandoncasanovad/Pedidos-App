@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 30/12/2026 (web v37 y base v36, caché `pedidos-v71`, apps 1.2.0).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 30/12/2026 (web v39 y base v36, caché `pedidos-v73`, apps 1.2.0).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -55,7 +55,9 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 ## 0. Empieza por aquí
 
 **Cómo está hoy**
-- Todo lo pedido está hecho: web **v37** (caché `pedidos-v71`) y base de datos **v36** publicadas, y apps **1.2.0** compiladas. No hay nada a medias.
+- Web **v39** (caché `pedidos-v73`) y base de datos **v36** publicadas, y apps **1.2.0** compiladas.
+- **A medias:** v38, avisos de caducidades (PR 19), sin aplicar en la base ni publicar. Al hacerlo, juntar antes `main` y subir la caché.
+- **Bitácora (v39, 30/12):** tarjeta «Antes de empezar», el minibriefing del turno.
 - **Motivos de merma (v36, 29/12):** los 12 de SAP con su descripción. El 09 (Corrección Merma) es el único que suma en SAP; la app guarda y exporta siempre la cantidad en positivo.
 - **Lo último (26/12):**
   - **Bitácora (v31, v32 y v34):** tareas próximas y calendario en «Mes», y cumplimiento general y personal en «Gerente». Para que cuente el personal, cada tarea debe llevar relleno «Para quién»: en Reserva Ibérica, 40 de las 47 no lo llevan (30/12).
@@ -195,7 +197,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 **No se escribe código en el HTML** (ni `onclick` ni `<script>` con contenido): la política de la web lo bloquea. `web/_headers` tiene las cabeceras de seguridad para un alojamiento que las admita; GitHub Pages lo ignora.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real (v36 el 29/12; la v26, de la v31 a la v34 y la v37 son solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25 → v27 → v28 → v29 → v30 → v35 → v36**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
+**SQL** (`supabase/`). **Todo está aplicado en la base real (v36 el 29/12; la v26, de la v31 a la v34, la v37 y la v39 son solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25 → v27 → v28 → v29 → v30 → v35 → v36**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
 
 | Archivo | Contenido |
 |---|---|
@@ -673,7 +675,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 | Commit | Cambio |
 |---|---|
 | (este) | Guía: pendientes repasados con los datos reales. Entran en el árbol la prueba en dispositivos (1f), lo antiguo de Supabase (1j) y el motivo 09 en SAP (5e). |
-| (este) | **v39** (solo web, **sin publicar hasta el OK de Brandon**): tarjeta «Antes de empezar» en la Bitácora con relevo, caducidades, lista 86, averías y lo ya resuelto. Al publicarla, actualizar el manual del equipo. Caché `pedidos-v73`. |
+| (este) | **v39** (solo web, con el OK de Brandon; sale antes que la v38): tarjeta «Antes de empezar» en la Bitácora con relevo, caducidades, lista 86, averías y lo ya resuelto. Caché `pedidos-v73`. |
 
 ### 29/12/2026
 
