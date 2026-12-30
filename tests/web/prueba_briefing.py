@@ -1,4 +1,4 @@
-# v39 · Bitácora, tarjeta «Antes de empezar»: relevo, caducidades, lista 86, averías y lo ya resuelto.
+# v39 · Bitácora, tarjeta «Briefing del turno»: relevo, caducidades, lista 86, averías y lo ya resuelto.
 # Uso: python3 tests/web/prueba_briefing.py
 import pathlib, os, datetime
 from playwright.sync_api import sync_playwright
@@ -29,7 +29,7 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.setItem('dev_r1',JSON.stringify({origen:'SALA',persona:'Ana',avisos:true}));sessionStorage.setItem('quien_r1','1');abrirRestaurante(UI.restaurantes.find(r=>r.id==='r1'))");w(pg,900)
     pg.evaluate("elegirModulo('bitacora')");w(pg,700);pg.evaluate("document.querySelectorAll('[id^=overlay].show').forEach(o=>o.classList.remove('show'))");return pg
   pg=abrir();t=pg.inner_text('.bi-previo')
-  espera('Antes de empezar el cierre' in t and 'Mesa de 12 a las 21:00' in t and 'Relevo de Ana' in t,'relevo arriba')
+  espera('Briefing del turno' in t and 'Mesa de 12 a las 21:00' in t and 'Relevo de Ana' in t,'relevo arriba')
   espera('1 caducado y 2 que caducan pronto' in t and 'Salmón ahumado (ayer), Nata para cocinar (hoy), Queso fresco (en 2 días)' in t,'caducados y de 0 a 2 días, por fecha')
   espera('Yogur' not in t and 'Otro local' not in t,'ni los de 3 días o más ni los de otro restaurante')
   espera('Faltan 2 productos' in t and 'Limones (en camino)' in t and 'Pan <b>de</b> hamburguesa (sin gestionar)' in t,'lista 86 con su estado y sin HTML del nombre')
@@ -37,11 +37,21 @@ with sync_playwright() as p:
   espera('1 avería abierta' in t and pg.locator('text=Marcar resuelta').count()==0,'averías en una línea')
   pg.screenshot(path=str(OUT/'v39_antes_de_empezar.png'))
   pg.click('.bi-previa:has-text("avería abierta")');w(pg,150);espera(pg.locator('text=Marcar resuelta').count()==1 and pg.locator('text=Fecha del técnico').count()==1,'al tocarla salen sus botones')
-  pg.click('#bi-turno .chip:has-text("Apertura")');w(pg,150);t=pg.inner_text('.bi-previo');espera('Antes de empezar la apertura' in t and 'Resuelto ayer' in t and pg.locator('.bi-previo button:has-text("Leído")').count()==0,'en apertura cuenta lo resuelto desde la tarde anterior, sin su propio relevo')
+  pg.click('#bi-turno .chip:has-text("Apertura")');w(pg,150);t=pg.inner_text('.bi-previo');espera('Briefing del turno' in t and 'Resuelto ayer' in t and pg.locator('.bi-previo button:has-text("Leído")').count()==0,'en apertura cuenta lo resuelto desde la tarde anterior, sin su propio relevo')
   pg.click('#bi-turno .chip:has-text("Cierre")');w(pg,150);pg.click('.bi-previo button:has-text("Leído")');w(pg)
   t=pg.inner_text('.bi-previo');espera('Mesa de 12' not in t and 'Salmón' in t and 'Limones' in t,'leído el relevo, sigue lo pendiente')
-  pg.evaluate("__T.caducidades.find(c=>c.id==='c1').estado='resuelto';__T.faltantes[0].resuelto_at=new Date().toISOString();recargarEnBreve('caducidades')");w(pg,900)
-  t=pg.inner_text('.bi-previo');espera('2 caducan pronto' in t and 'Falta 1 producto' in t,'se actualiza sola')
+  pg.evaluate("__T.caducidades.find(c=>c.id==='c1').estado='resuelto';__T.faltantes[0].resuelto_at=new Date().toISOString();__canal.filter(([f])=>f.table==='caducidades'&&!f.filter).forEach(([,cb])=>cb({}))");w(pg,900)
+  t=pg.inner_text('.bi-previo');espera('2 caducan pronto' in t and 'Falta 1 producto' in t,'se actualiza sola al llegar un cambio')
+  # Horarios: apertura de 06 a 14 y cierre de 14 a 22; la pantalla abierta cambia sola
+  hora=lambda h,m=0,d=30:pg.clock.set_fixed_time(datetime.datetime(2026,12,d,h-1,m,tzinfo=datetime.timezone.utc))
+  for h,m,t in((6,0,'apertura'),(13,59,'apertura'),(14,0,'cierre'),(21,59,'cierre'),(23,0,'cierre')):
+    hora(h,m);espera(pg.evaluate("turnoPorHoraBit()")==t,f'a las {h}:{m:02d} toca {t}')
+  hora(13,59);pg.evaluate("__T.bitacora_relevos=[];BIT.turno='apertura';BIT.ahora='';cargarBitacora()");w(pg)
+  hora(14,0);pg.evaluate("repasarBit()");w(pg);espera(pg.evaluate("BIT.turno")=='cierre','a las 14:00 pasa sola al cierre')
+  pg.click('#bi-turno .chip:has-text("Apertura")');pg.evaluate("repasarBit()");w(pg);espera(pg.evaluate("BIT.turno")=='apertura','si se elige otro turno a mano, se respeta')
+  pg.evaluate("__T.faltantes.push({id:'f9',restaurante_id:'r1',nombre:'Hielo',estado:'pendiente',origen:'restaurante',creado:new Date().toISOString()});document.dispatchEvent(new Event('visibilitychange'))");w(pg);espera('Hielo' in pg.inner_text('.bi-previo'),'al volver a la app se pone al día')
+  pg.focus('#bi-texto');pg.keyboard.type('a medias');pg.evaluate("repasarBit()");w(pg);espera(pg.input_value('#bi-texto')=='a medias' and pg.evaluate("document.activeElement.id")=='bi-texto','no interrumpe a quien escribe')
+  pg.fill('#bi-texto','');pg.evaluate("document.activeElement.blur();__T.faltantes=__T.faltantes.filter(f=>f.id!=='f9');clearTimeout(BIT.espera);cargarBitacora()");w(pg);hora(17,10)
   pg.click('.bi-previa:has-text("caducan pronto")');w(pg);espera(pg.evaluate("UI.tab")==5,'tocar caducidades abre Caducidades')
   pg.evaluate("elegirModulo('bitacora')");w(pg,600);pg.click('.bi-previa:has-text("Falta 1")');w(pg);espera(pg.evaluate("UI.tab===7&&UI.modulo==='pedidos'"),'tocar lo que falta abre la lista 86')
   pg.evaluate("elegirModulo('bitacora')");w(pg,600);pg.click('button[aria-label="Día anterior"]');w(pg);espera(pg.locator('.bi-previo').count()==0,'en días pasados no sale')

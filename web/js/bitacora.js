@@ -1,6 +1,6 @@
 // =====================================================================
 //  Módulo Bitácora
-//  Turno: tarjeta «Antes de empezar» (relevo, caducidades, lista 86 y averías), tareas con check, notas y averías.
+//  Turno: tarjeta «Briefing del turno» (relevo, caducidades, lista 86 y averías), tareas con check, notas y averías.
 //  Mes: calendario de eventos (auditorías, inventarios…) y tareas; al tocar un día, pasado o futuro, sale todo lo suyo. Debajo, las tareas próximas. Las tareas de un evento las crea el gerente.
 //  Gerente: tareas predeterminadas de Apertura y Cierre (salen solas), tareas sueltas y cumplimiento (del local y de cada persona).
 //  Cada restaurante y cada almacén (los «locales») tienen la suya; quien gestiona varios puede crear en todos a la vez.
@@ -48,7 +48,7 @@ function fechaBit(iso,op){return new Date(iso+'T12:00').toLocaleDateString('es-E
 function mayus(t){return t.charAt(0).toUpperCase()+t.slice(1)}
 function sumaDias(iso,n){const d=new Date(iso+'T12:00');d.setDate(d.getDate()+n);return isoDe(d)}
 function soltarBit(){
-  bitCarga++;Object.assign(BIT,{turno:null,fecha:null,dia:null,previo:null,verAverias:false,texto:'',foto:null,fotoPrev:null,sel:null,eventos:[],tareasEv:[],tareasMes:[],todos:false,plantillas:[]});
+  bitCarga++;Object.assign(BIT,{turno:null,fecha:null,dia:null,previo:null,ahora:'',verAverias:false,texto:'',foto:null,fotoPrev:null,sel:null,eventos:[],tareasEv:[],tareasMes:[],todos:false,plantillas:[]});
   Object.assign(BIT.seg,{todos:false,quien:'',tareas:[],futuras:[],plantillas:[]});
   ['bi-turno','bi-mes','bi-gerente'].forEach(id=>{if($(id))$(id).innerHTML='<div class="empty">Cargando…</div>'});
 }
@@ -70,6 +70,13 @@ function refrescarBit(){
   if($('overlay-dialogo').classList.contains('show')||(el&&/^(TEXTAREA|INPUT|SELECT)$/.test(el.tagName)&&el.closest('#s11'))){clearTimeout(BIT.espera);BIT.espera=setTimeout(()=>{if(UI.tab===11)refrescarBit()},4000);return}
   cargarBitacora();
 }
+// Respaldo del tiempo real: cada minuto y al volver a la app. También hace falta para lo que cambia con la hora (el turno, lo que caduca)
+function repasarBit(){
+  if(document.visibilityState!=='visible'||!R||!(UI.P||{}).bitacora)return;
+  if(document.body.classList.contains('lanzador-on'))cargarInicioBit();else if(UI.tab===11&&BIT.sub==='turno')refrescarBit();
+}
+setInterval(repasarBit,60000);
+document.addEventListener('visibilitychange',repasarBit);
 function errorBit(e){toast(esRed(e)?I('wifi-off')+' Sin conexión: inténtalo cuando vuelva la red':(e.message||e),true)}
 
 // ---------- Pantalla de inicio: el turno de ahora ----------
@@ -77,8 +84,11 @@ function errorBit(e){toast(esRed(e)?I('wifi-off')+' Sin conexión: inténtalo cu
 const INI={clave:'',dia:null,turno:'',prox:null,pasos:'',orden:[],error:''};
 const TAREAS_INICIO=4;
 let iniCarga=0;
-// El turno que toca: el cierre, desde las 16:00 o en cuanto se cierra la apertura
-function turnoAhoraBit(d){return (d.relevos||[]).some(r=>r.turno==='apertura')||new Date(Date.now()-5*36e5).getHours()>=11?'cierre':'apertura'}
+// Horarios (Brandon, 30/12): apertura de 06:00 a 14:00 y cierre de 14:00 a 22:00
+const HORA_CIERRE_BIT=14;
+function turnoPorHoraBit(){return new Date(Date.now()-5*36e5).getHours()>=HORA_CIERRE_BIT-5?'cierre':'apertura'}
+// El turno que toca: el cierre, desde las 14:00 o en cuanto se cierra la apertura
+function turnoAhoraBit(d){return (d.relevos||[]).some(r=>r.turno==='apertura')?'cierre':turnoPorHoraBit()}
 function claveInicioBit(){return (UI.user?.id||'')+'|'+(vistaAlmacen()?'almacen':R?R.id:'')}
 async function cargarInicioBit(){
   if(!$('lz-bit')||!R)return;
@@ -146,7 +156,10 @@ async function cargarTurnoBit(){
   if(n!==bitCarga)return;
   if(error){$('bi-turno').innerHTML=`<div class="empty">${esRed(error)?'Sin conexión. La bitácora necesita internet.':esc(error.message)}</div>`;return}
   BIT.dia=data;BIT.previo=previo;
-  if(!BIT.turno)BIT.turno=turnoAhoraBit(data);
+  // Con la pantalla abierta al llegar la hora del cambio (o el día siguiente), pasa sola al turno nuevo
+  const ahora=data.hoy+turnoPorHoraBit();
+  if(!BIT.turno||(!BIT.fecha&&BIT.ahora&&BIT.ahora!==ahora))BIT.turno=turnoAhoraBit(data);
+  BIT.ahora=ahora;
   pintarTurnoBit();
   if(BIT.anotar){BIT.anotar=false;const t=$('bi-texto');if(t){t.scrollIntoView({block:'center'});t.focus()}}
 }
@@ -162,11 +175,11 @@ function notaBit(n){
   return `<div class="bi-nota"><span><b>${horaES(n.creado)} · ${esc(TIPOS_NOTA[n.tipo])}</b> ${esc(n.texto)}<small>${esc(n.persona||corto86(n.creado_por||''))}${n.resuelta_at?' · resuelta por '+esc(corto86(n.resuelta_por||''))+(n.resuelta_nota?': '+esc(n.resuelta_nota):''):''}</small>
     ${urlSegura(n.foto_url)?`<a data-foto="${esc(n.foto_url)}" target="_blank" rel="noopener"><img class="bi-foto" data-foto="${esc(n.foto_url)}" alt="Foto de la nota"></a>`:''}</span></div>`;
 }
-// «Antes de empezar»: el minibriefing. Las caducidades y la lista 86 se leen en vivo de sus tablas; no se copian en las notas.
+// «Briefing del turno»: el minibriefing. Las caducidades y la lista 86 se leen en vivo de sus tablas; no se copian en las notas.
 // Pronto = de 0 a 2 días, el mismo tramo rojo de Caducidades y del aviso diario.
 const DIAS_PRONTO_BIT=2,MAX_PREVIO_BIT=6;
 async function cargarPrevioBit(){
-  const ids=vistaAlmacen()?(UI.restaurantes||[]).map(r=>r.id):[R.id],desde=new Date(sumaDias(hoyBit(),-1)+'T16:00').toISOString();
+  const ids=vistaAlmacen()?(UI.restaurantes||[]).map(r=>r.id):[R.id],desde=new Date(sumaDias(hoyBit(),-1)+`T${HORA_CIERRE_BIT}:00`).toISOString();
   const leer=f=>cargarTodasLasFilas(f).catch(()=>null);   // si una lista falla, se dice; el turno sale igual
   const cad=()=>sb.from('caducidades').select('*').in('restaurante_id',ids),fal=()=>sb.from('faltantes').select('*').in('restaurante_id',ids);
   const ve=!!(UI.P||{}).caducidades;
@@ -210,12 +223,12 @@ function htmlPrevioBit(p){
     F.push(filaPrevioBit('alert',d.averias.length===1?'1 avería abierta':d.averias.length+' averías abiertas',listaPrevioBit(d.averias.map(n=>esc(n.texto)+(n.cita?' · técnico el '+fechaBit(n.cita,{weekday:'short',day:'numeric',month:'short'}):''))),'verAveriasBit()',!!BIT.verAverias)+(BIT.verAverias?d.averias.map(averiaBit).join(''):''));
   }
   if(!F.length||(F.length===1&&p&&V.cad&&V.fal&&!V.cad.length&&!V.fal.length))F.push(filaPrevioBit('check-circle',V.ve?'Nada caduca pronto ni falta producto':'No falta ningún producto',''));
-  const desde=new Date(BIT.turno==='cierre'?d.hoy+'T05:00':sumaDias(d.hoy,-1)+'T16:00');
+  const desde=new Date(BIT.turno==='cierre'?d.hoy+'T05:00':sumaDias(d.hoy,-1)+`T${HORA_CIERRE_BIT}:00`);
   const H=[...(V.cadR||[]).map(x=>[x.resuelto_at,`${esc(x.producto)}: caducidad resuelta${x.resuelto_por_nombre?' por '+esc(corto86(x.resuelto_por_nombre)):''}, ${horaES(x.resuelto_at)}${de(x)}`]),
     ...(V.falR||[]).map(x=>[x.resuelto_at,`${esc(x.nombre)}: ${x.resuelto_como==='albaran'?'servido en albarán':'repuesto'+(x.resuelto_por?' por '+esc(corto86(x.resuelto_por)):'')}, ${horaES(x.resuelto_at)}${de(x)}`])]
     .filter(x=>new Date(x[0])>=desde).sort((a,b)=>new Date(b[0])-new Date(a[0]));
   if(H.length)F.push(filaPrevioBit('check-circle','Ya resuelto',H.slice(0,MAX_PREVIO_BIT).map(x=>x[1]).join('<br>')+(H.length>MAX_PREVIO_BIT?'<br>y '+(H.length-MAX_PREVIO_BIT)+' más':'')).replace('bi-fila','bi-fila bi-previo-ok'));
-  return `<div class="card bi-lista bi-previo"><h3>${I('clipboard')} Antes de empezar ${BIT.turno==='cierre'?'el cierre':'la apertura'}</h3>${F.join('')}
+  return `<div class="card bi-lista bi-previo"><h3>${I('clipboard')} Briefing del turno</h3>${F.join('')}
     ${p?`<div class="bi-previo-pie"><button class="btn btn-azul" data-click="leerRelevoBit('${p.id}',this)">${I('check')} Leído</button></div>`:''}</div>`;
 }
 function pintarTurnoBit(){

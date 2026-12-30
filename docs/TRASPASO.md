@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 30/12/2026 (web v39 con la v38 incluida, base v38, caché `pedidos-v74`, apps 1.2.0).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 30/12/2026 (web v40, base v38, caché `pedidos-v75`, apps 1.2.0).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -34,7 +34,6 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 | 5a | Centro SAP de cada restaurante | 🟠 Brandon | 0 de 3 |
 | 5b | Correo de mermas | 🟠 Brandon | 0 de 3 |
 | 5c | Natoo: mermas por zonas o todo junto | 🟠 Brandon | |
-| 5d | ¿Cambio de turno a las 16:00? | 🟠 Brandon | |
 | 5e | Comprobar que SAP suma el motivo 09 | 🟠 Brandon | Se exporta en positivo. Todavía no se ha usado |
 | 6 | Prueba real completa | 🟠 Brandon | Incluye el inventario con dos dispositivos a la vez |
 | | **MEJORAS** | | |
@@ -55,9 +54,9 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 ## 0. Empieza por aquí
 
 **Cómo está hoy**
-- Todo lo pedido está hecho: web **v39** con la v38 incluida (caché `pedidos-v74`) y base de datos **v38** publicadas, y apps **1.2.0** compiladas. No hay nada a medias.
+- Todo lo pedido está hecho: web **v40** (caché `pedidos-v75`) y base de datos **v38** publicadas, y apps **1.2.0** compiladas. No hay nada a medias.
 - **Avisos de caducidades (v38, 30/12):** notificación cada mañana a las 8:00 y al resolver una, y la fecha y hora de resolución a la vista. Solo llegan a los dispositivos con las notificaciones activadas: el 30/12, 7 de supervisores y maestros y **ninguno del equipo** (pendiente 4d).
-- **Bitácora (v39, 30/12):** tarjeta «Antes de empezar», el minibriefing del turno.
+- **Bitácora (v39 y v40, 30/12):** tarjeta «Briefing del turno», el minibriefing del turno.
 - **Motivos de merma (v36, 29/12):** los 12 de SAP con su descripción. El 09 (Corrección Merma) es el único que suma en SAP; la app guarda y exporta siempre la cantidad en positivo.
 - **Lo último (26/12):**
   - **Bitácora (v31, v32 y v34):** tareas próximas y calendario en «Mes», y cumplimiento general y personal en «Gerente». Para que cuente el personal, cada tarea debe llevar relleno «Para quién»: en Reserva Ibérica, 40 de las 47 no lo llevan (30/12).
@@ -77,7 +76,6 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 4. **Centro SAP** de cada restaurante.
 5. **Correo de mermas** de cada restaurante.
 6. ¿En **Natoo** las mermas se anotan por zonas o todo junto?
-7. ¿El cambio de turno a las **16:00** le va bien? (`turnoAhoraBit` en `bitacora.js`)
 8. Captura o ejemplo de la **plantilla de SAP para traspasos**.
 
 **Lo que tiene que hacer Brandon**
@@ -197,7 +195,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 **No se escribe código en el HTML** (ni `onclick` ni `<script>` con contenido): la política de la web lo bloquea. `web/_headers` tiene las cabeceras de seguridad para un alojamiento que las admita; GitHub Pages lo ignora.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real (v38 el 30/12; la v26, de la v31 a la v34, la v37 y la v39 son solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25 → v27 → v28 → v29 → v30 → v35 → v36 → v38**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
+**SQL** (`supabase/`). **Todo está aplicado en la base real (v38 el 30/12; la v26, de la v31 a la v34, la v37, la v39 y la v40 son solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25 → v27 → v28 → v29 → v30 → v35 → v36 → v38**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
 
 | Archivo | Contenido |
 |---|---|
@@ -447,11 +445,12 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 - Histórico con reabrir y anular.
 
 **Bitácora** (v23, 22/12)
-- Turnos: **Apertura** y **Cierre**. El día de trabajo cambia a las 05:00.
-- **Antes de empezar** (v39, elegido por Brandon el 30/12; `cargarPrevioBit` y `htmlPrevioBit`): una tarjeta arriba de Turno, solo en el día de hoy, como minibriefing. Reúne el relevo con «Leído», las caducidades, la lista 86, las averías y lo ya resuelto.
+- Turnos (horarios dados por Brandon el 30/12): **Apertura, de 06:00 a 14:00**, y **Cierre, de 14:00 a 22:00**. El cambio está en `HORA_CIERRE_BIT`; también pasa a cierre si se cierra antes la apertura. El día de trabajo cambia a las 05:00.
+- **Briefing del turno** (v39; en la v40 dejó de llamarse «Antes de empezar» a petición de Brandon; elegido por Brandon el 30/12; `cargarPrevioBit` y `htmlPrevioBit`): una tarjeta arriba de Turno, solo en el día de hoy, como minibriefing. Reúne el relevo con «Leído», las caducidades, la lista 86, las averías y lo ya resuelto.
   - Las caducidades y la lista 86 **se leen en vivo**, no se copian en las notas: lo que se resuelve desaparece solo. Leído el relevo, sigue lo pendiente.
   - Caducidades: las caducadas sin resolver y las de 0 a 2 días, el mismo criterio que el número rojo de la pestaña. Solo las ve quien tiene ese permiso. Tocar la línea abre Caducidades o la lista 86.
-  - «Ya resuelto»: en el cierre, desde las 05:00 de hoy; en la apertura, desde las 16:00 de ayer.
+  - «Ya resuelto»: en el cierre, desde las 05:00 de hoy; en la apertura, desde las 14:00 de ayer.
+  - **Tiempo real:** se actualiza sola con cualquier cambio en caducidades, lista 86 o Bitácora, sin recargar. De respaldo, cada minuto y al volver a la app (`repasarBit`). A las 14:00 pasa sola al cierre. Si alguien está escribiendo, espera a que termine.
   - Cada lista enseña 6 como mucho («y 3 más»). El almacén ve las de todos sus restaurantes, con el nombre.
 - **Turno:** averías abiertas hasta resolverlas (al tocar su línea salen «Marcar resuelta» y «Fecha del técnico», con la foto), eventos del día, tareas con check, notas y cierre de turno con mensaje.
 - **Mes:** calendario de eventos (inventario, auditoría, mantenimiento, formación, otro), con repetición semanal o mensual. **Crear un evento no crea tareas**: las pone el gerente desde la ficha del evento (decidido por Brandon). Un evento de inventario se marca solo al cerrar ese inventario (3 días antes o después).
@@ -551,7 +550,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
   | `tests/web/prueba_cargado_sap.py` | «Cargado en SAP» en los cuatro históricos y sus filtros |
   | `tests/web/prueba_bitacora.py` | Bitácora completa: predeterminadas, turno, averías, relevo, eventos y permisos |
   | `tests/web/prueba_seguimiento.py` | Bitácora: tareas próximas (Mes), cumplimiento general y personal (Gerente), varios locales y lo que ve el equipo |
-  | `tests/web/prueba_briefing.py` | Bitácora, tarjeta «Antes de empezar»: caducidades, lista 86, averías, lo resuelto, permisos y almacén |
+  | `tests/web/prueba_briefing.py` | Bitácora, tarjeta «Briefing del turno»: caducidades, lista 86, averías, lo resuelto, permisos y almacén |
   | `tests/web/prueba_personas.py` | Personas del local, cambiar de restaurante desde el nombre, supervisor con almacén y «Crear otro igual» |
   | `tests/web/prueba_inicio.py` | Pantalla de inicio: turno de ahora, marcar tareas, relevo, próximo evento, sin permiso, sin conexión y tamaños |
   | `tests/web/prueba_uso.py` | Productos «solo mermas» y «solo pedidos»: dónde sale cada uno |
@@ -678,7 +677,8 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 | Commit | Cambio |
 |---|---|
-| (este) | **v38:** avisos de caducidades cada mañana y al resolver, y fecha y hora de resolución a la vista. Primera tarea de pg_cron. Caché `pedidos-v74`. |
+| (este) | **v40** (solo web): la tarjeta «Antes de empezar» de la Bitácora pasa a llamarse «Briefing del turno», el cambio de turno es a las 14:00 y el briefing se actualiza solo. Caché `pedidos-v75`. |
+| `23e6b7b` | **v38:** avisos de caducidades cada mañana y al resolver, y fecha y hora de resolución a la vista. Primera tarea de pg_cron. Caché `pedidos-v74`. |
 | `24151e1` | **v39** (solo web, con el OK de Brandon; sale antes que la v38): tarjeta «Antes de empezar» en la Bitácora con relevo, caducidades, lista 86, averías y lo ya resuelto. Caché `pedidos-v73`. |
 | `4822ec1` | Guía: pendientes repasados con los datos reales. Entran en el árbol la prueba en dispositivos (1f), lo antiguo de Supabase (1j) y el motivo 09 en SAP (5e). |
 
