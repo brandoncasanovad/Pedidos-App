@@ -75,6 +75,7 @@ npm run dev        # abre la app de escritorio
 - En iPhone/iPad hace falta tener la web añadida a la pantalla de inicio (iOS 16.4 o posterior).
 - Funcionamiento: triggers en `pedidos` → `avisar_push()` (pg_net) → Edge Function `enviar-push` (`supabase/functions/enviar-push`).
   Las claves VAPID privadas y el secreto compartido están en Supabase Vault (`push_vapid_privada`, `push_secreto`); en `web/config.js` solo va la clave pública.
+- Bitácora (v41): cada turno se cierra solo 10 minutos después de su hora (pg_cron) si nadie lo ha cerrado.
 - Caducidades (v38): resumen cada mañana a las 8:00 (pg_cron) y aviso al resolver una.
 - Las apps de escritorio/Android usan sus propios avisos mientras están abiertas.
 
