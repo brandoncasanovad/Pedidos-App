@@ -121,6 +121,6 @@ const RPC={
 window.supabase={createClient(){return{
  auth:{onAuthStateChange(cb){setTimeout(()=>cb('INITIAL_SESSION',window.__SINSESION?null:{user:U}),10);return{data:{subscription:{unsubscribe(){}}}}},signOut(){},signInWithPassword:async()=>({data:{},error:{message:'Invalid login credentials'}}),getSession:async()=>({data:{session:{user:U}}}),getUser:async()=>({data:{user:U}})},
  rpc:async(n,a)=>{window.__rpc=(window.__rpc||[]).concat([[n,a]]);try{return{data:RPC[n]?RPC[n](a):null,error:null}}catch(e){return{data:null,error:{message:String(e)}}}},
- from:q,channel(){const c={on(){return c},subscribe(){return c}};return c},removeChannel(){},
+ from:q,channel(){const L=window.__canal=[],c={on(_,f,cb){L.push([f,cb]);return c},subscribe(){return c}};return c},removeChannel(){},
  storage:{from(){return{upload:async()=>({}),getPublicUrl:()=>({data:{publicUrl:'https://ejemplo.test/foto.jpg'}})}}},functions:{invoke:async()=>({})}}}};
 })();

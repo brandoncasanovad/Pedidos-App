@@ -618,7 +618,6 @@ function recargarEnBreve(que){
     else if(que==='bitacora'){if(document.body.classList.contains('lanzador-on'))cargarInicioBit();else if(UI.tab===11)refrescarBit()}
     else if(que==='mermas'&&UI.tab===8&&!$('hoja'))cargarMermas();
     else if(que==='productos'){if((UI.P||{}).pedidos||(UI.P||{}).catalogo)cargarCatalogo();if((UI.P||{}).almacen){UI.extrasT=0;cargarPedidos()}}
-    if((que==='caducidades'||que==='faltantes')&&UI.tab===11&&!document.body.classList.contains('lanzador-on'))refrescarBit();   // «Antes de empezar»
     if(UI.tab===6&&que!=='productos')cargarResumen();
   },250);
 }
@@ -637,6 +636,9 @@ function suscribir(){
     .on('postgres_changes',ff('albaranes'),()=>recargarEnBreve('albaranes'))
     .on('postgres_changes',ff('caducidades'),()=>recargarEnBreve('caducidades'))
     .on('postgres_changes',{event:'*',schema:'public',table:'mermas',filter:'restaurante_id=eq.'+R.id},()=>recargarEnBreve('mermas'))
+    // Briefing del turno: sin filtro, para que lleguen también los borrados y, en el almacén, los de todos sus restaurantes (la seguridad por filas limita)
+    .on('postgres_changes',{event:'*',schema:'public',table:'caducidades'},()=>recargarEnBreve('bitacora'))
+    .on('postgres_changes',{event:'*',schema:'public',table:'faltantes'},()=>recargarEnBreve('bitacora'))
     .on('postgres_changes',{event:'*',schema:'public',table:'bitacora_tareas'},()=>recargarEnBreve('bitacora'))
     .on('postgres_changes',{event:'*',schema:'public',table:'bitacora_notas'},()=>recargarEnBreve('bitacora'))
     .on('postgres_changes',{event:'*',schema:'public',table:'bitacora_eventos'},()=>recargarEnBreve('bitacora'))
