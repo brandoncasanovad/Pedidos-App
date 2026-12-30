@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 30/12/2026 (web v37 y base v36, caché `pedidos-v71`, apps 1.2.0).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 30/12/2026 (web v39 y base v36, caché `pedidos-v73`, apps 1.2.0).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -55,7 +55,9 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 ## 0. Empieza por aquí
 
 **Cómo está hoy**
-- Todo lo pedido está hecho: web **v37** (caché `pedidos-v71`) y base de datos **v36** publicadas, y apps **1.2.0** compiladas. No hay nada a medias.
+- Web **v39** (caché `pedidos-v73`) y base de datos **v36** publicadas, y apps **1.2.0** compiladas.
+- **A medias:** v38, avisos de caducidades (PR 19), sin aplicar en la base ni publicar. Al hacerlo, juntar antes `main` y subir la caché.
+- **Bitácora (v39, 30/12):** tarjeta «Antes de empezar», el minibriefing del turno.
 - **Motivos de merma (v36, 29/12):** los 12 de SAP con su descripción. El 09 (Corrección Merma) es el único que suma en SAP; la app guarda y exporta siempre la cantidad en positivo.
 - **Lo último (26/12):**
   - **Bitácora (v31, v32 y v34):** tareas próximas y calendario en «Mes», y cumplimiento general y personal en «Gerente». Para que cuente el personal, cada tarea debe llevar relleno «Para quién»: en Reserva Ibérica, 40 de las 47 no lo llevan (30/12).
@@ -195,7 +197,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 **No se escribe código en el HTML** (ni `onclick` ni `<script>` con contenido): la política de la web lo bloquea. `web/_headers` tiene las cabeceras de seguridad para un alojamiento que las admita; GitHub Pages lo ignora.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real (v36 el 29/12; la v26, de la v31 a la v34 y la v37 son solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25 → v27 → v28 → v29 → v30 → v35 → v36**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
+**SQL** (`supabase/`). **Todo está aplicado en la base real (v36 el 29/12; la v26, de la v31 a la v34, la v37 y la v39 son solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25 → v27 → v28 → v29 → v30 → v35 → v36**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
 
 | Archivo | Contenido |
 |---|---|
@@ -443,7 +445,12 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 **Bitácora** (v23, 22/12)
 - Turnos: **Apertura** y **Cierre**. El día de trabajo cambia a las 05:00.
-- **Turno:** relevo del turno anterior con «Leído», averías abiertas hasta resolverlas (con foto y fecha del técnico), eventos del día, tareas con check, notas y cierre de turno con mensaje.
+- **Antes de empezar** (v39, elegido por Brandon el 30/12; `cargarPrevioBit` y `htmlPrevioBit`): una tarjeta arriba de Turno, solo en el día de hoy, como minibriefing. Reúne el relevo con «Leído», las caducidades, la lista 86, las averías y lo ya resuelto.
+  - Las caducidades y la lista 86 **se leen en vivo**, no se copian en las notas: lo que se resuelve desaparece solo. Leído el relevo, sigue lo pendiente.
+  - Caducidades: las caducadas sin resolver y las de 0 a 2 días, el mismo criterio que el número rojo de la pestaña. Solo las ve quien tiene ese permiso. Tocar la línea abre Caducidades o la lista 86.
+  - «Ya resuelto»: en el cierre, desde las 05:00 de hoy; en la apertura, desde las 16:00 de ayer.
+  - Cada lista enseña 6 como mucho («y 3 más»). El almacén ve las de todos sus restaurantes, con el nombre.
+- **Turno:** averías abiertas hasta resolverlas (al tocar su línea salen «Marcar resuelta» y «Fecha del técnico», con la foto), eventos del día, tareas con check, notas y cierre de turno con mensaje.
 - **Mes:** calendario de eventos (inventario, auditoría, mantenimiento, formación, otro), con repetición semanal o mensual. **Crear un evento no crea tareas**: las pone el gerente desde la ficha del evento (decidido por Brandon). Un evento de inventario se marca solo al cerrar ese inventario (3 días antes o después).
 - **Gerente** (permiso «Bitácora: gerente», supervisor y maestro): tareas predeterminadas por turno y días, que salen solas; tareas sueltas; lo que quedó sin hacer; cumplimiento del mes.
 - **Seguimiento** (v31, solo web, sin cambios en la base; estado en `BIT.seg`). Brandon eligió ponerlo dentro de Mes y Gerente, sin pestaña nueva:
@@ -540,6 +547,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
   | `tests/web/prueba_cargado_sap.py` | «Cargado en SAP» en los cuatro históricos y sus filtros |
   | `tests/web/prueba_bitacora.py` | Bitácora completa: predeterminadas, turno, averías, relevo, eventos y permisos |
   | `tests/web/prueba_seguimiento.py` | Bitácora: tareas próximas (Mes), cumplimiento general y personal (Gerente), varios locales y lo que ve el equipo |
+  | `tests/web/prueba_briefing.py` | Bitácora, tarjeta «Antes de empezar»: caducidades, lista 86, averías, lo resuelto, permisos y almacén |
   | `tests/web/prueba_personas.py` | Personas del local, cambiar de restaurante desde el nombre, supervisor con almacén y «Crear otro igual» |
   | `tests/web/prueba_inicio.py` | Pantalla de inicio: turno de ahora, marcar tareas, relevo, próximo evento, sin permiso, sin conexión y tamaños |
   | `tests/web/prueba_uso.py` | Productos «solo mermas» y «solo pedidos»: dónde sale cada uno |
@@ -667,6 +675,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 | Commit | Cambio |
 |---|---|
 | (este) | Guía: pendientes repasados con los datos reales. Entran en el árbol la prueba en dispositivos (1f), lo antiguo de Supabase (1j) y el motivo 09 en SAP (5e). |
+| (este) | **v39** (solo web, con el OK de Brandon; sale antes que la v38): tarjeta «Antes de empezar» en la Bitácora con relevo, caducidades, lista 86, averías y lo ya resuelto. Caché `pedidos-v73`. |
 
 ### 29/12/2026
 

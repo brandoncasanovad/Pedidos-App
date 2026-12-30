@@ -672,8 +672,9 @@ span.me-fmt-b{cursor:default}
 .bi-txt b{display:block;font-size:15px;font-weight:600;overflow-wrap:anywhere}.bi-txt small{display:block;margin-top:2px;font-size:13px;color:var(--gris)}.hecha .bi-txt small{color:var(--verde-t)}
 .bi-flecha{min-width:36px;min-height:44px;font-size:18px}.bi-flecha:disabled{opacity:.3}
 .bi-vacio{padding:12px 16px 16px;border-top:1px solid var(--borde)}.bi-mas{display:flex;align-items:center;gap:6px;width:100%;min-height:48px;padding:0 16px;border-top:1px solid var(--borde)}
-.bi-relevo{background:var(--ambar-c);color:var(--ambar-t);border-color:transparent}.bi-relevo p{margin:0 0 8px}.bi-relevo .btn{width:100%;margin-top:12px;justify-content:center}.bi-relevo small{color:inherit}
-.bi-nota{display:flex;justify-content:space-between;gap:10px;padding:8px 0;font-size:14.5px;line-height:1.45}.bi-nota+.bi-nota{border-top:1px solid var(--borde)}.bi-nota span{overflow-wrap:anywhere}.bi-nota small{display:block;color:var(--gris)}.bi-relevo .bi-nota small{color:inherit}
+.bi-previo>h3{background:var(--ambar-c);color:var(--ambar-t);padding:14px 16px}.bi-ico{flex:none;display:grid}.bi-previa{width:100%;border-width:1px 0 0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}.bi-previa>.ic{flex:none;width:18px;height:18px;color:var(--gris)}.bi-previa[aria-expanded=true]>.ic{transform:rotate(90deg)}
+.bi-previo-rel{padding:0 16px 12px 52px;font-size:14.5px}.bi-previo-rel p{margin:0;padding:4px 0}.bi-previo-ok{color:var(--verde-t)}.bi-previo-pie{padding:12px 16px 16px;border-top:1px solid var(--borde)}.bi-previo-pie .btn{width:100%;justify-content:center}
+.bi-nota{display:flex;justify-content:space-between;gap:10px;padding:8px 0;font-size:14.5px;line-height:1.45}.bi-nota+.bi-nota{border-top:1px solid var(--borde)}.bi-nota span{overflow-wrap:anywhere}.bi-nota small{display:block;color:var(--gris)}
 .bi-foto{display:block;width:120px;height:90px;object-fit:cover;border-radius:10px;margin-top:8px}
 .bi-anotar textarea,.cad-form textarea{width:100%;box-sizing:border-box;border:1.5px solid var(--borde);border-radius:12px;padding:12px;font:inherit;font-size:16px;resize:vertical;background:#fff}
 .bi-acc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.bi-acc .btn{justify-content:center}
