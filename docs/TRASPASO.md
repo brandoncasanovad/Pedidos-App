@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 29/12/2026 (web v37 y base v36, caché `pedidos-v71`, apps 1.2.0).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 30/12/2026 (web v37 y base v36, caché `pedidos-v71`, apps 1.2.0).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -13,14 +13,16 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 | | Tarea | Quién | Detalle |
 |---|---|---|---|
 | | **SEGURIDAD** | | |
-| 1a | Comprobar que una copia se abre con la clave | 🟠 Brandon | La copia diaria funciona desde el 23/12 |
+| 1a | Comprobar que una copia se abre con la clave | 🟠 Brandon | La copia diaria funciona desde el 23/12. Después, ensayar una restauración completa con Claude |
 | 1b | Código del móvil en las cuentas de responsables | 🟠 Maestros y supervisores | Mi cuenta → Verificación en dos pasos |
 | 1c | Instalar la app 1.2.0 y ver que entra | 🟠 Brandon | Windows, Mac o Android. En Android, desinstalar antes la anterior (última vez) |
 | 1d | Revisar la política de contraseñas en Supabase | 🟠 Brandon | Authentication → Sign In / Providers → Email |
 | 1e | Renovar las contraseñas de las cuentas | 🟠 Brandon | |
+| 1f | Probar la web nueva en iPhone, tablet y app instalada | 🟠 Brandon | Entrar, pedido, albarán, merma y guardar ajustes |
 | 1g | Revisar la actualización de GitHub que queda | 🔵 Claude | `deploy-pages`, con la próxima publicación de la web |
 | 1h | Cierre por inactividad en dispositivos compartidos | ⚪ Sin decidir | |
 | 1i | Mover la web a un alojamiento con cabeceras propias | ⚪ Aplazado por Brandon (28/12) | Cloudflare Pages, gratis. `web/_headers` ya está listo |
+| 1j | Borrar o no lo antiguo de Supabase | 🟠 Brandon | Copias del catálogo del 14/12 y el proyecto sin uso `pedidos-pdv`. Es permanente |
 | | **SIGUIENTE** | | |
 | 2 | Completar el catálogo maestro | 🟠 Brandon | Unidades por caja, 57 dudas del v4 y 230 artículos sin ID SAP |
 | 3 | Plantilla de SAP para traspasos | 🟠 Brandon | Un ejemplo o captura |
@@ -28,11 +30,12 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 | 4a | Cuentas de equipo de Beercode y Natoo | 🟠 Brandon | |
 | 4b | Tareas de apertura y cierre | 🟠 Supervisor | Reserva Ibérica ya tiene 5 predeterminadas. Faltan Beercode, Natoo y el almacén |
 | 4c | Nombres del equipo | 🟠 Supervisor | 1 de 3 locales (Reserva Ibérica, 5) |
-| 4d | Activar los avisos en cada dispositivo | 🟠 Equipo | Hay 6 |
+| 4d | Activar los avisos en cada dispositivo | 🟠 Equipo | Hay 7 |
 | 5a | Centro SAP de cada restaurante | 🟠 Brandon | 0 de 3 |
 | 5b | Correo de mermas | 🟠 Brandon | 0 de 3 |
 | 5c | Natoo: mermas por zonas o todo junto | 🟠 Brandon | |
 | 5d | ¿Cambio de turno a las 16:00? | 🟠 Brandon | |
+| 5e | Comprobar que SAP suma el motivo 09 | 🟠 Brandon | Se exporta en positivo. Todavía no se ha usado |
 | 6 | Prueba real completa | 🟠 Brandon | Incluye el inventario con dos dispositivos a la vez |
 | | **MEJORAS** | | |
 | 7 | Inventario de Natoo | 🟠 Brandon | Excel |
@@ -55,7 +58,7 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 - Todo lo pedido está hecho: web **v37** (caché `pedidos-v71`) y base de datos **v36** publicadas, y apps **1.2.0** compiladas. No hay nada a medias.
 - **Motivos de merma (v36, 29/12):** los 12 de SAP con su descripción. El 09 (Corrección Merma) es el único que suma en SAP; la app guarda y exporta siempre la cantidad en positivo.
 - **Lo último (26/12):**
-  - **Bitácora (v31, v32 y v34):** tareas próximas y calendario en «Mes», y cumplimiento general y personal en «Gerente». Para que cuente el personal, cada tarea debe llevar relleno «Para quién»: en Reserva Ibérica, 17 de las 24 no lo llevan.
+  - **Bitácora (v31, v32 y v34):** tareas próximas y calendario en «Mes», y cumplimiento general y personal en «Gerente». Para que cuente el personal, cada tarea debe llevar relleno «Para quién»: en Reserva Ibérica, 40 de las 47 no lo llevan (30/12).
   - **Logo definitivo (v33)** en la web y en las apps.
   - **Apps 1.2.0** de Windows, Mac y Android, con firma fija de Android. Los archivos están comprobados, pero **falta abrirlas en dispositivos reales** (pendiente 1c).
 - **Seguridad (v35, 28/12):** los botones ya no llevan código en el HTML (`js/acciones.js`), los ajustes dependen solo del permiso «personalizar» (sin PIN), se avisa si una contraseña sale en filtraciones conocidas y hay una prueba de separación entre dos restaurantes que recorre todas las tablas.
@@ -63,7 +66,7 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 - **Contar áreas distintas a la vez** en Inventarios (v27): **falta probarlo con dos dispositivos reales**. Todos los dispositivos tienen que cerrar y abrir la app.
 - **Pantalla de inicio** nueva (propuesta A, 22/12), con la Bitácora como lo principal. Si Brandon quiere volver a la anterior: revertir `e8359bc` y subir la caché; no toca datos.
 - **Copia diaria cifrada** desde el 23/12, en el repositorio privado `Wareorders-copias` (cada madrugada; se guardan 90 días).
-- **Uso real:** Reserva Ibérica usa la Bitácora (5 tareas predeterminadas, 24 tareas y 20 hechas) y las mermas a diario. Beercode apenas ha empezado (1 tarea y un inventario abierto) y Natoo todavía no.
+- **Uso real:** Reserva Ibérica usa la Bitácora (5 tareas predeterminadas, 47 tareas y 41 hechas) y las mermas a diario. Beercode apenas ha empezado (1 tarea y un inventario abierto) y Natoo todavía no.
 
 **Preguntas hechas a Brandon, sin respuesta todavía** (la 1, 2 y 3, al final de todo: no volver a preguntarlas hasta entonces, 23/12)
 1. El ID SAP **514488**, ¿es de SALCHICHON IB LONCH 100GR (lo tiene puesto) o de QUESO CUÑA CORTADA SEMICURADO 500 GR (sin ID)?
@@ -481,7 +484,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 - Funcionamiento: triggers → `avisar_push()` con pg_net → Edge Function `enviar-push`.
 - Las claves VAPID y el secreto están en Vault. La clave pública está en `config.js`.
 
-## 7. Datos reales (catálogo del 22/12, uso del 26/12/2026)
+## 7. Datos reales (catálogo del 22/12, uso del 30/12/2026)
 
 - **Formato oficial del catálogo:** un Excel con tres hojas. RESTAURANTE vacío = todos; ZONA vacía = Sala y Cocina; área vacía = no sale en esa función. El maestro importa todo; cada restaurante, solo su Surtido y su Inventario.
   - **Articulos:** ID_SAP · Producto · Unidad · Formatos «Caja=12 (CJ)» · Categoria · Codigo_barras · No_traspasable · Baja.
@@ -499,12 +502,12 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
   | Reserva Ibérica | Almacen | 108 | Congelador, Frigorifico, Seco |
 
   **«Almacen» se cuenta desde la función Almacén** (cuenta de almacén o maestro), con sus áreas del Excel, y no sale en el restaurante (v20). Natoo no tiene ubicaciones en el Excel: en Almacén usa la automática con las áreas de pedidos.
-- **Uso real (26/12):**
+- **Uso real (30/12):**
   - Inventarios: 4 cerrados y 2 abiertos (uno en Beercode y otro en Reserva Ibérica).
-  - Mermas: Reserva Ibérica, 11 jornadas cerradas, todas marcadas como «Cargado en SAP». Beercode y Natoo, todavía no.
-  - Pedidos: 4. Traspasos: ninguno. Caducidades: 23.
-  - Bitácora: Reserva Ibérica, 5 tareas predeterminadas activas y 24 tareas (20 hechas y 3 para días futuros). Beercode, 1 tarea. Natoo, nada.
-  - Notificaciones activadas en 6 dispositivos.
+  - Mermas: Reserva Ibérica, 15 jornadas cerradas, todas marcadas como «Cargado en SAP». Beercode y Natoo, todavía no.
+  - Pedidos: 4. Traspasos: ninguno. Caducidades: 28.
+  - Bitácora: Reserva Ibérica, 5 tareas predeterminadas activas y 47 tareas (41 hechas). Beercode, 1 tarea. Natoo, nada.
+  - Notificaciones activadas en 7 dispositivos.
   - Personas: Reserva Ibérica tiene 5 (el supervisor debe revisarlas). Beercode y Natoo, ninguna.
 - **Usuarios:** dos maestros (Brandon y otra cuenta) · dos supervisores iguales (de Beercode y Reserva Ibérica, y además llevan AlmacenAero) · una cuenta de equipo (Reserva Ibérica, con todos los permisos menos personalizar y gerente de Bitácora) · `AlmacenAero` (almacén, enlazado con los tres restaurantes).
 - **Mermas:** Beercode por zonas, Reserva Ibérica todo junto, Natoo sin decidir. Ningún restaurante tiene **correo de mermas**. Los 12 motivos tienen descripción.
@@ -587,6 +590,9 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 - **Aplazado (Brandon, 28/12):** mover la web a Cloudflare Pages (plan gratuito). Brandon crea la cuenta, se añade allí `app.wareorders.com` y después se cambia el CNAME `app` en DonDominio; no hay que mover el resto del dominio. No empezar hasta que lo pida.
 - **Prueba en dispositivos reales de la v35** (iPhone, tablet y app instalada): entrar, hacer un pedido, preparar un albarán, anotar una merma y guardar los ajustes.
 
+- **Por decidir (Brandon):** borrar las copias antiguas del catálogo (`respaldo.*_20261214*`, 11 tablas) y el proyecto de Supabase sin uso `pedidos-pdv`. Es permanente: no hacerlo sin su OK.
+- **El estado de cada punto de la revisión de seguridad** está en un documento privado de Brandon, no aquí (el repositorio es público).
+
 **2. Completar el catálogo maestro** · necesita a Brandon
 - **Cuántas unidades trae cada caja.** Unos 230 productos se cuentan en caja sin equivalencia: se pueden contar, pero el Excel no calcula la cantidad en unidad base.
 - **Hoja Revisar** del v4 (57 dudas): uniones dudosas, productos con dos ID SAP y nombres de Natoo que quizá ya existen.
@@ -607,6 +613,7 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 **5. Centro SAP, y Mermas: correo y Natoo** · necesita a Brandon
 - **Centro SAP:** ningún restaurante lo tiene puesto y sale vacío en los Excel (Ajustes, con Mermas o Inventarios abierto).
 - En Ajustes, con Mermas abierta: «Correo al que se envían las mermas». Decidir si **Natoo** anota por zonas o todo junto (la app lo pregunta al abrir Mermas).
+- **Motivo 09 (Corrección Merma):** se exporta en positivo. La primera vez que se use, comprobar que SAP lo suma.
 
 **6. Prueba real completa** · necesita a Brandon y dispositivos reales (app 1.2.0 o web instalada)
 - **Circuito:** entrar y «¿Quién eres?» → pedido (sin cafés ni platos: son «solo mermas») → prepararlo en el almacén (tablet, colores, albarán) → el rojo entra en el 86 → recepción con incidencia → push con la app cerrada → escáner (cámara y lector) → pedido sin conexión → **mermas en Beercode por zonas y en Reserva Ibérica todo junto** (sin limpieza ni menaje), cerrar jornada, Excel, correo y **Ver tabla / Copiar columna en SAP** → almacén: merma de un restaurante (Excel por área) y un traspaso De → A → traspaso entre restaurantes con recepción con incidencia → buscador de traspasos con Beercode (fluido) → **borrar algo de prueba del histórico** → **Bitácora: un turno completo de apertura y cierre con su relevo** → **inventario con dos dispositivos en áreas distintas** → enlace por código → alta de restaurante y aprobarla → **publicar un cambio y ver que la app 1.2.0 lo recibe sola**.
@@ -654,6 +661,12 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 ---
 
 ## 10. Cambios
+
+### 30/12/2026
+
+| Commit | Cambio |
+|---|---|
+| (este) | Guía: pendientes repasados con los datos reales. Entran en el árbol la prueba en dispositivos (1f), lo antiguo de Supabase (1j) y el motivo 09 en SAP (5e). |
 
 ### 29/12/2026
 
