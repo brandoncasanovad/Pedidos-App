@@ -62,7 +62,7 @@ function renderCaducidades(){
       <div class="cad-dias" style="background:${bg};color:${fg}">${txt}</div>
       <div class="cad-info"><div class="t">${chipRest(c.restaurante_id)} ${esc(c.producto)}${c.cantidad?` <span class="muted">· ${String(c.cantidad).replace('.',',')} ${esc(c.unidad||'')}</span>`:''}</div>
         <div class="m"><svg class="ic"><use href="#i-calendar"/></svg> ${new Date(c.fecha+'T12:00').toLocaleDateString('es-ES')} · <b>${esc(ACCIONES_CAD[c.accion]||c.accion)}</b>${c.lote?' · Lote '+esc(c.lote):''}${c.ubicacion?' · <svg class="ic"><use href="#i-pin"/></svg> '+esc(c.ubicacion):''}
-        ${c.nota?'<br><svg class="ic"><use href="#i-note"/></svg> '+esc(c.nota):''}<br>Registrado por ${esc(c.creado_por_nombre||'—')}${c.estado==='resuelto'?` · resuelto por ${esc(c.resuelto_por_nombre||'—')}`:''}</div></div>
+        ${c.nota?'<br><svg class="ic"><use href="#i-note"/></svg> '+esc(c.nota):''}<br>Registrado por ${esc(c.creado_por_nombre||'—')}${c.estado==='resuelto'?`<br><svg class="ic"><use href="#i-check"/></svg> Resuelto por ${esc(c.resuelto_por_nombre||'—')}${c.resuelto_at?' · '+esc(fechaES(c.resuelto_at)):''}`:''}</div></div>
       <div class="cad-acc">
         ${c.estado==='pendiente'?`<button class="btn btn-verde btn-sm" data-click="resolverCad('${c.id}',true)"><svg class="ic"><use href="#i-check"/></svg> Resuelto</button>`:`<button class="btn btn-borde btn-sm" data-click="resolverCad('${c.id}',false)"><svg class="ic"><use href="#i-undo"/></svg> Reabrir</button>`}
         <span><button class="btn-link" data-click="editarCaducidad('${c.id}')">Editar</button> · <button class="btn-link" style="color:var(--rojo)" data-click="borrarCad('${c.id}')">Borrar</button></span>

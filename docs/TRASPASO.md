@@ -1,6 +1,6 @@
 # Guía de traspaso · Wareorders
 
-Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 30/12/2026 (web v37 y base v36, caché `pedidos-v71`, apps 1.2.0).
+Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Última actualización: 30/12/2026 (web y base v38, caché `pedidos-v72`, apps 1.2.0).
 
 **Wareorders** es la evolución de «Pedidos PDV». Mismo repositorio, misma base de datos y nueva marca y dominio desde el 12/12/2026.
 
@@ -30,7 +30,7 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 | 4a | Cuentas de equipo de Beercode y Natoo | 🟠 Brandon | |
 | 4b | Tareas de apertura y cierre | 🟠 Supervisor | Reserva Ibérica ya tiene 5 predeterminadas. Faltan Beercode, Natoo y el almacén |
 | 4c | Nombres del equipo | 🟠 Supervisor | 1 de 3 locales (Reserva Ibérica, 5) |
-| 4d | Activar los avisos en cada dispositivo | 🟠 Equipo | Hay 7 |
+| 4d | Activar los avisos en cada dispositivo | 🟠 Equipo | Hay 7, de supervisores y maestros. Ninguno del equipo |
 | 5a | Centro SAP de cada restaurante | 🟠 Brandon | 0 de 3 |
 | 5b | Correo de mermas | 🟠 Brandon | 0 de 3 |
 | 5c | Natoo: mermas por zonas o todo junto | 🟠 Brandon | |
@@ -55,7 +55,8 @@ Documento para continuar el proyecto en un chat nuevo: adjúntalo al empezar. Ú
 ## 0. Empieza por aquí
 
 **Cómo está hoy**
-- Todo lo pedido está hecho: web **v37** (caché `pedidos-v71`) y base de datos **v36** publicadas, y apps **1.2.0** compiladas. No hay nada a medias.
+- Todo lo pedido está hecho: web **v38** (caché `pedidos-v72`) y base de datos **v38** publicadas, y apps **1.2.0** compiladas. No hay nada a medias.
+- **Avisos de caducidades (v38, 30/12):** notificación cada mañana a las 8:00 y al resolver una, y la fecha y hora de resolución a la vista. Solo llegan a los dispositivos con las notificaciones activadas: el 30/12, 7 de supervisores y maestros y **ninguno del equipo** (pendiente 4d).
 - **Motivos de merma (v36, 29/12):** los 12 de SAP con su descripción. El 09 (Corrección Merma) es el único que suma en SAP; la app guarda y exporta siempre la cantidad en positivo.
 - **Lo último (26/12):**
   - **Bitácora (v31, v32 y v34):** tareas próximas y calendario en «Mes», y cumplimiento general y personal en «Gerente». Para que cuente el personal, cada tarea debe llevar relleno «Para quién»: en Reserva Ibérica, 40 de las 47 no lo llevan (30/12).
@@ -195,7 +196,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 **No se escribe código en el HTML** (ni `onclick` ni `<script>` con contenido): la política de la web lo bloquea. `web/_headers` tiene las cabeceras de seguridad para un alojamiento que las admita; GitHub Pages lo ignora.
 
-**SQL** (`supabase/`). **Todo está aplicado en la base real (v36 el 29/12; la v26, de la v31 a la v34 y la v37 son solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25 → v27 → v28 → v29 → v30 → v35 → v36**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
+**SQL** (`supabase/`). **Todo está aplicado en la base real (v38 el 30/12; la v26, de la v31 a la v34 y la v37 son solo web).** Para montar desde cero: **01 → v5 → v6 → v7 → v8 → v9 → v10 → v11 → v12 → v13 → v14 → v15 → v16 → v17 → v18 → v19 → v20 → v21 → v22 → v23 → v24 → v25 → v27 → v28 → v29 → v30 → v35 → v36 → v38**. Cargas de datos puntuales en `supabase/datos/` (no forman parte del montaje).
 
 | Archivo | Contenido |
 |---|---|
@@ -226,6 +227,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 | `v30_publico.sql` | Seguridad, fase 3. `demasiados_intentos()` y límite por conexión en el alta; `alta_solicitar` contesta igual tenga o no cuenta ese correo. Bucket `mermas` privado: las fotos se ven con enlaces que caducan. |
 | `v35_cierres.sql` | Cierra a la API las funciones que la web no llama (la base las sigue usando por dentro) y los permisos de tabla de serie que no se usan. `guardar_ajustes` pide solo el permiso «personalizar»: los parámetros del PIN siguen por compatibilidad, pero no hacen nada. **No quitar el permiso** a `permiso`, `puede_acceder`, `bitacora_permiso`, `es_superadmin`, `es_de_la_plataforma`, `ve_traspaso`, `puede_foto`, `puede_foto_merma`, `yo` ni `nombre_usuario`: las usan las reglas de acceso. |
 | `v36_motivos_merma.sql` | Motivos de merma 01–12 con la descripción de SAP. `merma_registrar` admite el 12. No cambia mermas anotadas ni pisa las descripciones que ponga el maestro. |
+| `v38_avisos_caducidades.sql` | Avisos push de caducidades: `push_caducidad_resuelta` (trigger al resolver) y `caducidades_aviso_diario()` (resumen de la mañana), con `caducidades_gente(restaurante)` para los destinatarios. Tarea de **pg_cron** `caducidades-aviso-diario`, a las 6:00 y 7:00 UTC: la función solo sigue si en Palma son las 8. Para quitarla: `select cron.unschedule('caducidades-aviso-diario');`. |
 | `datos/2026-12-14b_surtido_v4.sql` | Surtido del «Catalogo maestro Wareorders v4» (formato nuevo con AREA_PEDIDOS y AREA_MERMAS). Copia previa en `respaldo.*_20261214b`. |
 | `datos/2026-12-14_catalogo_maestro.sql` | Carga del catálogo maestro (borrador 3) del 14/12. Copia lo anterior en el esquema `respaldo` (tablas `*_20261214`), borra el catálogo viejo y carga 655 artículos y 1.299 productos. |
 | `v12_inventario_persona.sql` | `inventario_lineas.persona` y `inventario_contar(…, p_persona)`: cada recuento guarda quién lo contó («¿Quién eres?»); sale en la fila y en el Excel («Contado por»). |
@@ -404,6 +406,8 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
   - Calendario y lista.
   - Acciones: usar primero, merma, devolver o revisar.
   - Al resolver una como merma, ofrece registrarla.
+  - Con «Ver resueltos», cada una dice quién la resolvió, el día y la hora (v38). Si se reabre o se borra, ese dato se pierde.
+  - **Avisos (v38):** a las 8:00, un resumen con lo caducado sin resolver y lo que caduca hoy, mañana o pasado (lo mismo que cuenta el número de la pestaña); si no hay nada, no se envía. Quien lleva varios locales recibe uno solo. Al resolver una, aviso a los demás, no a la cuenta que la resuelve. Los reciben el equipo con el permiso, el supervisor y los maestros; la cuenta de almacén, no.
 
 **Almacén: Mermas, Inventario y Traspasos** (v13, publicado el 13/12)
 - Al abrir la app, el almacén ve la misma pantalla de inicio que los restaurantes: su Bitácora y, debajo, Pedidos, Mermas, Inventarios y Traspasos; Pedidos lleva a preparar pedidos. Pedido por Brandon el 13/12: entrar directo escondía las funciones.
@@ -480,8 +484,8 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 - Cualquier usuario puede **cambiar su propia contraseña** desde el menú de cuenta.
 
 **Notificaciones push** (solo web/PWA)
-- Avisan de: pedido nuevo (al almacén), pedido servido (a quien lo pidió), entradas en el 86 y recepciones con incidencias (al responsable). También: traspaso en camino (al restaurante que lo recibe) y Bitácora: tarea nueva, avería y turno cerrado con tareas sin hacer.
-- Funcionamiento: triggers → `avisar_push()` con pg_net → Edge Function `enviar-push`.
+- Avisan de: pedido nuevo (al almacén), pedido servido (a quien lo pidió), entradas en el 86 y recepciones con incidencias (al responsable). También: traspaso en camino (al restaurante que lo recibe) y Bitácora: tarea nueva, avería y turno cerrado con tareas sin hacer. Y Caducidades: resumen de cada mañana y caducidad resuelta.
+- Funcionamiento: triggers (y pg_cron en el resumen de caducidades) → `avisar_push()` con pg_net → Edge Function `enviar-push`.
 - Las claves VAPID y el secreto están en Vault. La clave pública está en `config.js`.
 
 ## 7. Datos reales (catálogo del 22/12, uso del 30/12/2026)
@@ -517,7 +521,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
 
 - **Base de datos:**
   - Cada cambio va en un archivo `supabase/vN_*.sql` idempotente, que se pueda ejecutar dos veces.
-  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v36 dos veces y ejecuta cada `tests/sql/prueba_*.sql`. `prueba_dos_restaurantes.sql` pone una fila en cada tabla y comprueba que nadie del otro restaurante la ve ni la toca; las tablas nuevas con `restaurante_id` entran solas.
+  - Se prueba con `bash tests/sql/ejecutar.sh`, que monta un Postgres 16 local con un Supabase simulado, aplica 01 y v5 a v38 dos veces y ejecuta cada `tests/sql/prueba_*.sql`. `prueba_dos_restaurantes.sql` pone una fila en cada tabla y comprueba que nadie del otro restaurante la ve ni la toca; las tablas nuevas con `restaurante_id` entran solas.
   - Después se aplica en la base real con el conector de Supabase (`apply_migration`), con el OK de Brandon.
   - Al terminar se revisan los avisos de seguridad (`get_advisors`).
 - **Web.** Las pruebas cargan `web/index.html` en Chromium con Playwright y sustituyen `vendor/supabase.js` por `tests/web/mock_supabase.js` (un Supabase en memoria). Son estas:
@@ -528,6 +532,7 @@ Dueño: **Brandon Casanova**, Area Manager de Lagardère en el aeropuerto de Pal
   | `tests/web/prueba_pedidos.py` | Todas las pestañas, Inicio de Pedidos y barra en móvil y escritorio |
   | `tests/web/prueba_almacen_mis.py` | Almacén en tablet (lista y detalle, marcar, cambiar de pedido, girar) y Mis pedidos (línea de estados y «Confirmar recepción») |
   | `tests/web/prueba_mermas.py` | Mermas: anotar como en pedidos con motivo 01–12, suma en la misma zona, libreta por zonas, quitar aportaciones, cerrar jornada, Excel SAP, histórico y ajustes |
+  | `tests/web/prueba_caducidades.py` | Caducidades: quién resolvió cada una, con el día y la hora |
   | `tests/web/prueba_altas.py` | Alta con colores del logo, aviso de alta pendiente al entrar, aprobar en Administración y usuarios del supervisor en Ajustes |
   | `tests/web/prueba_enlaces.py` | Código y solicitudes del restaurante, supervisor sin restaurantes, supervisor con restaurantes y alta de almacén/supervisor |
   | `tests/web/prueba_almacen_modulos.py` | Almacén: Mermas e Inventario con chips de restaurante y áreas, Excel uno por área, Traspasos De → A (en común, ver todos, avisos, sin ID SAP, Excel e histórico) |
@@ -666,7 +671,8 @@ Solo lo que falta. Al hacer o descartar algo, **se borra de aquí** y se anota e
 
 | Commit | Cambio |
 |---|---|
-| (este) | Guía: pendientes repasados con los datos reales. Entran en el árbol la prueba en dispositivos (1f), lo antiguo de Supabase (1j) y el motivo 09 en SAP (5e). |
+| (este) | **v38:** avisos de caducidades cada mañana y al resolver, y fecha y hora de resolución a la vista. Primera tarea de pg_cron. Caché `pedidos-v72`. |
+| `4822ec1` | Guía: pendientes repasados con los datos reales. Entran en el árbol la prueba en dispositivos (1f), lo antiguo de Supabase (1j) y el motivo 09 en SAP (5e). |
 
 ### 29/12/2026
 

@@ -16,7 +16,7 @@ Actions → Copia diaria de Wareorders → la última en verde → Artifacts. De
 
 ## Restaurar
 1. Crear un proyecto nuevo y vacío en Supabase. Nunca restaurar sobre el que está en uso.
-2. Activar la extensión `pg_net`.
+2. Activar las extensiones `pg_net` y `pg_cron`, y volver a crear la tarea `caducidades-aviso-diario` (final de `supabase/v38_avisos_caducidades.sql`).
 3. `PGHOST=… PGUSER=… PGPASSWORD=… COPIA_CLAVE=… bash restaurar.sh archivo.7z`. Al final compara las filas con las de la copia.
 4. Volver a crear los buckets y sus permisos, las claves de los avisos (Vault) y la función `enviar-push`.
 5. Cambiar la dirección y la clave pública en `web/config.js`, y la dirección en `avisar_push()`.
